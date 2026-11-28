@@ -108,7 +108,7 @@ class SentencePartitioner:
             for local_index, message in enumerate(turn.messages):
                 if message.role.value in self.roles:
                     for number, (start, end) in enumerate(
-                        _sentence_bounds(message.text)
+                        sentence_bounds(message.text)
                     ):
                         ids.append(
                             f"{snapshot.snapshot_id}:{turn_index}:{local_index}:{number}"
@@ -129,7 +129,8 @@ class SentencePartitioner:
         return PlayerSet(player_ids=tuple(ids), spans=tuple(spans))
 
 
-def _sentence_bounds(text: str) -> list[tuple[int, int]]:
+def sentence_bounds(text: str) -> list[tuple[int, int]]:
+    """Return the ``[start, end)`` range of every sentence of ``text``, in order."""
     bounds = []
     for paragraph in _PARAGRAPH_RE.finditer(text):
         offset = paragraph.start()

@@ -235,3 +235,28 @@ def test_align_only_values_come_from_the_audio_alone() -> None:
     result = output.result
     assert all(value > 0.0 for value in result.values)
     assert sum(result.values) == pytest.approx(result.grand_value - result.base_value)
+
+
+def _two_clips(*text: str) -> ConversationSnapshot:
+    clip = AudioPart(speech(), RATE)
+    parts = (
+        (TextPart(text[0]), clip, clip)
+        if len(text) == 1
+        else (TextPart(text[0]), clip, TextPart(text[1]), clip)
+    )
+    message = Message(role=Role.USER, content=parts)
+    return ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+
+
+@pytest.mark.parametrize("text", [("ab c. ab c.",), ("ab c", "ab c")])
+def test_each_clip_is_aligned_to_its_own_sentence(text: tuple[str, ...]) -> None:
+    """One sentence or one text part per clip: every clip gets its words."""
+    players = _partitioner().partition(_two_clips(*text))
+    assert [span.part for span in players.spans] == [0, 0, 1, 1]
+    assert players.spans[0].samples == players.spans[2].samples
+    assert players.player_ids[2].endswith(":2")
+
+
+def test_clips_without_one_sentence_each_are_refused() -> None:
+    with pytest.raises(ValueError, match="2 audio clips but 1 transcript"):
+        _partitioner().partition(_two_clips("ab c"))

@@ -96,3 +96,13 @@ def test_explain_runs_with_the_registered_partition() -> None:
     assert sum(output.result.values) == pytest.approx(
         output.result.grand_value - output.result.base_value
     )
+
+
+def test_every_clip_is_cut_by_the_words_of_its_own_sentence() -> None:
+    clip = AudioPart(speech(), RATE)
+    message = Message(role=Role.USER, content=(TextPart("ab c. ab c d."), clip, clip))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    players = UniformSegmentPartitioner().partition(snapshot)
+    assert [span.part for span in players.spans] == [0, 0, 1, 1, 1]
+    assert [span.text for span in players.spans] == ["ab", "c.", "ab", "c", "d."]
+    assert players.spans[1].samples[1] == players.spans[4].samples[1] == LENGTH

@@ -39,6 +39,13 @@ class PlayerLabelPayload(TypedDict):
     label: str | None
     """Display label (``PlayerSpan.display_label``); ``None`` without spans."""
 
+    part: int | None
+    """Media part of an audio or image player (``PlayerSpan.part``); ``None``
+    without spans."""
+
+    region: list[int] | None
+    """Pixel box of an image player; ``None`` for other players or without spans."""
+
 
 class ExplainRunPayload(TypedDict):
     """JSON form of an explain or reanalyze run, keys in a stable order."""
@@ -146,6 +153,8 @@ class ExplainRunOutput:
                     "end": span.end,
                     "speaker": span.speaker,
                     "label": span.display_label,
+                    "part": span.part,
+                    "region": None if span.region is None else list(span.region),
                 }
                 for player_id, span in zip(
                     self.player_set.player_ids, self.player_set.spans, strict=True
@@ -160,6 +169,8 @@ class ExplainRunOutput:
                 "end": None,
                 "speaker": None,
                 "label": None,
+                "part": None,
+                "region": None,
             }
             for player_id in self.manifest.player_ids
         ]

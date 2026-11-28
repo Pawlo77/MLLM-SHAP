@@ -25,6 +25,11 @@ Changed
   audio or image part a media player sits in). ``Message.with_media(media, index)``
   replaces ``Message.with_audio`` and ``Message.with_text_parts`` replaces text parts in
   place.
+- ``sgpa_segments`` and ``uniform_segments`` give players in every audio clip of a
+  message: each clip pairs with its own text part, or else with its own sentence, and
+  its spans carry the clip as ``part``. Messages with one clip are unchanged.
+- Run JSON labels carry ``part`` and ``region``; interaction labels use
+  ``PlayerSpan.display_label``; ``plot_conversation`` draws one waveform strip per clip.
 - Coalition keys hash the absence policy's non-default options (``pad``'s
   ``placeholder``, ``neutral``'s ``fill_char``), so runs that differ only in such an
   option no longer share cached or archived values. Runs with default options keep

@@ -95,30 +95,29 @@ AudioStrip = tuple[str, AudioPart, list[tuple[int, int, str, float]]]
 def _audio_messages(
     snapshot: ConversationSnapshot, player_set: PlayerSet, values: tuple[float, ...]
 ) -> list[AudioStrip]:
-    """Header, audio and ``(start, end, word, value)`` per audio message."""
-    players: dict[int, list[tuple[int, int, str, float]]] = {}
+    """Header, audio and ``(start, end, word, value)`` per audio clip with players."""
+    players: dict[tuple[int, int], list[tuple[int, int, str, float]]] = {}
     for span, value in zip(player_set.spans, values, strict=True):
         if span.samples is not None:
-            players.setdefault(span.message_index, []).append((
+            players.setdefault((span.message_index, span.part), []).append((
                 *span.samples,
                 span.text,
                 value,
             ))
     messages = snapshot.messages()
-    return [
-        (
-            f"{_head(messages[index], index)} (audio)",
-            next(p for p in messages[index].content if isinstance(p, AudioPart)),
-            found,
-        )
-        for index, found in sorted(players.items())
-    ]
+    strips: list[AudioStrip] = []
+    for (index, part), found in sorted(players.items()):
+        clips = [p for p in messages[index].content if isinstance(p, AudioPart)]
+        number = f" {part + 1}" if len(clips) > 1 else ""
+        head = f"{_head(messages[index], index)} (audio{number})"
+        strips.append((head, clips[part], found))
+    return strips
 
 
 def _add_strips(
     figure: Any, axis: Any, text_inches: float, strips: list[AudioStrip], vmax: float
 ) -> None:
-    """Grow the figure by one waveform strip per audio message, below the text."""
+    """Grow the figure by one waveform strip per audio clip, below the text."""
     box = axis.get_position()
     below = _STRIP_INCHES * len(strips)
     total = text_inches + below
