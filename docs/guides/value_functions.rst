@@ -197,7 +197,7 @@ coalition prompt with one forward pass and no generation of coalition answers:
        contrastive: {target: " I can't", foil: " Sure"}
 
 The backend must implement :class:`~mllm_shap.protocols.backend.SupportsTeacherForcing`
-(``transformers`` with text prompts, and ``mock``). The scores are archived per
+(``transformers`` with text or audio prompts, and ``mock``). The scores are archived per
 coalition, so :meth:`~mllm_shap.ExplainRunner.reanalyze` reproduces ``explain``.
 To score an archive written with another value function, such as ``tfidf_cosine``,
 use :meth:`~mllm_shap.ExplainRunner.rescore`: it rebuilds the coalition prompts from

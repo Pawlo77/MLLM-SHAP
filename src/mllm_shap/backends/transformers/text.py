@@ -143,12 +143,7 @@ class TransformersTextBackend:
             ValueError: If ``snapshot`` has audio and the model has no processor.
         """
         await self._ensure_loaded()
-        if snapshot_has_audio(snapshot) and self._processor is None:
-            msg = (
-                f"audio snapshots need an audio model; {self._config.model_id!r} "
-                "loaded as a text-only causal language model"
-            )
-            raise ValueError(msg)
+        self._check_audio_model(snapshot)
         if (
             self._options.batch_size > 1
             and generation.temperature == 0.0
@@ -271,7 +266,7 @@ class TransformersTextBackend:
 
     @property
     def forces_continuations(self) -> bool:
-        """Always true for text prompts; audio prompts raise ``ValueError``."""
+        """Always true; audio prompts need a model loaded with a processor."""
         return True
 
     async def score_continuations(  # pragma: no cover
@@ -283,20 +278,27 @@ class TransformersTextBackend:
         """Score each continuation with one forward pass, without generating.
 
         The continuation is tokenized on its own and appended to the chat
-        prompt; ``top_k`` adds the most probable next tokens per position.
+        prompt, whose processor features (audio) go into the same pass; ``top_k``
+        adds the most probable next tokens per position.
 
         Raises:
-            ValueError: If ``snapshot`` has audio parts.
+            ValueError: If ``snapshot`` has audio and the model has no processor.
         """
         await self._ensure_loaded()
-        if snapshot_has_audio(snapshot):
-            msg = "teacher-forced scoring supports text prompts only"
-            raise ValueError(msg)
+        self._check_audio_model(snapshot)
         if self._options.batch_size > 1:
             return await self._enqueue_force(snapshot, tuple(continuations), top_k)
         return await asyncio.to_thread(
             self._force_sync, snapshot, tuple(continuations), top_k
         )
+
+    def _check_audio_model(self, snapshot: ConversationSnapshot) -> None:
+        if snapshot_has_audio(snapshot) and self._processor is None:
+            msg = (
+                f"audio snapshots need an audio model; {self._config.model_id!r} "
+                "loaded as a text-only causal language model"
+            )
+            raise ValueError(msg)
 
     async def _enqueue_force(
         self, snapshot: ConversationSnapshot, continuations: tuple[str, ...], top_k: int
@@ -338,7 +340,9 @@ class TransformersTextBackend:
         """Score every continuation of ``batch`` in padded forward passes.
 
         Sequences are right-padded and sorted by length, ``batch_size`` per pass, so
-        the scores equal the one-prompt passes up to floating-point rounding.
+        the scores equal the one-prompt passes up to floating-point rounding. A
+        prompt with processor features (audio) is scored in its own passes, since
+        padding would move its positions.
         """
         tokenizer = self._tokenizer
         model = self._model
@@ -347,22 +351,28 @@ class TransformersTextBackend:
             raise BackendUnavailableError(msg)
         torch = import_torch()
         jobs: list[tuple[int, int, list[int], list[int], int]] = []
+        results: list[list[ForcedScore]] = [
+            [ForcedScore(())] * len(r.continuations) for r in batch
+        ]
         with self._model_lock, torch.no_grad():
             for r_index, request in enumerate(batch):
-                prompt = [
-                    int(t)
-                    for t in self._encode(torch, model, tokenizer, request.snapshot)[
-                        "input_ids"
-                    ][0].tolist()
-                ]
+                inputs = self._encode(torch, model, tokenizer, request.snapshot)
+                if set(inputs) - {"input_ids", "attention_mask"}:
+                    results[r_index] = self._force_each(
+                        torch,
+                        model,
+                        tokenizer,
+                        inputs,
+                        request.continuations,
+                        request.top_k,
+                    )
+                    continue
+                prompt = [int(t) for t in inputs["input_ids"][0].tolist()]
                 for c_index, text in enumerate(request.continuations):
                     ids = [
                         int(t) for t in tokenizer.encode(text, add_special_tokens=False)
                     ]
                     jobs.append((r_index, c_index, prompt, ids, request.top_k))
-            results: list[list[ForcedScore]] = [
-                [ForcedScore(())] * len(r.continuations) for r in batch
-            ]
             pending = sorted(
                 (job for job in jobs if job[3]), key=lambda j: len(j[2]) + len(j[3])
             )
@@ -503,17 +513,34 @@ class TransformersTextBackend:
             raise BackendUnavailableError(msg)
         torch = import_torch()
         with self._model_lock, torch.no_grad():
-            prompt_ids = self._encode(torch, model, tokenizer, snapshot)["input_ids"]
-            scores = []
-            for text in continuations:
-                started = _device_clock(torch)
-                scores.append(
-                    _force_one(torch, model, prompt_ids, tokenizer, text, top_k)
-                )
-                elapsed = _device_clock(torch) - started
-                forced = len(tokenizer.encode(text, add_special_tokens=False))
-                self._count(int(prompt_ids.shape[1]) + forced, 0, 1, elapsed)
-            return scores
+            inputs = self._encode(torch, model, tokenizer, snapshot)
+            return self._force_each(
+                torch,
+                model,
+                tokenizer,
+                inputs,
+                continuations,
+                top_k,
+            )
+
+    def _force_each(  # pragma: no cover
+        self,
+        torch: Any,
+        model: Any,
+        tokenizer: Any,
+        inputs: dict[str, Any],
+        continuations: tuple[str, ...],
+        top_k: int,
+    ) -> list[ForcedScore]:
+        """Score each continuation in its own pass after the prompt ``inputs``."""
+        scores = []
+        for text in continuations:
+            started = _device_clock(torch)
+            scores.append(_force_one(torch, model, inputs, tokenizer, text, top_k))
+            elapsed = _device_clock(torch) - started
+            forced = len(tokenizer.encode(text, add_special_tokens=False))
+            self._count(int(inputs["input_ids"].shape[1]) + forced, 0, 1, elapsed)
+        return scores
 
     @property
     def cost_counters(self) -> CostCounters:
@@ -690,16 +717,30 @@ def _token_logprobs(torch: Any, logits: Any, new_ids: Any) -> tuple[float, ...]:
 
 
 def _force_one(  # pragma: no cover
-    torch: Any, model: Any, prompt_ids: Any, tokenizer: Any, text: str, top_k: int
+    torch: Any,
+    model: Any,
+    inputs: dict[str, Any],
+    tokenizer: Any,
+    text: str,
+    top_k: int,
 ) -> ForcedScore:
-    """Return the log probabilities of ``text`` after ``prompt_ids``, one pass."""
+    """Return the log probabilities of ``text`` after the prompt ``inputs``, one pass.
+
+    Processor features in ``inputs`` (audio) go into the pass unchanged.
+    """
     ids = [int(t) for t in tokenizer.encode(text, add_special_tokens=False)]
     if not ids:
         return ForcedScore(())
+    prompt_ids = inputs["input_ids"]
     cont = torch.tensor([ids], dtype=torch.long, device=prompt_ids.device)
-    full = torch.cat([prompt_ids, cont], dim=1)
+    mask = inputs.get("attention_mask", torch.ones_like(prompt_ids))
+    full = {
+        **inputs,
+        "input_ids": torch.cat([prompt_ids, cont], dim=1),
+        "attention_mask": torch.cat([mask, torch.ones_like(cont)], dim=1),
+    }
     start = prompt_ids.shape[1] - 1
-    logits = model(full).logits[0, start : start + len(ids)].float()
+    logits = model(**full).logits[0, start : start + len(ids)].float()
     return _forced_from_logits(torch, logits, ids, top_k)
 
 
