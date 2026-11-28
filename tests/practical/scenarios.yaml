@@ -382,6 +382,28 @@ scenarios:
       backend: {kind: mock, model_id: stub, options: null}
       explanation: {players: uniform_segments}
     expect: {audio: examples/voices_sp0307.wav}
+  partition.image_grid:
+    tier: fast
+    turns: &squares
+      - [{role: user, text: "Which colours do you see?"}]
+    # A synthetic image with one square per cell of a 3 by 2 grid on 28 px steps;
+    # the mock backend keeps it model-free.
+    overrides:
+      backend: {kind: mock, model_id: stub, options: null}
+      explanation:
+        players: image_grid
+        plugin_options: {image_grid: {rows: 2, cols: 3}}
+    expect: {image: examples/colour_squares.png, players: 6}
+  partition.image_boxes:
+    tier: fast
+    turns: *squares
+    overrides:
+      backend: {kind: mock, model_id: stub, options: null}
+      explanation:
+        players: image_boxes
+        plugin_options:
+          image_boxes: {boxes: {red: [[26, 26, 58, 58]], blue: [[166, 26, 198, 58]]}}
+    expect: {image: examples/colour_squares.png, players: 3}
   viz.render:
     tier: fast
     turns: *multi_user

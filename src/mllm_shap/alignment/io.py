@@ -1,4 +1,4 @@
-"""Encoded audio bytes to mono float waveforms and back.
+"""Encoded audio and image bytes to arrays and back.
 
 @domain alignment
 @see [[knowledge/architecture/alignment]]
@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 
 
 def require(module: str) -> ModuleType:
-    """Import an optional dependency of the ``audio`` or ``transformers`` extra.
+    """Import an optional dependency of the audio, image or transformers extra.
 
     Raises:
         ImportError: Naming the extra to install.
@@ -22,7 +22,13 @@ def require(module: str) -> ModuleType:
     try:
         return importlib.import_module(module)
     except ImportError as exc:
-        extra = "transformers" if module in {"torch", "transformers"} else "audio"
+        extra = (
+            "transformers"
+            if module in {"torch", "transformers"}
+            else "image"
+            if module.startswith("PIL")
+            else "audio"
+        )
         msg = (
             f"{module} is required for mllm_shap.alignment; install mllm-shap[{extra}]"
         )
@@ -60,4 +66,29 @@ def encode_wav(waveform: NDArray[np.floating], sample_rate: int) -> bytes:
     samples = np.clip(np.nan_to_num(np.asarray(waveform, dtype=np.float32)), -1, 1)
     buffer = io.BytesIO()
     soundfile.write(buffer, samples, sample_rate, format="WAV", subtype="PCM_16")
+    return buffer.getvalue()
+
+
+def decode_image(data: bytes) -> NDArray[np.uint8]:
+    """Decode encoded image bytes to an ``(height, width, 3)`` RGB array.
+
+    Raises:
+        ValueError: If ``data`` is not an image Pillow can read.
+    """
+    image_module = require("PIL.Image")
+    try:
+        with image_module.open(io.BytesIO(data)) as image:
+            return np.asarray(image.convert("RGB"), dtype=np.uint8)
+    except (OSError, image_module.UnidentifiedImageError) as exc:
+        msg = "could not decode the image bytes"
+        raise ValueError(msg) from exc
+
+
+def encode_png(pixels: NDArray[np.uint8]) -> bytes:
+    """Encode an ``(height, width, 3)`` RGB array as PNG bytes, the same every time."""
+    image_module = require("PIL.Image")
+    buffer = io.BytesIO()
+    image_module.fromarray(np.ascontiguousarray(pixels, dtype=np.uint8), "RGB").save(
+        buffer, format="PNG"
+    )
     return buffer.getvalue()

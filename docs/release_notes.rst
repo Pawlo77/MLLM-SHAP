@@ -11,6 +11,10 @@ Unreleased
 Added
 ~~~~~
 
+- ``explanation.players: image_grid`` cuts every image into a grid of cells on the
+  processor's patch steps (``snap_px``), and ``image_boxes`` makes each box category of
+  the first image a player plus the background, smaller categories winning overlaps.
+  Both need the new ``image`` extra (Pillow).
 - ``generation.content_order: in_order`` sends a message's text and media parts where
   they stand (transformers and API backends); the default ``legacy`` keeps the 0.10.0
   inputs. Any value but ``legacy`` is hashed into the coalition key.
@@ -28,7 +32,7 @@ Changed
   ``transformers``, ``api`` and ``lmstudio`` backends refuse images instead of dropping
   them. ``Message.text`` skips
   empty text parts.
-- ``PlayerSpan`` gains ``region`` (pixel box of an image player) and ``part`` (which
+- ``PlayerSpan`` gains ``region`` (disjoint pixel boxes of an image player) and ``part`` (which
   audio or image part a media player sits in). ``Message.with_media(media, index)``
   replaces ``Message.with_audio`` and ``Message.with_text_parts`` replaces text parts in
   place.

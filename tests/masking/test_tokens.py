@@ -123,5 +123,7 @@ def test_render_spans_merges_text_parts_a_span_crosses() -> None:
 
 def test_render_spans_skips_region_spans() -> None:
     snapshot = _one_message(TextPart("look"), ImagePart(b"one"))
-    region = PlayerSpan(message_index=0, start=0, end=0, text="", region=(0, 0, 4, 4))
+    region = PlayerSpan(
+        message_index=0, start=0, end=0, text="", region=((0, 0, 4, 4),)
+    )
     assert render_spans(snapshot, [region], [None]) == snapshot

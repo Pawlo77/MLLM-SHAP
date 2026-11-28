@@ -75,6 +75,8 @@ sentences = "mllm_shap.masking.partitions:SentencePartitioner"
 messages = "mllm_shap.masking.partitions:MessagePartitioner"
 sgpa_segments = "mllm_shap.alignment.partitions:SgpaSegmentPartitioner"
 uniform_segments = "mllm_shap.alignment.partitions:UniformSegmentPartitioner"
+image_grid = "mllm_shap.alignment.partitions:ImageGridPartitioner"
+image_boxes = "mllm_shap.alignment.partitions:ImageBoxPartitioner"
 
 [project.entry-points."mllm_shap.absence_policies"]
 delete = "mllm_shap.masking.policies:DeletePolicy"
@@ -138,6 +140,10 @@ api = [
 audio = [
     "librosa>=0.11.0",
     "soundfile>=0.13.0",
+]
+# Pillow: image players, image fills and the image mock backend.
+image = [
+    "pillow>=11.0.0",
 ]
 # torch and transformers: the masked language model of the 'infill' absence policy.
 infill = [

@@ -35,9 +35,10 @@ class PlayerSpan:
     """Sample range ``[start, end)`` of an audio player in the message's
     :attr:`part`-th :class:`~mllm_shap.AudioPart`; ``None`` for other players."""
 
-    region: tuple[int, int, int, int] | None = None
-    """Pixel box ``(left, top, right, bottom)`` of an image player in the message's
-    :attr:`part`-th :class:`~mllm_shap.ImagePart`; ``None`` for other players."""
+    region: tuple[tuple[int, int, int, int], ...] | None = None
+    """Disjoint pixel boxes ``(left, top, right, bottom)`` an image player covers
+    in the message's :attr:`part`-th :class:`~mllm_shap.ImagePart`; ``None`` for
+    other players."""
 
     part: int = 0
     """Index of the media part a :attr:`samples` or :attr:`region` player sits in,
