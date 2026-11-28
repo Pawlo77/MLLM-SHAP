@@ -553,3 +553,15 @@ def test_forced_scoring_passes_audio_features(batch_size: int) -> None:
     assert first["input_ids"].tolist() == [[1, 2, 3, 10, 5, 6]]
     assert first["attention_mask"].tolist() == [[1] * 6]
     assert first["input_features"].dtype == torch.float32
+
+
+def test_image_snapshots_are_refused_for_now() -> None:
+    from mllm_shap.domain.conversation import ImagePart
+
+    backend = _backend(_Processor(), _Model())
+    message = Message(role=Role.USER, content=(TextPart("look"), ImagePart(b"p")))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    with pytest.raises(ValueError, match="does not send images"):
+        asyncio.run(backend.generate(snapshot, GenerationConfig()))
+    with pytest.raises(ValueError, match="does not send images"):
+        asyncio.run(backend.score_continuations(snapshot, ["x"]))

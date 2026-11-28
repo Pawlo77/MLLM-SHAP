@@ -19,6 +19,7 @@ from ...domain.generation import GenerationRecord
 from ...errors import BackendUnavailableError, ConfigError
 from ...protocols.plugin import PluginOptions
 from ...value.generation_records import generation_record_from_text
+from .._chat import refuse_images
 from .payload import (
     build_chat_payload,
     extract_logprobs,
@@ -81,6 +82,7 @@ class ApiBackend:
         generation: GenerationConfig,
     ) -> GenerationRecord:
         """Generate assistant text for ``snapshot`` via the HTTP API."""
+        refuse_images(snapshot, "api")
         messages = snapshot_to_api_messages(snapshot, self._content_order)
         payload = build_chat_payload(self._config.model_id, messages, generation)
         cache_key: str | None = None

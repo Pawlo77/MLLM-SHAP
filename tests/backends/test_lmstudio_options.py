@@ -131,3 +131,15 @@ def test_lmstudio_transcript_option_sends_the_text_and_warns_once(
     assert sent == ["say hi", "say hi"]
     warnings = [r for r in caplog.records if "not heard" in r.getMessage()]
     assert len(warnings) == 1
+
+
+def test_lmstudio_backend_refuses_images() -> None:
+    from mllm_shap.domain.conversation import ImagePart
+
+    backend = LmStudioBackend(
+        backend_context(BackendConfig(kind="lmstudio", model_id="m"))
+    )
+    message = Message(role=Role.USER, content=(TextPart("look"), ImagePart(b"p")))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    with pytest.raises(ValueError, match="does not send images"):
+        asyncio.run(backend.generate(snapshot, GenerationConfig()))

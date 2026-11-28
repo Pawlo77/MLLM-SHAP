@@ -106,3 +106,18 @@ def test_every_clip_is_cut_by_the_words_of_its_own_sentence() -> None:
     assert [span.part for span in players.spans] == [0, 0, 1, 1, 1]
     assert [span.text for span in players.spans] == ["ab", "c.", "ab", "c", "d."]
     assert players.spans[1].samples[1] == players.spans[4].samples[1] == LENGTH
+
+
+def test_a_segment_count_needs_no_transcript_for_several_clips() -> None:
+    from mllm_shap.plugins.context import PluginContext
+
+    clip = AudioPart(speech(), RATE)
+    message = Message(role=Role.USER, content=(clip, clip))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock_audio", "model_id": "stub"},
+        "explanation": {"players": "uniform_segments"},
+    })
+    context = PluginContext(config=config, options={"segments": 2})
+    players = UniformSegmentPartitioner(context).partition(snapshot)
+    assert [span.part for span in players.spans] == [0, 0, 1, 1]

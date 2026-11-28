@@ -30,13 +30,14 @@ def clip_transcripts(message: Message, clips: int) -> list[tuple[int, int]]:
     """Return the range of ``message.text`` each of ``clips`` audio clips speaks.
 
     One clip speaks the whole text; several speak one non-empty text part each
-    when the counts match, else one sentence each.
+    when the counts match, else one sentence each. Without text every clip has an
+    empty range.
 
     Raises:
         ValueError: If neither the text parts nor the sentences match the clips.
     """
-    if clips == 1:
-        return [(0, len(message.text))]
+    if clips == 1 or not message.text:
+        return [(0, len(message.text))] * clips
     parts = [p.text for p in message.content if isinstance(p, TextPart) and p.text]
     if len(parts) == clips:
         bounds, cursor = [], 0

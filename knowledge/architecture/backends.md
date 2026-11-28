@@ -61,8 +61,8 @@ related-code:
   - Encoding, generation, decoding and scoring share one model lock.
   - With the key-value (KV) cache enabled (`SupportsKvCache`), `_attach_prefix_cache` copies and crops the longest cached prefix and runs the uncovered tokens; `kv_cache_hits` and `kv_cache_reused_tokens` count the reuse.
   - Embeddings need `generation.compute_embeddings`.
-  - `generate` returns raw logits (`output_logits`); `_token_logprobs` takes their log-softmax at each generated token, end-of-sequence included. `returns_logprobs` is true. `score_continuations`: one forward pass over prompt plus continuation (audio prompts pass their features); optional top-`k` next tokens.
-- `backends/_chat.py`: `snapshot_has_audio`, `chat_role`, `message_chat_text` (`"<speaker>: <text>"` unless the text is empty; [[Domain decisions#2026-10-08 — Speaker rendered into the message content|speaker rendering]]), `message_parts` (per `content_order`), `snapshot_to_chat_messages`.
+  - `generate` returns raw logits (`output_logits`); `_token_logprobs` takes their log-softmax at each generated token, end-of-sequence included. `returns_logprobs` is true. `score_continuations`: one forward pass over prompt plus continuation (audio prompts with features); optional top-`k` next tokens.
+- `backends/_chat.py`: `snapshot_has_audio`, `refuse_images`, `chat_role`, `message_chat_text` (`"<speaker>: <text>"` unless the text is empty; [[Domain decisions#2026-10-08 — Speaker rendered into the message content|speaker rendering]]), `message_parts` (per `content_order`), `snapshot_to_chat_messages`.
 
 ## Data flow
 

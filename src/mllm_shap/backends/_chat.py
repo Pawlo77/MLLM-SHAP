@@ -24,6 +24,21 @@ def snapshot_has_audio(snapshot: ConversationSnapshot) -> bool:
     )
 
 
+def refuse_images(snapshot: ConversationSnapshot, backend: str) -> None:
+    """Raise when ``snapshot`` has an image ``backend`` would silently drop.
+
+    Raises:
+        ValueError: If any message has an :class:`~mllm_shap.ImagePart`.
+    """
+    if any(
+        isinstance(part, ImagePart)
+        for message in snapshot.messages()
+        for part in message.content
+    ):
+        msg = f"the {backend} backend does not send images"
+        raise ValueError(msg)
+
+
 def message_chat_text(message: Message) -> str:
     """Return the text the model sees: ``"<speaker>: <text>"`` when a speaker is set.
 

@@ -23,7 +23,7 @@ from ...protocols.plugin import PluginOptions
 from ...runtime.kv_cache import CroppableCache, PrefixCacheManager, crop_to
 from ...runtime.metrics import CostCounters
 from ...value.generation_records import generation_record_from_text
-from .._chat import snapshot_has_audio, snapshot_to_chat_messages
+from .._chat import refuse_images, snapshot_has_audio, snapshot_to_chat_messages
 from ._torch import import_torch
 from .audio import processor_inputs
 from .chat import render_prompt
@@ -293,6 +293,7 @@ class TransformersTextBackend:
         )
 
     def _check_audio_model(self, snapshot: ConversationSnapshot) -> None:
+        refuse_images(snapshot, "transformers")
         if snapshot_has_audio(snapshot) and self._processor is None:
             msg = (
                 f"audio snapshots need an audio model; {self._config.model_id!r} "

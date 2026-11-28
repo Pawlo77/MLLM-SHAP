@@ -13,7 +13,7 @@ import re
 from typing import TYPE_CHECKING, Any, ClassVar, Protocol
 
 from ..domain.coalition import CoalitionMask
-from ..domain.conversation import ConversationSnapshot, Message, Turn
+from ..domain.conversation import ConversationSnapshot, Message, TextPart, Turn
 from ..domain.players import PlayerSet
 from ..errors import BackendUnavailableError
 from ..protocols.plugin import PluginOptions
@@ -159,6 +159,8 @@ class InfillPolicy:
         if text not in self._cache:
             self._cache[text] = self._filler.fill(text)
         words = iter(self._cache[text])
-        return message.with_text(
-            re.sub(re.escape(token), lambda _match: next(words), text)
-        )
+        return message.with_text_parts([
+            re.sub(re.escape(token), lambda _match: next(words), part.text)
+            for part in message.content
+            if isinstance(part, TextPart)
+        ])

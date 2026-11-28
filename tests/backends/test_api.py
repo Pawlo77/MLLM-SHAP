@@ -545,3 +545,12 @@ def test_in_order_api_content_keeps_each_part_where_it_stands() -> None:
     assert message["content"][0]["text"] == "ann: Look."
     (legacy,) = api_payload.snapshot_to_api_messages(snapshot)
     assert legacy["content"][0] == {"type": "text", "text": "ann: Look. Again."}
+
+
+def test_api_backend_refuses_images() -> None:
+    from mllm_shap.domain.conversation import ImagePart
+
+    message = Message(role=Role.USER, content=(TextPart("look"), ImagePart(b"p")))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    with pytest.raises(ValueError, match="does not send images"):
+        _sent_messages(snapshot)

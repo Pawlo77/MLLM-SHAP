@@ -23,8 +23,10 @@ Added
 Changed
 ~~~~~~~
 
-- Text spans are rendered inside their own text part, so media between text parts keep
-  their place; a span crossing two text parts still merges them. ``Message.text`` skips
+- Text spans are rendered and infilled inside their own text part, so media between
+  text parts keep their place; a span crossing two text parts still merges them. The
+  ``transformers``, ``api`` and ``lmstudio`` backends refuse images instead of dropping
+  them. ``Message.text`` skips
   empty text parts.
 - ``PlayerSpan`` gains ``region`` (pixel box of an image player) and ``part`` (which
   audio or image part a media player sits in). ``Message.with_media(media, index)``
@@ -33,7 +35,7 @@ Changed
 - ``sgpa_segments`` and ``uniform_segments`` give players in every audio clip of a
   message: each clip pairs with its own text part, or else with its own sentence, and
   its spans carry the clip as ``part``. Messages with one clip are unchanged.
-- Run JSON labels carry ``part`` and ``region``; interaction labels use
+- Run JSON labels carry ``part`` (``null`` for text players) and ``region``; interaction labels use
   ``PlayerSpan.display_label``; ``plot_conversation`` draws one waveform strip per clip.
 - Coalition keys hash the absence policy's non-default options (``pad``'s
   ``placeholder``, ``neutral``'s ``fill_char``), so runs that differ only in such an

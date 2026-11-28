@@ -326,3 +326,12 @@ def test_policy_options_reach_the_archived_coalition_keys(tmp_path: Path) -> Non
     default = keys("default", None)
     assert keys("explicit", {"pad": {"placeholder": "[MASK]"}}) == default
     assert keys("custom", {"pad": {"placeholder": "<x>"}}).isdisjoint(default)
+
+
+def test_text_players_export_no_media_part() -> None:
+    labels = (
+        ExplainRunner(_e2e_config())
+        .explain_sync(_three_token_snapshot())
+        .to_dict()["labels"]
+    )
+    assert {(label["part"], label["region"]) for label in labels} == {(None, None)}

@@ -17,7 +17,7 @@ from ...domain.generation import GenerationRecord
 from ...errors import BackendUnavailableError
 from ...protocols.plugin import PluginOptions
 from ...value.generation_records import generation_record_from_text
-from .._chat import snapshot_has_audio
+from .._chat import refuse_images, snapshot_has_audio
 from .chat import snapshot_to_chat
 from .models import resolve_model_key
 from .options import LmStudioOptions, parse_lmstudio_options
@@ -60,6 +60,7 @@ class LmStudioBackend:
         generation: GenerationConfig,
     ) -> GenerationRecord:
         """Generate assistant text for ``snapshot`` via LM Studio."""
+        refuse_images(snapshot, "lmstudio")
         if snapshot_has_audio(snapshot):
             self._check_audio()
         lms = _import_lmstudio()
