@@ -525,3 +525,23 @@ def test_api_backend_returns_none_when_the_server_omits_logprobs() -> None:
     first, _ = _generate_twice(lambda request: _success_response("world"))
     assert first.text == "world"
     assert first.logprobs is None
+
+
+def test_in_order_api_content_keeps_each_part_where_it_stands() -> None:
+    audio = AudioPart(_wav(), 16_000)
+    spoken = Message(
+        role=Role.USER,
+        content=(TextPart("Look."), audio, TextPart("Again."), audio),
+        speaker="ann",
+    )
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(spoken,)),))
+    (message,) = api_payload.snapshot_to_api_messages(snapshot, "in_order")
+    assert [part["type"] for part in message["content"]] == [
+        "text",
+        "input_audio",
+        "text",
+        "input_audio",
+    ]
+    assert message["content"][0]["text"] == "ann: Look."
+    (legacy,) = api_payload.snapshot_to_api_messages(snapshot)
+    assert legacy["content"][0] == {"type": "text", "text": "ann: Look. Again."}

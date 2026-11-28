@@ -34,7 +34,7 @@ related-code:
 - `PlayerSpan(message_index, start, end, text, speaker=None, label=None, samples=None, region=None, part=0)` with `display_label`; `samples` is the sample range of an audio player and `region` the pixel box of an image player, in the `part`-th part of that type ([[Player span]]); `PlayerSet(player_ids, spans=(), hidden_text=())` with `num_players`; `hidden_text` lists messages whose text policies drop (alignment-only transcripts).
 - `CoalitionMask(present)`: `from_sequence`, `coalition_size()`, `validate_against(player_set)` ([[masking]]).
 - `GenerationRecord`: `text`, `text_token_rows`, `audio_token_rows`, `logprobs` (`None` when the backend returned none), `embedding`, `contextual_embedding`, `forced` (continuation text to `ForcedScore`: token logprobs and optional top-`k` ids and logprobs) and `audio_path`.
-- `domain/config.py`: `GenerationConfig(max_new_tokens=128, temperature=0.0, top_k=1, compute_embeddings=False, num_samples=1)`, `DedupConfig(enabled="auto")`, `KvCacheConfig(enabled=False, max_entries=8)`; also importable from `mllm_shap.pipeline.config`.
+- `domain/config.py`: `GenerationConfig(max_new_tokens=128, temperature=0.0, top_k=1, compute_embeddings=False, num_samples=1, content_order="legacy")` (`in_order` sends each part where it stands and joins the key), `DedupConfig(enabled="auto")`, `KvCacheConfig(enabled=False, max_entries=8)`; also importable from `mllm_shap.pipeline.config`.
 - `Estimand` (`shapley`, `banzhaf`), `EstimandWire`, `estimand_to_wire` ([[estimation|Estimand]]); `Role` (`user`, `assistant`, `system`) and `RoleName`, the same values as a `Literal` for plugin options (`roles`, `text_roles`); `EmbeddingMode` (`static`, `contextual`); `CooperativeGame(player_set)`.
 
 ## Data flow

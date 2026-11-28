@@ -480,3 +480,21 @@ def test_audio_requests_are_generated_in_one_batch() -> None:
     (kwargs,) = model.generate_calls
     assert kwargs["input_ids"].shape[0] == 2
     assert kwargs["input_features"].shape == (2, 2, 3)
+
+
+def test_in_order_inputs_keep_each_part_where_it_stands() -> None:
+    processor = _Processor()
+    processor_inputs(processor, _interleaved(), "in_order")
+    (call,) = processor.calls
+    assert call["text"] == "user: ann: Look here.<|audio|>And here.<|audio|>"
+    template = _Processor()
+    template.chat_template = "audio"
+    processor_inputs(template, _interleaved(), "in_order")
+    ((message,),) = template.conversations
+    assert [part["type"] for part in message["content"]] == [
+        "text",
+        "audio",
+        "text",
+        "audio",
+    ]
+    assert message["content"][2] == {"type": "text", "text": "And here."}

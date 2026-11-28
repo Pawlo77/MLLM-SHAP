@@ -12,32 +12,32 @@ import numpy as np
 from numpy.typing import NDArray
 
 from ...alignment.io import decode_audio, encode_wav
-from ...domain.conversation import AudioPart, ConversationSnapshot, Message
-from .._chat import chat_role, message_chat_text
+from ...domain.config import ContentOrder
+from ...domain.conversation import AudioPart, ConversationSnapshot, Message, TextPart
+from .._chat import chat_role, message_parts
 from .chat import render_prompt
 
 
-def processor_inputs(processor: Any, snapshot: ConversationSnapshot) -> Any:
+def processor_inputs(
+    processor: Any, snapshot: ConversationSnapshot, order: ContentOrder = "legacy"
+) -> Any:
     """Encode ``snapshot`` with its audio for ``processor``.
 
     A processor whose chat template mentions audio gets structured audio and text
     parts (a mistral-common tokenizer, as in Voxtral, has an implicit template and
     takes each clip as base64 WAV); otherwise each audio part becomes
     ``processor.audio_token`` in the rendered prompt and the waveforms go to
-    ``processor(text=..., audio=...)``.
-    Audio parts come before the message text, and an audio part left empty by
-    masking is dropped.
+    ``processor(text=..., audio=...)``. Parts follow ``order``
+    (:func:`~mllm_shap.backends._chat.message_parts`, audio first under
+    ``legacy``), and an audio part left empty by masking is dropped.
     """
     rate = _sampling_rate(processor)
-    audio = {
-        id(message): [w for w in _waveforms(message, rate) if w.size]
-        for message in snapshot.messages()
-    }
+    items = {id(m): _items(m, rate, order) for m in snapshot.messages()}
     if _template_has_audio(processor):
         conversation = [
             {
                 "role": chat_role(m.role),
-                "content": _parts(m, audio[id(m)], rate, processor),
+                "content": [_template_part(i, rate, processor) for i in items[id(m)]],
             }
             for m in snapshot.messages()
         ]
@@ -51,11 +51,15 @@ def processor_inputs(processor: Any, snapshot: ConversationSnapshot) -> Any:
     messages = [
         {
             "role": chat_role(m.role),
-            "content": processor.audio_token * len(audio[id(m)]) + message_chat_text(m),
+            "content": "".join(
+                i if isinstance(i, str) else processor.audio_token for i in items[id(m)]
+            ),
         }
         for m in snapshot.messages()
     ]
-    waveforms = [w for m in snapshot.messages() for w in audio[id(m)]]
+    waveforms = [
+        i for m in snapshot.messages() for i in items[id(m)] if not isinstance(i, str)
+    ]
     return processor(
         text=render_prompt(processor.tokenizer, messages),
         audio=waveforms or None,
@@ -63,31 +67,32 @@ def processor_inputs(processor: Any, snapshot: ConversationSnapshot) -> Any:
     )
 
 
-def _parts(
-    message: Message,
-    waveforms: list[NDArray[np.float32]],
-    rate: int,
-    processor: Any,
-) -> list[Any]:
+def _items(
+    message: Message, rate: int, order: ContentOrder
+) -> list[str | NDArray[np.float32]]:
+    """Return the message's texts and non-empty waveforms in send order."""
+    items: list[str | NDArray[np.float32]] = []
+    for part in message_parts(message, order, media_first=True):
+        if isinstance(part, TextPart):
+            items.append(part.text)
+        elif isinstance(part, AudioPart):
+            waveform = decode_audio(part.data(), rate)[0]
+            if waveform.size:
+                items.append(waveform)
+    return items
+
+
+def _template_part(
+    item: str | NDArray[np.float32], rate: int, processor: Any
+) -> dict[str, Any]:
+    if isinstance(item, str):
+        return {"type": "text", "text": item}
     if _is_mistral_common(processor):
-        parts: list[Any] = [
-            {"type": "audio", "base64": base64.b64encode(encode_wav(w, rate)).decode()}
-            for w in waveforms
-        ]
-    else:
-        parts = [{"type": "audio", "audio": w} for w in waveforms]
-    text = message_chat_text(message)
-    if text:
-        parts.append({"type": "text", "text": text})
-    return parts
-
-
-def _waveforms(message: Message, rate: int) -> list[NDArray[np.float32]]:
-    return [
-        decode_audio(part.data(), rate)[0]
-        for part in message.content
-        if isinstance(part, AudioPart)
-    ]
+        return {
+            "type": "audio",
+            "base64": base64.b64encode(encode_wav(item, rate)).decode(),
+        }
+    return {"type": "audio", "audio": item}
 
 
 def _sampling_rate(processor: Any) -> int:

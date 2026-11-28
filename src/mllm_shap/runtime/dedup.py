@@ -74,6 +74,8 @@ def build_coalition_key(
             generation.top_k,
         )
     )
+    if generation.content_order != "legacy":
+        hasher.update(b"\x1b" + generation.content_order.encode("utf-8"))
     if policy_options:
         options = json.dumps(policy_options, sort_keys=True, separators=(",", ":"))
         hasher.update(b"\x1c" + options.encode("utf-8"))

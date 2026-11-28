@@ -39,7 +39,7 @@ related-code:
 ## Public surface
 
 - Backends read `context.config.backend`; `generate(snapshot, generation)`.
-- `MockBackend` (`mock`): deterministic text from a SHA-256 of the snapshot id, each message's `message_chat_text`, model id and generation parameters; at most 16 four-character tokens; used in tests. `score_continuations` draws an 8-token law per position from the prompt hash.
+- `MockBackend` (`mock`): deterministic text from a SHA-256 of the snapshot id, each message's `message_chat_text`, model id and generation parameters; at most 16 four-character tokens. `score_continuations` draws an 8-token law per position from the prompt hash.
 - `MockAudioBackend` (`mock_audio`, subclass of `MockBackend`): echoes each message's words, then a token per voiced run of each `AudioPart` (amplitude above `SILENCE` 0.01, runs split by `MIN_GAP_S` 0.01 s) ([[Backends decisions#2026-10-11 — Audio mock backend answers one token per voiced run|decision]]). 16-bit WAV decodes with `wave`; other formats use `decode_audio` (`audio` extra).
 - `ReplayBackend` (`replay`): serves archived rows by coalition key; a miss raises `ReplayMissError` unless `fallback` serves it.
 - `ApiBackend` (`api`): OpenAI-compatible `/chat/completions` over `httpx`, with `Timeout(backend.timeout_s)` and `max_inflight` connections.
@@ -62,7 +62,7 @@ related-code:
   - With the key-value (KV) cache enabled (`SupportsKvCache`), `_attach_prefix_cache` copies and crops the longest cached prefix and runs the uncovered tokens; `kv_cache_hits` and `kv_cache_reused_tokens` count the reuse.
   - Embeddings need `generation.compute_embeddings`.
   - `generate` returns raw logits (`output_logits`); `_token_logprobs` takes their log-softmax at each generated token, end-of-sequence included. `returns_logprobs` is true. `score_continuations`: one forward pass over prompt plus continuation (text prompts; `ValueError` for audio); optional top-`k` next tokens.
-- `backends/_chat.py`: `snapshot_has_audio`, `chat_role`, `message_chat_text` (`"<speaker>: <text>"` unless the text is empty; [[Domain decisions#2026-10-08 — Speaker rendered into the message content|speaker rendering]]), `snapshot_to_chat_messages`.
+- `backends/_chat.py`: `snapshot_has_audio`, `chat_role`, `message_chat_text` (`"<speaker>: <text>"` unless the text is empty; [[Domain decisions#2026-10-08 — Speaker rendered into the message content|speaker rendering]]), `message_parts` (per `content_order`), `snapshot_to_chat_messages`.
 
 ## Data flow
 

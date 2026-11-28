@@ -232,3 +232,19 @@ def test_policy_options_extend_the_key_only_when_set() -> None:
     first = build_coalition_key(**args, policy_options={"placeholder": "<x>"})
     second = build_coalition_key(**args, policy_options={"placeholder": "<y>"})
     assert len({default, first, second}) == 3
+
+
+def test_in_order_content_extends_the_key() -> None:
+    """``content_order: in_order`` sends other inputs, so it gets other keys."""
+    args = {
+        "snapshot_id": "snap",
+        "player_ids": ("a",),
+        "mask_present": (True,),
+        "absence_policy": "delete",
+        "model_id": "mock",
+    }
+    legacy = build_coalition_key(generation=GenerationConfig(), **args)
+    in_order = build_coalition_key(
+        generation=GenerationConfig(content_order="in_order"), **args
+    )
+    assert legacy != in_order

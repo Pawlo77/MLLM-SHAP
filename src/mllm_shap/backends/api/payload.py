@@ -11,26 +11,32 @@ import json
 from typing import Any
 
 from ...alignment.io import decode_audio, encode_wav
-from ...domain.config import GenerationConfig
-from ...domain.conversation import AudioPart, ConversationSnapshot
+from ...domain.config import ContentOrder, GenerationConfig
+from ...domain.conversation import AudioPart, ConversationSnapshot, ImagePart, TextPart
 from ...errors import BackendUnavailableError
-from .._chat import chat_role, message_chat_text
+from .._chat import chat_role, message_chat_text, message_parts
 
 
-def snapshot_to_api_messages(snapshot: ConversationSnapshot) -> list[dict[str, Any]]:
+def snapshot_to_api_messages(
+    snapshot: ConversationSnapshot, order: ContentOrder = "legacy"
+) -> list[dict[str, Any]]:
     """Convert ``snapshot`` to chat messages; audio becomes ``input_audio`` parts.
 
-    A message with audio sends its text part first, then one base64 WAV part per
-    ``AudioPart``; non-WAV audio is re-encoded (``audio`` extra).
+    A message with audio sends text parts and one base64 WAV part per
+    ``AudioPart`` in ``order`` (text first under ``legacy``); non-WAV audio is
+    re-encoded (``audio`` extra).
     """
     messages: list[dict[str, Any]] = []
     for message in snapshot.messages():
-        text = message_chat_text(message)
-        audio = [part for part in message.content if isinstance(part, AudioPart)]
-        content: str | list[dict[str, Any]] = text
-        if audio:
-            content = [{"type": "text", "text": text}] if text else []
-            content += [_input_audio(part) for part in audio]
+        content: str | list[dict[str, Any]] = message_chat_text(message)
+        if any(isinstance(part, AudioPart) for part in message.content):
+            content = [
+                {"type": "text", "text": part.text}
+                if isinstance(part, TextPart)
+                else _input_audio(part)
+                for part in message_parts(message, order, media_first=False)
+                if not isinstance(part, ImagePart)
+            ]
         messages.append({"role": chat_role(message.role), "content": content})
     return messages
 

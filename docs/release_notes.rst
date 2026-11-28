@@ -11,6 +11,9 @@ Unreleased
 Added
 ~~~~~
 
+- ``generation.content_order: in_order`` sends a message's text and media parts where
+  they stand (transformers and API backends); the default ``legacy`` keeps the 0.10.0
+  inputs. Any value but ``legacy`` is hashed into the coalition key.
 - ``ImagePart`` holds an image by path or bytes; snapshot JSON reads and writes
   ``{"type": "image", "path" or "data": ...}`` parts and the snapshot id hashes the image
   bytes. Text and audio snapshot ids are unchanged.

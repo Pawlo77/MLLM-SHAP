@@ -75,6 +75,7 @@ class TransformersTextBackend:
         """
         self._config = context.config.backend
         self._options = parse_transformers_options(self._config.options)
+        self._content_order = context.config.generation.content_order
         self._tokenizer: Any | None = None
         self._processor: Any | None = None
         self._model: Any | None = None
@@ -538,7 +539,7 @@ class TransformersTextBackend:
         skip the prefix cache: cached prompt tokens do not cover the audio.
         """
         if self._processor is not None and snapshot_has_audio(snapshot):
-            encoded = processor_inputs(self._processor, snapshot)
+            encoded = processor_inputs(self._processor, snapshot, self._content_order)
             return {
                 key: value.to(self._device, dtype=model.dtype)
                 if value.is_floating_point()
