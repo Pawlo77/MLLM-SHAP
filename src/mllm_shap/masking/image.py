@@ -21,8 +21,8 @@ Box = tuple[int, int, int, int]
 """Pixel box ``(left, top, right, bottom)``, right and bottom exclusive."""
 
 ImageFill = Literal["grey", "mean", "blur", "noise"]
-"""What absent image regions show: mid-grey, the image's mean colour, a blurred
-copy of the image, or noise seeded by the image bytes."""
+"""Fill of absent image regions (mid-grey, the image's mean colour, a blurred copy of
+the image, or noise seeded by the image bytes)."""
 
 BLUR_FRACTION = 1 / 16
 """Gaussian blur radius of the ``blur`` fill as a fraction of the longer side."""

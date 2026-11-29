@@ -155,9 +155,24 @@ def test_forced_scoring_passes_image_features(batch_size: int) -> None:
     assert first["image_grid_thw"].tolist() == [[1, 2, 2]]
 
 
-def test_omni_models_load_their_thinker(monkeypatch: pytest.MonkeyPatch) -> None:
-    thinker = SimpleNamespace(to=lambda device: thinker, eval=lambda: thinker)
-    omni = SimpleNamespace(thinker=thinker, to=lambda device: omni, eval=lambda: omni)
+def test_omni_models_load_their_thinker_alone(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Only the thinker moves to the device; the talker never reaches it."""
+    moved: list[str] = []
+
+    class _Module:
+        def __init__(self, name: str) -> None:
+            self.name = name
+
+        def to(self, device: object) -> "_Module":
+            moved.append(self.name)
+            return self
+
+        def eval(self) -> "_Module":
+            return self
+
+    thinker = _Module("thinker")
+    omni = _Module("omni")
+    omni.thinker = thinker  # type: ignore[attr-defined]
 
     class _Auto:
         def __init__(self, result: Any) -> None:
@@ -189,4 +204,5 @@ def test_omni_models_load_their_thinker(monkeypatch: pytest.MonkeyPatch) -> None
     backend.set_kv_cache_enabled(True, 8)
     asyncio.run(backend._ensure_loaded())
     assert backend._model is thinker
+    assert moved == ["thinker"]
     assert backend._prefix_cache is None

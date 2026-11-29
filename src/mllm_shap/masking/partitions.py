@@ -232,8 +232,8 @@ class ImageGridOptions(PluginOptions):
     """Grid columns per image."""
 
     snap_px: int = Field(default=28, ge=1)
-    """Pixel step cell edges sit on: the processor's patch size times its merge
-    (28 for Qwen2.5-VL, 32 for Qwen3-Omni), so cells may differ in size."""
+    """Pixel step of the cell edges, the processor's patch size times its merge
+    (28 for Qwen2.5-VL, 32 for Qwen3-Omni); cells may differ in size."""
 
     question: bool = False
     """Also make each word of a message with an image a player."""

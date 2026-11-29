@@ -462,14 +462,14 @@ class TransformersTextBackend:
             except Exception as exc:
                 msg = f"failed to load transformers model {model_id!r}"
                 raise BackendUnavailableError(msg) from exc
-            model.to(device)
-            model.eval()
-            _ensure_pad_token(tokenizer)
             # Omni models generate, score and embed through their text thinker; the
-            # talker (speech output) is dropped with the outer model.
+            # talker (speech output) is dropped before anything reaches the device.
             thinker = getattr(model, "thinker", None)
             if thinker is not None:
                 model, self._omni, self._prefix_cache = thinker, True, None
+            model.to(device)
+            model.eval()
+            _ensure_pad_token(tokenizer)
             self._tokenizer = tokenizer
             self._processor = processor
             self._model = model

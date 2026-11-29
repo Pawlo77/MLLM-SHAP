@@ -336,7 +336,7 @@ Added
   :class:`~mllm_shap.PlayerSpan` carries the new ``samples`` range, and
   ``delete`` cuts absent audio while ``pad`` and ``neutral`` silence it.
   See :doc:`guides/alignment`.
-- :meth:`mllm_shap.Message.with_audio` replaces a message's first audio part;
+- ``Message.with_audio`` replaced a message's first audio part (now ``with_media``);
   :class:`~mllm_shap.alignment.AudioSegment` records ``token_index`` and the rough
   CTC edges ``ctc_start_time`` and ``ctc_end_time``.
 - :func:`~mllm_shap.viz.plot_audio_segments` draws aligned segments over the

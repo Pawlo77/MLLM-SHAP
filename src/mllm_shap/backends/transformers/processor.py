@@ -26,7 +26,7 @@ from .chat import render_prompt
 from .image import image_template_part, template_has_image
 
 Item = str | NDArray[np.float32] | ImagePart
-"""One part a processor receives: text, a waveform, or an image."""
+"""One part a processor receives (text, a waveform or an image)."""
 
 
 def processor_inputs(
@@ -42,8 +42,8 @@ def processor_inputs(
     an implicit template and takes each clip as base64 WAV); otherwise each audio
     part becomes ``processor.audio_token`` in the rendered prompt and the waveforms
     go to ``processor(text=..., audio=...)``. Parts follow ``order``
-    (:func:`~mllm_shap.backends._chat.message_parts`, media first under
-    ``legacy``); an audio part left empty by masking is dropped.
+    (``message_parts``, media first under ``legacy``); an audio part left empty by
+    masking is dropped.
     ``processor_kwargs`` (``max_pixels``, say) go to the processor call.
 
     Raises:

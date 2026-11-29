@@ -8,6 +8,7 @@
 import asyncio
 import hashlib
 import logging
+from collections import OrderedDict
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, ClassVar
@@ -29,6 +30,11 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
+IMAGE_HANDLES = 64
+"""Uploaded image handles kept for reuse; masked coalitions upload new images, so
+only the recent ones (the unmasked image above all) come back."""
+
+
 class LmStudioBackend:
     """Generate text through a local LM Studio API server."""
 
@@ -40,7 +46,7 @@ class LmStudioBackend:
         self._config = context.config.backend
         self._options = parse_lmstudio_options(self._config.options)
         self._client: Any | None = None
-        self._image_handles: dict[str, Any] = {}
+        self._image_handles: OrderedDict[str, Any] = OrderedDict()
         self._model: Any | None = None
         self._init_lock = asyncio.Lock()
         self._generate_lock = asyncio.Lock()
@@ -108,11 +114,20 @@ class LmStudioBackend:
                 if isinstance(part, ImagePart):
                     data = part.data()
                     digest = hashlib.sha256(data).hexdigest()
-                    if digest not in self._image_handles:
-                        self._image_handles[digest] = await client.prepare_image(
+                    if digest in self._image_handles:
+                        self._image_handles.move_to_end(digest)
+                    else:
+                        handle = await client.prepare_image(
                             data, name=f"{digest[:16]}.png"
                         )
-        return self._image_handles
+                        self._remember_image(digest, handle)
+        return dict(self._image_handles)
+
+    def _remember_image(self, digest: str, handle: Any) -> None:
+        """Keep ``handle`` as the newest upload, dropping the oldest past the cap."""
+        self._image_handles[digest] = handle
+        while len(self._image_handles) > IMAGE_HANDLES:
+            self._image_handles.popitem(last=False)
 
     def _check_audio(self) -> None:
         """Refuse audio, or warn once that only its transcript is sent."""
@@ -134,6 +149,7 @@ class LmStudioBackend:
         if self._client is not None:
             await self._client.__aexit__(None, None, None)
         self._client = None
+        self._image_handles.clear()  # uploads belong to the closed session
         self._model = None
 
     @asynccontextmanager

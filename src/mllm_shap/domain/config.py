@@ -9,9 +9,9 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 ContentOrder = Literal["legacy", "in_order"]
-"""How backends order a message's parts: ``legacy`` as in 0.10.0 (transformers
-sends media before the text, the API after it, text parts joined), ``in_order``
-each part where it stands."""
+"""Order of a message's parts in a backend request. ``legacy`` is the 0.10.0 order
+(transformers sends media before the text, the API after it, text parts joined);
+``in_order`` keeps each part where it stands."""
 
 
 class GenerationConfig(BaseModel):

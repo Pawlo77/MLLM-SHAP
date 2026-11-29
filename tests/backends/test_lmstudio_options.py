@@ -179,3 +179,17 @@ def test_lmstudio_backend_uploads_each_image_once_and_attaches_it(
     asyncio.run(run())
     assert uploads == [b"png"]
     assert sent == [("look", ("handle-1",)), ("look", ("handle-1",))]
+
+
+def test_lmstudio_forgets_image_handles_on_close_and_keeps_few() -> None:
+    from mllm_shap.backends.lmstudio.backend import IMAGE_HANDLES
+
+    backend = LmStudioBackend(
+        backend_context(BackendConfig(kind="lmstudio", model_id="m"))
+    )
+    for index in range(IMAGE_HANDLES + 5):
+        backend._remember_image(str(index), f"handle-{index}")
+    assert len(backend._image_handles) == IMAGE_HANDLES
+    assert "0" not in backend._image_handles
+    asyncio.run(backend.aclose())
+    assert backend._image_handles == {}

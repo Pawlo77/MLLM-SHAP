@@ -26,7 +26,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/backends/api/backend.py]] | OpenAI-compatible HTTP generative backend. | backends | [[knowledge/architecture/backends]] | 214 | [[backends]] |
 | [[src/mllm_shap/backends/api/payload.py]] | Chat-completions request and response helpers. | backends | [[knowledge/architecture/backends]] | 118 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/__init__.py]] | LM Studio backend plugin. | backends | [[knowledge/architecture/backends]] | 10 | [[backends]] |
-| [[src/mllm_shap/backends/lmstudio/backend.py]] | LM Studio generative backend. | backends | [[knowledge/architecture/backends]] | 225 | [[backends]] |
+| [[src/mllm_shap/backends/lmstudio/backend.py]] | LM Studio generative backend. | backends | [[knowledge/architecture/backends]] | 241 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/chat.py]] | Convert conversation snapshots to LM Studio chat contexts. | backends | [[knowledge/architecture/backends]] | 69 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/models.py]] | Resolve and download LM Studio models through the ``lmstudio`` SDK. | backends | [[knowledge/architecture/backends]] | 185 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/options.py]] | Settings of the LM Studio backend read from ``BackendConfig.options``. | backends | [[knowledge/architecture/backends]] | 48 | [[backends]] |
