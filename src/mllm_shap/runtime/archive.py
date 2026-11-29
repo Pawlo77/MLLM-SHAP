@@ -180,6 +180,11 @@ class RunArchive:
         self._db_path = root / "archive.sqlite"
         if read_only:
             uri = f"{self._db_path.resolve().as_uri()}?mode=ro"
+            wal = root / "archive.sqlite-wal"
+            if not wal.exists() or wal.stat().st_size == 0:
+                # No pages outside the main file: skip the locks and -shm file that
+                # fail under concurrent readers on NFS and in read-only folders.
+                uri += "&immutable=1"
             self._conn = sqlite3.connect(uri, uri=True)
         else:
             self._conn = sqlite3.connect(self._db_path)

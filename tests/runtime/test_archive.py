@@ -288,6 +288,41 @@ def test_load_reads_a_read_only_archive_without_writing(
     assert db_path.read_bytes() == before
 
 
+def test_load_reads_a_finished_archive_in_a_read_only_folder(
+    tmp_path: Path,
+    run_manifest: RunManifest,
+) -> None:
+    """A finished archive opens immutable: no lock or ``-shm`` file for NFS to fail."""
+    root = tmp_path / "run-sealed"
+    with RunArchive.open(root, run_manifest) as archive:
+        archive.append(_draft("kept"))
+        archive.mark_complete()
+    root.chmod(0o555)
+    try:
+        with RunArchive.load(root) as archive:
+            assert [r.generation_text for r in archive.history_lazy()] == ["kept"]
+    finally:
+        root.chmod(0o755)
+
+
+def test_load_sees_rows_still_in_the_write_ahead_log(
+    tmp_path: Path,
+    run_manifest: RunManifest,
+) -> None:
+    """Immutable reads skip the WAL, so an archive with WAL pages is read normally."""
+    root = tmp_path / "run-live"
+    writer = RunArchive.open(root, run_manifest)
+    writer._conn.execute("PRAGMA wal_autocheckpoint=0")
+    writer.append(_draft("in-wal"))
+    writer._conn.commit()
+    try:
+        assert (root / "archive.sqlite-wal").stat().st_size > 0
+        with RunArchive.load(root) as archive:
+            assert [r.generation_text for r in archive.history_lazy()] == ["in-wal"]
+    finally:
+        writer.close()
+
+
 def test_load_refuses_unreadable_manifest_and_database(
     tmp_path: Path,
     run_manifest: RunManifest,
