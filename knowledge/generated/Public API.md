@@ -115,6 +115,7 @@ parent: "[[mllm-shap]]"
 | `explain_config_from_yaml` | [[src/mllm_shap/pipeline/config.py]] | Parse YAML text into a validated :class:`ExplainConfig`. |
 | `explain_config_to_yaml` | [[src/mllm_shap/pipeline/config.py]] | Serialize a config to YAML with stable key ordering within sections. |
 | `explain_interactions` | [[src/mllm_shap/pipeline/interactions.py]] | Score every coalition of ``snapshot`` and return its pairwise interactions. |
+| `image_removal_metrics` | [[src/mllm_shap/pipeline/image_faithfulness.py]] | Score removal metrics of image players against area-matched random regions. |
 | `parse_manifest` | [[src/mllm_shap/pipeline/manifest.py]] | Parse a JSON manifest payload into a run manifest. |
 | `removal_metrics` | [[src/mllm_shap/pipeline/faithfulness.py]] | Score the removal metrics of ``attributions`` under ``config``. |
 | `render_attribution` | [[src/mllm_shap/viz/render.py]] | Render ``output`` attributions with a registered renderer plugin. |

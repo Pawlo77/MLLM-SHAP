@@ -59,6 +59,7 @@ paths:
   src/mllm_shap/pipeline/result.py: [cli.explain, viz.render]
   src/mllm_shap/pipeline/manifest.py: [cli.reanalyze]
   src/mllm_shap/pipeline/faithfulness.py: [value.reference_wer]
+  src/mllm_shap/pipeline/image_faithfulness.py: [partition.image_grid]
   src/mllm_shap/pipeline/interactions.py: none
   src/mllm_shap/estimation/interactions.py: none
 

@@ -19,6 +19,8 @@ Added
   or ``noise``) for absent image regions; ``delete`` drops an image only when its
   whole-image players are absent and refuses region players. A non-default fill is
   hashed into the coalition key.
+- ``image_removal_metrics`` scores image players on ``snap_px`` patches against seeded
+  random regions of the same area; the circularity flag compares the image fill too.
 - ``generation.content_order: in_order`` sends a message's text and media parts where
   they stand (transformers and API backends); the default ``legacy`` keeps the 0.10.0
   inputs. Any value but ``legacy`` is hashed into the coalition key.

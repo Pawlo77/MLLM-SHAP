@@ -304,30 +304,53 @@ def compute_removal_metrics(
     """
     n = len(attributions)
     chosen = tuple(sorted(range(n + 1) if ks is None else ks))
-    plan = removal_plan(attributions, chosen, random_sets, seed)
-    values = {mask: payoff(mask) for mask in plan}
     order = sorted(range(n), key=lambda i: -attributions[i])
+    return metrics_from_sets(
+        n,
+        {k: set(order[:k]) for k in chosen},
+        _random_sets(n, chosen, random_sets, seed),
+        payoff,
+        threshold,
+        explained_with,
+        evaluated_with,
+    )
+
+
+def metrics_from_sets(
+    n: int,
+    top: dict[int, set[int]],
+    random: dict[int, list[set[int]]],
+    payoff: Callable[[tuple[bool, ...]], float],
+    threshold: float | None = None,
+    explained_with: tuple[str, str] | None = None,
+    evaluated_with: tuple[str, str] = ("", ""),
+) -> RemovalMetrics:
+    """Return removal metrics from the removed set and random controls of each ``k``.
+
+    ``n`` players play the evaluation game; ``top[k]`` is what the ranking's top
+    ``k`` remove and ``random[k]`` the control sets compared with it, so the game's
+    players may be finer than the ranked ones (image patches).
+    """
+    chosen = tuple(sorted(top))
 
     def removed(members: set[int]) -> float:
-        return values[tuple(i not in members for i in range(n))]
+        return payoff(tuple(i not in members for i in range(n)))
 
     def kept(members: set[int]) -> float:
-        return values[tuple(i in members for i in range(n))]
+        return payoff(tuple(i in members for i in range(n)))
 
-    grand, empty = values[(True,) * n], values[(False,) * n]
-    deletion = tuple(removed(set(order[:k])) for k in chosen)
-    insertion = tuple(kept(set(order[:k])) for k in chosen)
-
-    random = _random_sets(n, chosen, random_sets, seed)
+    grand, empty = payoff((True,) * n), payoff((False,) * n)
+    deletion = tuple(removed(top[k]) for k in chosen)
+    insertion = tuple(kept(top[k]) for k in chosen)
 
     def win_rate(
         mine: Sequence[float], read: Callable[[set[int]], float], lower: bool
     ) -> float | None:
         wins = trials = 0.0
         for k, own in zip(chosen, mine, strict=True):
-            if k in (0, n):
+            if not top[k] or len(top[k]) == n:
                 continue
-            for members in random[k]:
+            for members in random.get(k, []):
                 other = read(members)
                 better = own < other if lower else own > other
                 wins += 1.0 if better else (0.5 if own == other else 0.0)

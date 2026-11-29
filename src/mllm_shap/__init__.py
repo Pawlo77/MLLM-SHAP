@@ -95,6 +95,7 @@ from .pipeline import (
     explain_config_from_yaml,
     explain_config_to_yaml,
     explain_interactions,
+    image_removal_metrics,
     parse_manifest,
     removal_metrics,
 )
@@ -245,6 +246,7 @@ __all__ = [
     "explain_config_from_yaml",
     "explain_config_to_yaml",
     "explain_interactions",
+    "image_removal_metrics",
     "parse_manifest",
     "removal_metrics",
     "render_attribution",
