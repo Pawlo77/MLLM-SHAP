@@ -15,6 +15,10 @@ Added
   processor's patch steps (``snap_px``), and ``image_boxes`` makes each box category of
   the first image a player plus the background, smaller categories winning overlaps.
   Both need the new ``image`` extra (Pillow).
+- ``pad``, ``neutral`` and ``infill`` take ``image_fill`` (``grey``, ``mean``, ``blur``
+  or ``noise``) for absent image regions; ``delete`` drops an image only when its
+  whole-image players are absent and refuses region players. A non-default fill is
+  hashed into the coalition key.
 - ``generation.content_order: in_order`` sends a message's text and media parts where
   they stand (transformers and API backends); the default ``legacy`` keeps the 0.10.0
   inputs. Any value but ``legacy`` is hashed into the coalition key.

@@ -50,6 +50,7 @@ paths:
   src/mllm_shap/masking/policies.py: [masking.*, partition.sgpa_segments]
   src/mllm_shap/masking/infill.py: [masking.infill]
   src/mllm_shap/masking/audio.py: [partition.sgpa_segments]
+  src/mllm_shap/masking/image.py: [partition.image_grid, partition.image_boxes]
   src/mllm_shap/masking/tokens.py: [masking.*, partition.tokens]
   src/mllm_shap/masking/partitions.py: [partition.*, conversation.multi_turn]
 

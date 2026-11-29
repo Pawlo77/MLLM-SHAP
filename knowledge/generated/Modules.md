@@ -79,9 +79,10 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/masking/builder.py]] | View-based masked snapshots with structural sharing. | masking | [[knowledge/architecture/masking]] | 92 | [[masking]] |
 | [[src/mllm_shap/masking/codec.py]] | Packed bitset encoding and stable hashing for coalition masks. | masking | [[knowledge/architecture/masking]] | 66 | [[masking]] |
 | [[src/mllm_shap/masking/hierarchy.py]] | Two-level players: sentence groups (paragraphs or messages) and their members. | masking | [[knowledge/architecture/masking]] | 75 | [[masking]] |
-| [[src/mllm_shap/masking/infill.py]] | Infill absence policy: absent words are replaced by a masked language model's fill. | masking | [[knowledge/architecture/masking]] | 166 | [[masking]] |
+| [[src/mllm_shap/masking/image.py]] | Render image players: paint absent regions with a fill, or drop whole images. | masking | [[knowledge/architecture/masking]] | 132 |  |
+| [[src/mllm_shap/masking/infill.py]] | Infill absence policy: absent words are replaced by a masked language model's fill. | masking | [[knowledge/architecture/masking]] | 171 | [[masking]] |
 | [[src/mllm_shap/masking/partitions.py]] | Player partition plugins: whitespace tokens, sentences and whole messages. | masking | [[knowledge/architecture/masking]] | 201 | [[masking]] |
-| [[src/mllm_shap/masking/policies.py]] | Absence policies for rendering masked conversation snapshots. | masking | [[knowledge/architecture/masking]] | 173 | [[masking]] |
+| [[src/mllm_shap/masking/policies.py]] | Absence policies for rendering masked conversation snapshots. | masking | [[knowledge/architecture/masking]] | 194 | [[masking]] |
 | [[src/mllm_shap/masking/space.py]] | Mask-space utilities for explainable feature indexing. | masking | [[knowledge/architecture/masking]] | 61 | [[masking]] |
 | [[src/mllm_shap/masking/tokens.py]] | Whitespace token spans and span-based snapshot rendering. | masking | [[knowledge/architecture/masking]] | 158 | [[masking]] |
 | [[src/mllm_shap/pipeline/__init__.py]] | Explain pipeline types and orchestration. | pipeline | [[knowledge/architecture/pipeline]] | 42 | [[pipeline]] |
@@ -151,3 +152,4 @@ parent: "[[mllm-shap]]"
 ## Modules no architecture note lists
 
 - [[src/mllm_shap/estimation/estimands/semivalue.py]]
+- [[src/mllm_shap/masking/image.py]]

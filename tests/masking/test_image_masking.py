@@ -1,0 +1,99 @@
+"""Image players rendered by the absence policies.
+
+@see [[src/mllm_shap/masking/image.py]]
+@see [[src/mllm_shap/masking/policies.py]]
+"""
+
+import numpy as np
+import pytest
+
+pytest.importorskip("PIL")
+
+from mllm_shap.alignment.io import decode_image, encode_png
+from mllm_shap.domain.coalition import CoalitionMask
+from mllm_shap.domain.conversation import (
+    ConversationSnapshot,
+    ImagePart,
+    Message,
+    TextPart,
+    Turn,
+)
+from mllm_shap.domain.enums import Role
+from mllm_shap.domain.players import PlayerSet, PlayerSpan
+from mllm_shap.masking.policies import DeletePolicy, NeutralPolicy, PadPolicy
+from mllm_shap.plugins import PluginGroup, default_registry
+from mllm_shap.plugins.options import non_default_options
+
+PIXELS = np.arange(20 * 30 * 3, dtype=np.uint8).reshape(20, 30, 3)
+"""A 30 by 20 test image whose pixels all differ from their neighbours."""
+
+
+def _snapshot() -> ConversationSnapshot:
+    content = (TextPart("what is it?"), ImagePart(encode_png(PIXELS)))
+    message = Message(role=Role.USER, content=content)
+    return ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+
+
+def _players(*regions: tuple[tuple[int, int, int, int], ...]) -> PlayerSet:
+    spans = tuple(
+        PlayerSpan(message_index=0, start=0, end=0, text="", region=region)
+        for region in regions
+    )
+    return PlayerSet(player_ids=tuple(f"p{i}" for i in range(len(spans))), spans=spans)
+
+
+def _rendered(policy: object, present: tuple[bool, ...]) -> np.ndarray:
+    players = _players(((0, 0, 10, 20),), ((10, 0, 30, 20),))
+    snapshot = policy.apply(_snapshot(), players, CoalitionMask.from_sequence(present))  # type: ignore[attr-defined]
+    image = snapshot.messages()[0].content[1]
+    assert isinstance(image, ImagePart)
+    return decode_image(image.data())
+
+
+@pytest.mark.parametrize("fill", ["grey", "mean", "blur", "noise"])
+def test_each_fill_paints_only_absent_regions_the_same_way_every_time(
+    fill: str,
+) -> None:
+    policy = PadPolicy(image_fill=fill)
+    first = _rendered(policy, (False, True))
+    assert np.array_equal(first, _rendered(policy, (False, True)))
+    assert np.array_equal(first[:, 10:], PIXELS[:, 10:])
+    assert not np.array_equal(first[:, :10], PIXELS[:, :10])
+    if fill == "grey":
+        assert (first[:, :10] == 128).all()
+    if fill == "mean":
+        assert (first[:, :10] == np.round(PIXELS.mean(axis=(0, 1)))).all()
+
+
+def test_untouched_images_keep_their_bytes() -> None:
+    snapshot = _snapshot()
+    players = _players(((0, 0, 10, 20),), ((10, 0, 30, 20),))
+    rendered = NeutralPolicy().apply(
+        snapshot, players, CoalitionMask.from_sequence((True, True))
+    )
+    assert rendered.messages()[0].content[1] == snapshot.messages()[0].content[1]
+
+
+def test_delete_drops_an_absent_whole_image_and_refuses_partial_regions() -> None:
+    whole = _players(((0, 0, 30, 20),))
+    rendered = DeletePolicy().apply(
+        _snapshot(), whole, CoalitionMask.from_sequence((False,))
+    )
+    assert rendered.messages()[0].content == (TextPart("what is it?"),)
+    halves = _players(((0, 0, 10, 20),), ((10, 0, 30, 20),))
+    with pytest.raises(ValueError, match="use pad or neutral"):
+        DeletePolicy().apply(
+            _snapshot(), halves, CoalitionMask.from_sequence((True, True))
+        )
+
+
+def test_a_non_default_image_fill_reaches_the_coalition_key() -> None:
+    registry = default_registry()
+    group = PluginGroup.ABSENCE_POLICIES
+    for policy in ("pad", "neutral", "infill"):
+        options = {policy: {"image_fill": "blur"}}
+        assert non_default_options(registry, options, group, policy) == {
+            "image_fill": "blur"
+        }
+        grey = {policy: {"image_fill": "grey"}}
+        assert non_default_options(registry, grey, group, policy) == {}

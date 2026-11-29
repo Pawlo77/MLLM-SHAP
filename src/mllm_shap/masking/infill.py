@@ -17,7 +17,8 @@ from ..domain.conversation import ConversationSnapshot, Message, TextPart, Turn
 from ..domain.players import PlayerSet
 from ..errors import BackendUnavailableError
 from ..protocols.plugin import PluginOptions
-from .policies import _render_audio, _require_spans
+from .image import ImageFill
+from .policies import _render_media, _require_spans
 from .tokens import render_spans
 
 if TYPE_CHECKING:
@@ -43,6 +44,9 @@ class InfillOptions(PluginOptions):
 
     revision: str | None = None
     """Hub revision of the model; pin a commit hash for reproducible fills."""
+
+    image_fill: ImageFill = "grey"
+    """What absent image regions show (``image`` extra)."""
 
 
 class HfMaskedLmFiller:
@@ -117,6 +121,7 @@ class InfillPolicy:
             options.model, options.revision
         )
         self._cache: dict[str, list[str]] = {}
+        self._image_fill: ImageFill = options.image_fill
 
     @property
     def name(self) -> str:
@@ -129,7 +134,7 @@ class InfillPolicy:
         players: PlayerSet,
         mask: CoalitionMask,
     ) -> ConversationSnapshot:
-        """Fill absent words with the model's choice; silence absent audio."""
+        """Fill absent words with the model's choice; silence audio, paint images."""
         spans = _require_spans(players, mask)
         token = self._filler.mask_token
         rendered = render_spans(
@@ -150,7 +155,7 @@ class InfillPolicy:
                 for turn in rendered.turns
             )
         )
-        return _render_audio(filled, players, mask, cut=False)
+        return _render_media(filled, players, mask, self._image_fill)
 
     def _fill_message(self, message: Message, token: str) -> Message:
         text = message.text
