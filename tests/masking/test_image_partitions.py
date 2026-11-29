@@ -1,6 +1,6 @@
 """Image players from grid cells and from object boxes.
 
-@see [[src/mllm_shap/alignment/partitions.py]]
+@see [[src/mllm_shap/masking/partitions.py]]
 """
 
 import numpy as np
@@ -9,8 +9,6 @@ import pytest
 pytest.importorskip("PIL")
 
 from mllm_shap import ExplainConfig
-from mllm_shap.alignment.io import encode_png
-from mllm_shap.alignment.partitions import ImageBoxPartitioner, ImageGridPartitioner
 from mllm_shap.domain.conversation import (
     ConversationSnapshot,
     ImagePart,
@@ -20,6 +18,8 @@ from mllm_shap.domain.conversation import (
 )
 from mllm_shap.domain.enums import Role
 from mllm_shap.domain.players import PlayerSet
+from mllm_shap.masking.image import encode_png
+from mllm_shap.masking.partitions import ImageBoxPartitioner, ImageGridPartitioner
 from mllm_shap.plugins.context import PluginContext
 
 
@@ -115,3 +115,11 @@ def test_boxes_need_an_image_and_valid_corners() -> None:
         ImageBoxPartitioner(_context("image_boxes", boxes=flipped)).partition(
             _snapshot(10, 10)
         )
+
+
+def test_float_boxes_round_outward_to_whole_pixels() -> None:
+    boxes = {"dog": [[10.4, 10.6, 50.2, 60.9]]}
+    players = ImageBoxPartitioner(_context("image_boxes", boxes=boxes)).partition(
+        _snapshot(100, 100)
+    )
+    assert players.spans[0].region == ((10, 10, 51, 61),)

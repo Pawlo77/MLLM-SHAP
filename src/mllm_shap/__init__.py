@@ -7,12 +7,7 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from ._logging import bootstrap_logging, configure_logging
-from .alignment.partitions import (
-    ImageBoxPartitioner,
-    ImageGridPartitioner,
-    SgpaSegmentPartitioner,
-    UniformSegmentPartitioner,
-)
+from .alignment.partitions import SgpaSegmentPartitioner, UniformSegmentPartitioner
 from .backends.api import ApiBackend
 from .backends.lmstudio import LmStudioBackend
 from .backends.mock import MockAudioBackend, MockBackend, MockImageBackend
@@ -73,6 +68,8 @@ from .estimation.permutation import PermutationEstimator
 from .estimation.proxy import ProxyEstimator
 from .masking import (
     DeletePolicy,
+    ImageBoxPartitioner,
+    ImageGridPartitioner,
     InfillPolicy,
     MessagePartitioner,
     NeutralPolicy,

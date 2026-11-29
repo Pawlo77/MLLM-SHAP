@@ -9,7 +9,6 @@ import pytest
 
 pytest.importorskip("PIL")
 
-from mllm_shap.alignment.io import decode_image, encode_png
 from mllm_shap.domain.coalition import CoalitionMask
 from mllm_shap.domain.conversation import (
     ConversationSnapshot,
@@ -20,6 +19,7 @@ from mllm_shap.domain.conversation import (
 )
 from mllm_shap.domain.enums import Role
 from mllm_shap.domain.players import PlayerSet, PlayerSpan
+from mllm_shap.masking.image import decode_image, encode_png
 from mllm_shap.masking.policies import DeletePolicy, NeutralPolicy, PadPolicy
 from mllm_shap.plugins import PluginGroup, default_registry
 from mllm_shap.plugins.options import non_default_options

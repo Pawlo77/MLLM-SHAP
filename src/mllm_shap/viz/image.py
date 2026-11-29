@@ -8,9 +8,9 @@
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Any, cast
 
-from ..alignment.io import decode_image
 from ..domain.conversation import ImagePart
 from ..domain.players import PlayerSpan
+from ..masking.image import decode_image
 from .colors import diverging_rgba
 from .style import _import_pyplot, apply_attribution_theme
 

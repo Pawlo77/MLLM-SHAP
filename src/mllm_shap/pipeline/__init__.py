@@ -14,9 +14,9 @@ from .faithfulness import (
     RemovalMetrics,
     compute_removal_metrics,
     deletion_curve,
+    image_removal_metrics,
     removal_metrics,
 )
-from .image_faithfulness import image_removal_metrics
 from .interactions import PairwiseInteractions, explain_interactions
 from .manifest import RunManifest, RunManifestPayload, parse_manifest
 from .result import ExplainResult, ExplainRunOutput, HierarchicalRunOutput

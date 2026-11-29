@@ -75,8 +75,8 @@ sentences = "mllm_shap.masking.partitions:SentencePartitioner"
 messages = "mllm_shap.masking.partitions:MessagePartitioner"
 sgpa_segments = "mllm_shap.alignment.partitions:SgpaSegmentPartitioner"
 uniform_segments = "mllm_shap.alignment.partitions:UniformSegmentPartitioner"
-image_grid = "mllm_shap.alignment.partitions:ImageGridPartitioner"
-image_boxes = "mllm_shap.alignment.partitions:ImageBoxPartitioner"
+image_grid = "mllm_shap.masking.partitions:ImageGridPartitioner"
+image_boxes = "mllm_shap.masking.partitions:ImageBoxPartitioner"
 
 [project.entry-points."mllm_shap.absence_policies"]
 delete = "mllm_shap.masking.policies:DeletePolicy"

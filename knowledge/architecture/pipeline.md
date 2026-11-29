@@ -11,7 +11,6 @@ related-code:
   - "[[src/mllm_shap/pipeline/config.py]]"
   - "[[src/mllm_shap/pipeline/context.py]]"
   - "[[src/mllm_shap/pipeline/faithfulness.py]]"
-  - "[[src/mllm_shap/pipeline/image_faithfulness.py]]"
   - "[[src/mllm_shap/pipeline/interactions.py]]"
   - "[[src/mllm_shap/pipeline/manifest.py]]"
   - "[[src/mllm_shap/pipeline/orchestrator.py]]"
@@ -76,7 +75,7 @@ Signatures: [[Public API]]; keys: [[Config keys]].
 - [[tests/pipeline/test_pipeline_axioms.py]]
 - [[tests/pipeline/test_reanalyze.py]]
 - [[tests/pipeline/test_faithfulness.py]]
-- [[tests/pipeline/test_image_faithfulness.py]]
+- [[tests/pipeline/test_image_removal_metrics.py]]
 - [[tests/pipeline/test_capabilities.py]]
 - [[tests/pipeline/test_config.py]]
 - [[tests/pipeline/test_budget_evaluations.py]]

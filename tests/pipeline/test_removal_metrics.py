@@ -167,3 +167,16 @@ def test_replay_answers_the_removal_run_from_an_archive(tmp_path: Path) -> None:
         )
     )
     assert replayed == live
+
+
+def test_each_planned_coalition_is_scored_once() -> None:
+    from mllm_shap.pipeline.faithfulness import compute_removal_metrics
+
+    calls: list[tuple[bool, ...]] = []
+
+    def payoff(mask: tuple[bool, ...]) -> float:
+        calls.append(mask)
+        return float(sum(mask))
+
+    compute_removal_metrics([0.3, 0.2, 0.1], payoff, random_sets=5)
+    assert len(calls) == len(set(calls))

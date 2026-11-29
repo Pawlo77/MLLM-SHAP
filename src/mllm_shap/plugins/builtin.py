@@ -5,12 +5,7 @@
 @tested-by [[tests/plugins/test_builtin.py]]
 """
 
-from ..alignment.partitions import (
-    ImageBoxPartitioner,
-    ImageGridPartitioner,
-    SgpaSegmentPartitioner,
-    UniformSegmentPartitioner,
-)
+from ..alignment.partitions import SgpaSegmentPartitioner, UniformSegmentPartitioner
 from ..backends.api import ApiBackend
 from ..backends.lmstudio import LmStudioBackend
 from ..backends.mock import MockAudioBackend, MockBackend, MockImageBackend
@@ -40,6 +35,8 @@ from ..estimation.permutation import PermutationEstimator
 from ..estimation.proxy import ProxyEstimator
 from ..masking.infill import InfillPolicy
 from ..masking.partitions import (
+    ImageBoxPartitioner,
+    ImageGridPartitioner,
     MessagePartitioner,
     SentencePartitioner,
     TokenPartitioner,

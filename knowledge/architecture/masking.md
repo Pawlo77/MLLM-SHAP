@@ -12,6 +12,7 @@ related-code:
   - "[[src/mllm_shap/masking/audio.py]]"
   - "[[src/mllm_shap/masking/builder.py]]"
   - "[[src/mllm_shap/masking/codec.py]]"
+  - "[[src/mllm_shap/masking/image.py]]"
   - "[[src/mllm_shap/masking/partitions.py]]"
   - "[[src/mllm_shap/masking/infill.py]]"
   - "[[src/mllm_shap/masking/policies.py]]"
@@ -30,6 +31,7 @@ related-code:
 - `TokenPartitioner` (`tokens`): one player per whitespace token of every message whose role is in `RolesOptions.roles` (default all; other messages stay present); returns `PlayerSet(player_ids, spans)` built by `tokens.token_spans` (spans carry the message's speaker); player ids `"{snapshot_id}:{turn}:{message}:{token}"`.
 - `SentencePartitioner` (`sentences`): one player per sentence (ends at `.`, `!`, `?` before whitespace, or at a paragraph end); ids `"{snapshot_id}:{turn}:{message}:{sentence}"`. `hierarchy.group_players`, `coarse_player_set` and `refined_player_set` build the two levels of `explain_hierarchical`; text no player covers stays present.
 - `MessagePartitioner` (`messages`): one player per non-empty message of the roles in `MessagesOptions.roles` (an alias of `RolesOptions`; default all); span = whole text, label `"<role>[/<speaker>] <n>: "` plus the first `LABEL_PREVIEW_CHARS` (30) characters; ids `"{snapshot_id}:{turn}:{message}"` ([[Masking decisions#2026-10-08 — Message players keep their slot when deleted|message players]]).
+- `ImageGridPartitioner` (`image_grid`: `rows`, `cols`, `snap_px`, `question`) cuts every image into cells on `snap_px` steps (`snapped_edges`); `ImageBoxPartitioner` (`image_boxes`: `boxes`, `background`, `question`) makes each box category of the first image a player, smaller categories winning overlaps. Spans carry disjoint `region` boxes and the image as `part`; `image.decode_image` and `encode_png` need the `image` extra.
 - `DeletePolicy` (`delete`): removes absent spans together with the whitespace that separated them.
 - `PadPolicy` (`pad`): replaces absent spans with `placeholder` (default `[MASK]`, plugin option `PadOptions.placeholder`).
 - `NeutralPolicy` (`neutral`): replaces each absent span with `fill_char` (default `_`, plugin option `NeutralOptions.fill_char`) repeated to the span's width.

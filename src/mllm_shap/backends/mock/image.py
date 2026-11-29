@@ -9,10 +9,10 @@ import hashlib
 
 import numpy as np
 
-from ...alignment.io import decode_image
 from ...domain.config import GenerationConfig
 from ...domain.conversation import ConversationSnapshot, ImagePart
 from ...domain.generation import GenerationRecord
+from ...masking.image import decode_image
 from ...value.generation_records import generation_record_from_text
 from .._chat import message_chat_text
 from .backend import MockBackend

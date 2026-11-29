@@ -1,4 +1,4 @@
-"""Render image players: paint absent regions with a fill, or drop whole images.
+"""Image bytes to pixels and back; render image players by filling absent regions.
 
 @domain masking
 @see [[knowledge/architecture/masking]]
@@ -6,13 +6,14 @@
 """
 
 import hashlib
+import io
 from collections.abc import Sequence
 from typing import Literal
 
 import numpy as np
 from numpy.typing import NDArray
 
-from ..alignment.io import decode_image, encode_png, require
+from ..alignment.io import require
 from ..domain.conversation import ConversationSnapshot, ImagePart, Message, Turn
 from ..domain.players import PlayerSpan
 
@@ -25,6 +26,31 @@ copy of the image, or noise seeded by the image bytes."""
 
 BLUR_FRACTION = 1 / 16
 """Gaussian blur radius of the ``blur`` fill as a fraction of the longer side."""
+
+
+def decode_image(data: bytes) -> NDArray[np.uint8]:
+    """Decode encoded image bytes to an ``(height, width, 3)`` RGB array.
+
+    Raises:
+        ValueError: If ``data`` is not an image Pillow can read.
+    """
+    image_module = require("PIL.Image")
+    try:
+        with image_module.open(io.BytesIO(data)) as image:
+            return np.asarray(image.convert("RGB"), dtype=np.uint8)
+    except (OSError, image_module.UnidentifiedImageError) as exc:
+        msg = "could not decode the image bytes"
+        raise ValueError(msg) from exc
+
+
+def encode_png(pixels: NDArray[np.uint8]) -> bytes:
+    """Encode an ``(height, width, 3)`` RGB array as PNG bytes, the same every time."""
+    image_module = require("PIL.Image")
+    buffer = io.BytesIO()
+    image_module.fromarray(np.ascontiguousarray(pixels, dtype=np.uint8), "RGB").save(
+        buffer, format="PNG"
+    )
+    return buffer.getvalue()
 
 
 def render_images(

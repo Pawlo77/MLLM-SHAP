@@ -1,6 +1,6 @@
 """Removal metrics of image players against area-matched random regions.
 
-@see [[src/mllm_shap/pipeline/image_faithfulness.py]]
+@see [[src/mllm_shap/pipeline/faithfulness.py]]
 """
 
 import asyncio
@@ -12,7 +12,6 @@ import pytest
 pytest.importorskip("PIL")
 
 from mllm_shap import ExplainConfig, ExplainRunner
-from mllm_shap.alignment.io import encode_png
 from mllm_shap.domain.conversation import (
     ConversationSnapshot,
     ImagePart,
@@ -21,7 +20,8 @@ from mllm_shap.domain.conversation import (
     Turn,
 )
 from mllm_shap.domain.enums import Role
-from mllm_shap.pipeline.image_faithfulness import (
+from mllm_shap.masking.image import encode_png
+from mllm_shap.pipeline.faithfulness import (
     area_matched_sets,
     image_removal_metrics,
     patch_players,
@@ -95,3 +95,36 @@ def test_metrics_compare_the_ranking_with_area_matched_regions(
     with caplog.at_level(logging.WARNING):
         assert score("grey").circular
     assert "favour the explainer" in caplog.text
+
+
+def test_the_explanation_config_with_its_partition_options_can_be_reused() -> None:
+    output = _explained()
+    assert output.player_set is not None
+    config = _config(fill="blur").model_copy(deep=True)
+    config.explanation.plugin_options["image_grid"] = {"rows": 2, "cols": 3}
+    metrics = asyncio.run(
+        image_removal_metrics(
+            config, _snapshot(), output.player_set, output.result.values, random_sets=2
+        )
+    )
+    assert metrics.num_players == 48
+
+
+def test_no_control_is_drawn_when_the_top_players_own_every_patch() -> None:
+    _, random = area_matched_sets([{0, 1}, {2}], [0.5, 0.1], (0, 1, 2), 3, seed=0)
+    assert random[2] == []
+    assert all(len(region) == 2 for region in random[1])
+
+
+def test_an_image_below_one_patch_is_refused() -> None:
+    from mllm_shap.domain.players import PlayerSet, PlayerSpan
+
+    picture = ImagePart(encode_png(np.zeros((20, 20, 3), dtype=np.uint8)))
+    message = Message(role=Role.USER, content=(TextPart("q"), picture))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    players = PlayerSet(
+        player_ids=("a",),
+        spans=(PlayerSpan(0, 0, 0, "", region=((0, 0, 20, 20),)),),
+    )
+    with pytest.raises(ValueError, match="no whole 28 px patch"):
+        patch_players(snapshot, players, 28)
