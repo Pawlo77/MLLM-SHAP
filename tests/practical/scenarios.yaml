@@ -387,20 +387,22 @@ scenarios:
     turns: &squares
       - [{role: user, text: "Which colours do you see?"}]
     # A synthetic image with one square per cell of a 3 by 2 grid on 28 px steps;
-    # the mock backend keeps it model-free.
+    # the image mock sees each square, so every cell is worth one token.
     overrides:
-      backend: {kind: mock, model_id: stub, options: null}
+      backend: {kind: mock_image, model_id: stub, options: null}
       explanation:
         players: image_grid
+        absence_policy: pad
         plugin_options: {image_grid: {rows: 2, cols: 3}}
     expect: {image: examples/colour_squares.png, players: 6}
   partition.image_boxes:
     tier: fast
     turns: *squares
     overrides:
-      backend: {kind: mock, model_id: stub, options: null}
+      backend: {kind: mock_image, model_id: stub, options: null}
       explanation:
         players: image_boxes
+        absence_policy: pad
         plugin_options:
           image_boxes: {boxes: {red: [[26, 26, 58, 58]], blue: [[166, 26, 198, 58]]}}
     expect: {image: examples/colour_squares.png, players: 3}

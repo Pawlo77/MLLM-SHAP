@@ -63,6 +63,7 @@ parent: "[[mllm-shap]]"
 | `MllmShapError` | [[src/mllm_shap/errors.py]] | Root of every error raised on purpose by mllm-shap. |
 | `MockAudioBackend` | [[src/mllm_shap/backends/mock/audio.py]] | Echo text words and answer one token per voiced run of every audio part. |
 | `MockBackend` | [[src/mllm_shap/backends/mock/backend.py]] | Hash-based generative backend with no external model dependencies. |
+| `MockImageBackend` | [[src/mllm_shap/backends/mock/image.py]] | Echo text words and answer one token per visible coloured square of an image. |
 | `MonteCarloEstimator` | [[src/mllm_shap/estimation/monte_carlo.py]] | Sample random coalitions and delegate attribution to an estimand plugin. |
 | `NeutralPolicy` | [[src/mllm_shap/masking/policies.py]] | Replace absent players with neutral fillers that preserve their width. |
 | `NeymanEstimator` | [[src/mllm_shap/estimation/neyman.py]] | Two-phase complementary estimator with Neyman coalition-size allocation. |

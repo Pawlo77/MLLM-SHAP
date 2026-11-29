@@ -72,3 +72,4 @@ paths:
   src/mllm_shap/viz/*: [viz.render]
   src/mllm_shap/viz/conversation.py: [viz.render, conversation.multi_user]
   src/mllm_shap/viz/audio.py: [alignment.sgpa]
+  src/mllm_shap/viz/image.py: [partition.image_grid]

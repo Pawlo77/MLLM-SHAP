@@ -21,6 +21,9 @@ Added
   hashed into the coalition key.
 - ``image_removal_metrics`` scores image players on ``snap_px`` patches against seeded
   random regions of the same area; the circularity flag compares the image fill too.
+- ``mock_image`` answers one token per visible coloured square, so grid players over
+  one square per cell have closed-form Shapley values; ``plot_image_players`` and
+  ``plot_conversation`` shade image players over their picture.
 - ``generation.content_order: in_order`` sends a message's text and media parts where
   they stand (transformers and API backends); the default ``legacy`` keeps the 0.10.0
   inputs. Any value but ``legacy`` is hashed into the coalition key.

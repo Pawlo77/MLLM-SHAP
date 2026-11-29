@@ -15,7 +15,7 @@ from .alignment.partitions import (
 )
 from .backends.api import ApiBackend
 from .backends.lmstudio import LmStudioBackend
-from .backends.mock import MockAudioBackend, MockBackend
+from .backends.mock import MockAudioBackend, MockBackend, MockImageBackend
 from .backends.replay import ReplayBackend
 from .backends.transformers import TransformersTextBackend
 from .domain import (
@@ -194,6 +194,7 @@ __all__ = [
     "MllmShapError",
     "MockAudioBackend",
     "MockBackend",
+    "MockImageBackend",
     "MonteCarloEstimator",
     "NeutralPolicy",
     "NeymanEstimator",

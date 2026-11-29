@@ -17,6 +17,11 @@ Mock
 Replay from run archives
 ------------------------
 
+.. automodule:: mllm_shap.backends.mock.image
+
+Replay from run archives
+------------------------
+
 .. automodule:: mllm_shap.backends.replay
    :no-members:
 

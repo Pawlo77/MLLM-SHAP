@@ -5,15 +5,16 @@
 @tested-by [[tests/viz/test_conversation_view.py]]
 """
 
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
 from ..alignment.io import decode_audio
-from ..domain.conversation import AudioPart, ConversationSnapshot, Message
-from ..domain.players import PlayerSet
+from ..domain.conversation import AudioPart, ConversationSnapshot, ImagePart, Message
+from ..domain.players import PlayerSet, PlayerSpan
 from ..pipeline.result import ExplainRunOutput
 from .colors import token_background_css, token_background_rgba
+from .image import draw_image_players
 from .labels import check_attribution, token_labels
 from .style import TEXT_MUTED, new_attribution_figure, polish_text_axes
 from .token_text import (
@@ -30,7 +31,8 @@ if TYPE_CHECKING:
     from matplotlib.figure import Figure
 
 _CONTEXT = "#9CA3AF"  # text that is no player: filtered roles, punctuation gaps
-_STRIP_INCHES = 1.5  # height of one audio message's waveform strip
+_STRIP_INCHES = 1.5  # height of one audio clip's waveform strip
+_IMAGE_INCHES = 3.0  # height of one image's heatmap strip
 Piece = tuple[str, float | None]
 
 
@@ -47,9 +49,9 @@ def plot_conversation(
     players are shaded on the attribution scale where they stand; text that is
     no player (roles the partition left out, for example) stays grey, so the
     context of a filtered explanation remains readable. A message whose players
-    carry ``samples`` (``sgpa_segments``) also gets a waveform strip below, with
-    those players shaded on the same scale, so typed and spoken words compare
-    directly.
+    carry ``samples`` (``sgpa_segments``) also gets a waveform strip below, and an
+    image with ``region`` players a heatmap strip, shaded on the same scale, so
+    typed, spoken and seen players compare directly.
 
     Raises:
         ValueError: If ``player_set`` does not match ``snapshot`` or the values.
@@ -81,7 +83,10 @@ def plot_conversation(
     text_inches = _HEADER_INCHES + _LINE_INCHES * len(lines)
     figure.set_size_inches(10.0, text_inches)
     figure.tight_layout()
-    strips = _audio_messages(snapshot, player_set, values)
+    strips: list[AudioStrip | ImageStrip] = [
+        *_audio_messages(snapshot, player_set, values),
+        *_image_strips(snapshot, player_set, values),
+    ]
     if strips:
         _add_strips(figure, axis, text_inches, strips, vmax)
     _place_tokens(axis, texts, lines, fontsize)
@@ -114,12 +119,44 @@ def _audio_messages(
     return strips
 
 
+ImageStrip = tuple[str, ImagePart, list[tuple[PlayerSpan, float]]]
+
+
+def _image_strips(
+    snapshot: ConversationSnapshot, player_set: PlayerSet, values: tuple[float, ...]
+) -> list[ImageStrip]:
+    """Header, image and ``(span, value)`` per image with region players."""
+    players: dict[tuple[int, int], list[tuple[PlayerSpan, float]]] = {}
+    for span, value in zip(player_set.spans, values, strict=True):
+        if span.region is not None:
+            players.setdefault((span.message_index, span.part), []).append((
+                span,
+                value,
+            ))
+    messages = snapshot.messages()
+    strips: list[ImageStrip] = []
+    for (index, part), found in sorted(players.items()):
+        images = [p for p in messages[index].content if isinstance(p, ImagePart)]
+        number = f" {part + 1}" if len(images) > 1 else ""
+        head = f"{_head(messages[index], index)} (image{number})"
+        strips.append((head, images[part], found))
+    return strips
+
+
 def _add_strips(
-    figure: Any, axis: Any, text_inches: float, strips: list[AudioStrip], vmax: float
+    figure: Any,
+    axis: Any,
+    text_inches: float,
+    strips: list[AudioStrip | ImageStrip],
+    vmax: float,
 ) -> None:
-    """Grow the figure by one waveform strip per audio clip, below the text."""
+    """Grow the figure by one strip per audio clip or image, below the text."""
     box = axis.get_position()
-    below = _STRIP_INCHES * len(strips)
+    heights = [
+        _IMAGE_INCHES if isinstance(media, ImagePart) else _STRIP_INCHES
+        for _, media, _ in strips
+    ]
+    below = sum(heights)
     total = text_inches + below
     figure.set_size_inches(10.0, total)
     axis.set_position([
@@ -128,28 +165,50 @@ def _add_strips(
         box.width,
         box.height * text_inches / total,
     ])
-    for row, (head, audio, players) in enumerate(strips):
-        bottom = (_STRIP_INCHES * (len(strips) - 1 - row) + 0.45) / total
-        strip = figure.add_axes([box.x0, bottom, box.width, 0.75 / total])
-        waveform, rate = decode_audio(audio.data())
-        strip.plot(
-            np.arange(len(waveform)) / rate, waveform, color=TEXT_MUTED, linewidth=0.5
-        )
-        for start, end, word, value in players:
-            fill = token_background_rgba(value, vmax)
-            strip.axvspan(start / rate, end / rate, color=fill, label="segment")
-            strip.text(
-                (start + end) / 2 / rate,
-                1.02,
-                word,
-                transform=strip.get_xaxis_transform(),
-                ha="center",
-                va="bottom",
-                fontsize=8,
-            )
+    for row, (head, media, players) in enumerate(strips):
+        bottom = (sum(heights[row + 1 :]) + 0.45) / total
+        strip = figure.add_axes([
+            box.x0,
+            bottom,
+            box.width,
+            (heights[row] - 0.75) / total,
+        ])
         strip.set_title(head, loc="left", fontsize=9, color=TEXT_MUTED, pad=14)
-        strip.set_yticks([])
-        strip.set_xlabel("time (s)", fontsize=8)
+        if isinstance(media, ImagePart):
+            draw_image_players(
+                strip, media, cast("list[tuple[PlayerSpan, float]]", players), vmax
+            )
+            continue
+        _draw_waveform(
+            strip, media, cast("list[tuple[int, int, str, float]]", players), vmax
+        )
+
+
+def _draw_waveform(
+    strip: Any,
+    audio: AudioPart,
+    players: list[tuple[int, int, str, float]],
+    vmax: float,
+) -> None:
+    """Plot ``audio`` on ``strip`` with each player's samples shaded."""
+    waveform, rate = decode_audio(audio.data())
+    strip.plot(
+        np.arange(len(waveform)) / rate, waveform, color=TEXT_MUTED, linewidth=0.5
+    )
+    for start, end, word, value in players:
+        fill = token_background_rgba(value, vmax)
+        strip.axvspan(start / rate, end / rate, color=fill, label="segment")
+        strip.text(
+            (start + end) / 2 / rate,
+            1.02,
+            word,
+            transform=strip.get_xaxis_transform(),
+            ha="center",
+            va="bottom",
+            fontsize=8,
+        )
+    strip.set_yticks([])
+    strip.set_xlabel("time (s)", fontsize=8)
 
 
 def render_conversation_html(
