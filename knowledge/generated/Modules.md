@@ -21,28 +21,30 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/alignment/segments.py]] | Transcript tokens aligned to audio time ranges. | alignment | [[knowledge/architecture/alignment]] | 66 | [[alignment]] |
 | [[src/mllm_shap/alignment/sgpa.py]] | Spectrogram-guided alignment of transcript tokens to speech (SGPA). | alignment | [[knowledge/architecture/alignment]] | 296 | [[alignment]] |
 | [[src/mllm_shap/backends/__init__.py]] | Backend plugin implementations. | backends | [[knowledge/architecture/backends]] | 9 | [[backends]] |
-| [[src/mllm_shap/backends/_chat.py]] | Conversation helpers shared by chat-style backends. | backends | [[knowledge/architecture/backends]] | 88 | [[backends]] |
+| [[src/mllm_shap/backends/_chat.py]] | Conversation helpers shared by chat-style backends. | backends | [[knowledge/architecture/backends]] | 87 | [[backends]] |
 | [[src/mllm_shap/backends/api/__init__.py]] | OpenAI-compatible HTTP API backend plugin. | backends | [[knowledge/architecture/backends]] | 10 | [[backends]] |
-| [[src/mllm_shap/backends/api/backend.py]] | OpenAI-compatible HTTP generative backend. | backends | [[knowledge/architecture/backends]] | 216 | [[backends]] |
-| [[src/mllm_shap/backends/api/payload.py]] | Chat-completions request and response helpers. | backends | [[knowledge/architecture/backends]] | 103 | [[backends]] |
+| [[src/mllm_shap/backends/api/backend.py]] | OpenAI-compatible HTTP generative backend. | backends | [[knowledge/architecture/backends]] | 214 | [[backends]] |
+| [[src/mllm_shap/backends/api/payload.py]] | Chat-completions request and response helpers. | backends | [[knowledge/architecture/backends]] | 118 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/__init__.py]] | LM Studio backend plugin. | backends | [[knowledge/architecture/backends]] | 10 | [[backends]] |
-| [[src/mllm_shap/backends/lmstudio/backend.py]] | LM Studio generative backend. | backends | [[knowledge/architecture/backends]] | 203 | [[backends]] |
-| [[src/mllm_shap/backends/lmstudio/chat.py]] | Convert conversation snapshots to LM Studio chat contexts. | backends | [[knowledge/architecture/backends]] | 42 | [[backends]] |
+| [[src/mllm_shap/backends/lmstudio/backend.py]] | LM Studio generative backend. | backends | [[knowledge/architecture/backends]] | 225 | [[backends]] |
+| [[src/mllm_shap/backends/lmstudio/chat.py]] | Convert conversation snapshots to LM Studio chat contexts. | backends | [[knowledge/architecture/backends]] | 69 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/models.py]] | Resolve and download LM Studio models through the ``lmstudio`` SDK. | backends | [[knowledge/architecture/backends]] | 185 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/options.py]] | Settings of the LM Studio backend read from ``BackendConfig.options``. | backends | [[knowledge/architecture/backends]] | 48 | [[backends]] |
 | [[src/mllm_shap/backends/mock/__init__.py]] | Mock backend exports. | backends | [[knowledge/architecture/backends]] | 14 | [[backends]] |
 | [[src/mllm_shap/backends/mock/audio.py]] | Deterministic mock backend that hears the voiced runs of audio parts. | backends | [[knowledge/architecture/backends]] | 81 | [[backends]] |
 | [[src/mllm_shap/backends/mock/backend.py]] | Deterministic mock backend for CI-safe E2E tests. | backends | [[knowledge/architecture/backends]] | 153 | [[backends]] |
-| [[src/mllm_shap/backends/mock/image.py]] | Deterministic mock backend that sees the coloured squares of images. | backends | [[knowledge/architecture/backends]] | 62 |  |
+| [[src/mllm_shap/backends/mock/image.py]] | Deterministic mock backend that sees the coloured squares of images. | backends | [[knowledge/architecture/backends]] | 62 | [[backends]] |
 | [[src/mllm_shap/backends/replay/__init__.py]] | Replay backend plugin. | backends | [[knowledge/architecture/backends]] | 10 | [[backends]] |
 | [[src/mllm_shap/backends/replay/backend.py]] | Answer coalitions from run archives instead of a model. | backends | [[knowledge/architecture/backends]] | 155 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/__init__.py]] | Hugging Face transformers text backend. | backends | [[knowledge/architecture/backends]] | 9 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/_torch.py]] | Lazy import of the optional ``torch`` dependency. | backends | [[knowledge/architecture/backends]] | 21 | [[backends]] |
-| [[src/mllm_shap/backends/transformers/audio.py]] | Model inputs for audio language models through a Hugging Face processor. | backends | [[knowledge/architecture/backends]] | 117 | [[backends]] |
+| [[src/mllm_shap/backends/transformers/audio.py]] | Audio parts for a Hugging Face processor: waveforms, rates and template parts. | backends | [[knowledge/architecture/backends]] | 58 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/chat.py]] | Conversation snapshot helpers for Hugging Face chat templates. | backends | [[knowledge/architecture/backends]] | 26 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/embeddings.py]] | Embedding helpers for the transformers text backend. | backends | [[knowledge/architecture/backends]] | 50 | [[backends]] |
-| [[src/mllm_shap/backends/transformers/options.py]] | Settings of the transformers backend read from ``BackendConfig.options``. | backends | [[knowledge/architecture/backends]] | 60 | [[backends]] |
-| [[src/mllm_shap/backends/transformers/text.py]] | Hugging Face language model backend for text and, with a processor, audio. | backends | [[knowledge/architecture/backends]] | 805 | [[backends]] |
+| [[src/mllm_shap/backends/transformers/image.py]] | Image parts for a Hugging Face processor. | backends | [[knowledge/architecture/backends]] | 25 | [[backends]] |
+| [[src/mllm_shap/backends/transformers/options.py]] | Settings of the transformers backend read from ``BackendConfig.options``. | backends | [[knowledge/architecture/backends]] | 64 | [[backends]] |
+| [[src/mllm_shap/backends/transformers/processor.py]] | Model inputs for audio and image language models through a Hugging Face processor. | backends | [[knowledge/architecture/backends]] | 116 | [[backends]] |
+| [[src/mllm_shap/backends/transformers/text.py]] | Hugging Face language model backend for text and, with a processor, audio. | backends | [[knowledge/architecture/backends]] | 821 | [[backends]] |
 | [[src/mllm_shap/cli.py]] | Command-line interface: ``mllm-shap explain\|reanalyze\|plugins\|config``. | core | [[knowledge/architecture/core]] | 290 | [[core]] |
 | [[src/mllm_shap/domain/__init__.py]] | Domain types for cooperative-game explainability. | domain | [[knowledge/architecture/domain]] | 46 | [[domain]] |
 | [[src/mllm_shap/domain/coalition.py]] | Coalition masks over explainability players. | domain | [[knowledge/architecture/domain]] | 45 | [[domain]] |
@@ -153,6 +155,5 @@ parent: "[[mllm-shap]]"
 
 ## Modules no architecture note lists
 
-- [[src/mllm_shap/backends/mock/image.py]]
 - [[src/mllm_shap/estimation/estimands/semivalue.py]]
 - [[src/mllm_shap/viz/image.py]]

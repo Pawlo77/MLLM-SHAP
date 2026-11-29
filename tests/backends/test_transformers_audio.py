@@ -20,7 +20,7 @@ pytest.importorskip("librosa")
 
 from mllm_shap.alignment.io import decode_audio, encode_wav
 from mllm_shap.backends.transformers import text as transformers_text
-from mllm_shap.backends.transformers.audio import processor_inputs
+from mllm_shap.backends.transformers.processor import processor_inputs
 from mllm_shap.domain.config import GenerationConfig
 from mllm_shap.domain.conversation import (
     AudioPart,
@@ -184,7 +184,7 @@ def test_encode_moves_features_to_the_model_dtype_and_device() -> None:
 def test_text_model_refuses_audio_snapshots() -> None:
     backend = _backend(_Processor(), _Model())
     backend._processor = None
-    with pytest.raises(ValueError, match="audio snapshots"):
+    with pytest.raises(ValueError, match="need a multimodal model"):
         asyncio.run(backend.generate(_snapshot(_speech(0.25)), GenerationConfig()))
 
 
@@ -553,15 +553,3 @@ def test_forced_scoring_passes_audio_features(batch_size: int) -> None:
     assert first["input_ids"].tolist() == [[1, 2, 3, 10, 5, 6]]
     assert first["attention_mask"].tolist() == [[1] * 6]
     assert first["input_features"].dtype == torch.float32
-
-
-def test_image_snapshots_are_refused_for_now() -> None:
-    from mllm_shap.domain.conversation import ImagePart
-
-    backend = _backend(_Processor(), _Model())
-    message = Message(role=Role.USER, content=(TextPart("look"), ImagePart(b"p")))
-    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
-    with pytest.raises(ValueError, match="does not send images"):
-        asyncio.run(backend.generate(snapshot, GenerationConfig()))
-    with pytest.raises(ValueError, match="does not send images"):
-        asyncio.run(backend.score_continuations(snapshot, ["x"]))

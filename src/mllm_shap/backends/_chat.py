@@ -24,19 +24,18 @@ def snapshot_has_audio(snapshot: ConversationSnapshot) -> bool:
     )
 
 
-def refuse_images(snapshot: ConversationSnapshot, backend: str) -> None:
-    """Raise when ``snapshot`` has an image ``backend`` would silently drop.
-
-    Raises:
-        ValueError: If any message has an :class:`~mllm_shap.ImagePart`.
-    """
-    if any(
+def snapshot_has_image(snapshot: ConversationSnapshot) -> bool:
+    """Return whether any message of ``snapshot`` has an image part."""
+    return any(
         isinstance(part, ImagePart)
         for message in snapshot.messages()
         for part in message.content
-    ):
-        msg = f"the {backend} backend does not send images"
-        raise ValueError(msg)
+    )
+
+
+def snapshot_has_media(snapshot: ConversationSnapshot) -> bool:
+    """Return whether any message of ``snapshot`` has an audio or image part."""
+    return snapshot_has_audio(snapshot) or snapshot_has_image(snapshot)
 
 
 def message_chat_text(message: Message) -> str:

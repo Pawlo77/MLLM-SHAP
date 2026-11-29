@@ -5,7 +5,7 @@
 """
 
 from collections.abc import Mapping
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError
 
@@ -45,6 +45,10 @@ class TransformersOptions(BaseModel):
     """Attention kernel passed to ``from_pretrained`` (``eager``, ``sdpa``, ...);
     ``None`` keeps the model's default. Granite Speech on Apple MPS needs
     ``eager``: its projector fails under the default kernel."""
+
+    processor_kwargs: dict[str, Any] = Field(default_factory=dict)
+    """Extra arguments of the processor call for audio and image prompts, such as
+    ``max_pixels``; recorded in the manifest with the rest of the config."""
 
 
 def parse_transformers_options(options: Mapping[str, object]) -> TransformersOptions:

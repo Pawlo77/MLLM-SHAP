@@ -21,6 +21,14 @@ Added
   hashed into the coalition key.
 - ``image_removal_metrics`` scores image players on ``snap_px`` patches against seeded
   random regions of the same area; the circularity flag compares the image fill too.
+- Image inputs: the ``transformers`` backend sends images through the processor's
+  chat template (Qwen2.5-VL, Qwen3-Omni) and scores teacher-forced continuations of
+  image prompts; ``api`` sends data-URI ``image_url`` parts; ``lmstudio`` uploads each
+  image once and attaches it to its user message. ``backend.options.processor_kwargs``
+  reaches the processor call, and the ``transformers`` extra adds Pillow and
+  torchvision.
+- Omni models (``Qwen2.5-Omni``, ``Qwen3-Omni``) generate, score and embed through
+  their text thinker, without the prefix cache.
 - ``mock_image`` answers one token per visible coloured square, so grid players over
   one square per cell have closed-form Shapley values; ``plot_image_players`` and
   ``plot_conversation`` shade image players over their picture.
@@ -37,9 +45,7 @@ Changed
 ~~~~~~~
 
 - Text spans are rendered and infilled inside their own text part, so media between
-  text parts keep their place; a span crossing two text parts still merges them. The
-  ``transformers``, ``api`` and ``lmstudio`` backends refuse images instead of dropping
-  them. ``Message.text`` skips
+  text parts keep their place; a span crossing two text parts still merges them. ``Message.text`` skips
   empty text parts.
 - ``PlayerSpan`` gains ``region`` (disjoint pixel boxes of an image player) and ``part`` (which
   audio or image part a media player sits in). ``Message.with_media(media, index)``

@@ -23,12 +23,12 @@ from ...protocols.plugin import PluginOptions
 from ...runtime.kv_cache import CroppableCache, PrefixCacheManager, crop_to
 from ...runtime.metrics import CostCounters
 from ...value.generation_records import generation_record_from_text
-from .._chat import refuse_images, snapshot_has_audio, snapshot_to_chat_messages
+from .._chat import snapshot_has_media, snapshot_to_chat_messages
 from ._torch import import_torch
-from .audio import processor_inputs
 from .chat import render_prompt
 from .embeddings import contextual_embedding, static_embedding
 from .options import TorchDtype, parse_transformers_options
+from .processor import processor_inputs
 
 if TYPE_CHECKING:
     from ...plugins.context import PluginContext
@@ -89,6 +89,7 @@ class TransformersTextBackend:
         self._generate_timer: asyncio.Task[None] | None = None
         self._force_timer: asyncio.Task[None] | None = None
         self._warned_half_precision_cache = False
+        self._omni = False
         self._init_lock = asyncio.Lock()
         # Generation runs in worker threads; one model must not run concurrently.
         self._model_lock = threading.Lock()
@@ -124,8 +125,12 @@ class TransformersTextBackend:
         return self._kv_cache_reused_tokens
 
     def set_kv_cache_enabled(self, enabled: bool, max_entries: int) -> None:
-        """Enable or disable prefix-cache reuse, keeping at most ``max_entries``."""
-        if enabled:
+        """Enable or disable prefix-cache reuse, keeping at most ``max_entries``.
+
+        Omni models never reuse prefixes: their thinker positions do not survive
+        cropping.
+        """
+        if enabled and not self._omni:
             self._prefix_cache = PrefixCacheManager(max_entries=max_entries)
         else:
             self._prefix_cache = None
@@ -140,10 +145,11 @@ class TransformersTextBackend:
         """Generate assistant text for ``snapshot`` with optional prefix caching.
 
         Raises:
-            ValueError: If ``snapshot`` has audio and the model has no processor.
+            ValueError: If ``snapshot`` has audio or images and the model has no
+                processor.
         """
         await self._ensure_loaded()
-        self._check_audio_model(snapshot)
+        self._check_media_model(snapshot)
         if (
             self._options.batch_size > 1
             and generation.temperature == 0.0
@@ -282,22 +288,22 @@ class TransformersTextBackend:
         adds the most probable next tokens per position.
 
         Raises:
-            ValueError: If ``snapshot`` has audio and the model has no processor.
+            ValueError: If ``snapshot`` has audio or images and the model has no
+                processor.
         """
         await self._ensure_loaded()
-        self._check_audio_model(snapshot)
+        self._check_media_model(snapshot)
         if self._options.batch_size > 1:
             return await self._enqueue_force(snapshot, tuple(continuations), top_k)
         return await asyncio.to_thread(
             self._force_sync, snapshot, tuple(continuations), top_k
         )
 
-    def _check_audio_model(self, snapshot: ConversationSnapshot) -> None:
-        refuse_images(snapshot, "transformers")
-        if snapshot_has_audio(snapshot) and self._processor is None:
+    def _check_media_model(self, snapshot: ConversationSnapshot) -> None:
+        if snapshot_has_media(snapshot) and self._processor is None:
             msg = (
-                f"audio snapshots need an audio model; {self._config.model_id!r} "
-                "loaded as a text-only causal language model"
+                f"audio and image snapshots need a multimodal model; "
+                f"{self._config.model_id!r} loaded as a text-only causal language model"
             )
             raise ValueError(msg)
 
@@ -459,6 +465,11 @@ class TransformersTextBackend:
             model.to(device)
             model.eval()
             _ensure_pad_token(tokenizer)
+            # Omni models generate, score and embed through their text thinker; the
+            # talker (speech output) is dropped with the outer model.
+            thinker = getattr(model, "thinker", None)
+            if thinker is not None:
+                model, self._omni, self._prefix_cache = thinker, True, None
             self._tokenizer = tokenizer
             self._processor = processor
             self._model = model
@@ -563,11 +574,16 @@ class TransformersTextBackend:
     ) -> dict[str, Any]:
         """Return the model inputs; only text prompts give ``input_ids`` alone.
 
-        Audio prompts carry processor features (cast to the model's dtype) and
-        skip the prefix cache: cached prompt tokens do not cover the audio.
+        Audio and image prompts carry processor features (cast to the model's
+        dtype) and skip the prefix cache: cached prompt tokens do not cover them.
         """
-        if self._processor is not None and snapshot_has_audio(snapshot):
-            encoded = processor_inputs(self._processor, snapshot, self._content_order)
+        if self._processor is not None and snapshot_has_media(snapshot):
+            encoded = processor_inputs(
+                self._processor,
+                snapshot,
+                self._content_order,
+                self._options.processor_kwargs,
+            )
             return {
                 key: value.to(self._device, dtype=model.dtype)
                 if value.is_floating_point()

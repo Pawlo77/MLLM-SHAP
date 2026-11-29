@@ -133,13 +133,49 @@ def test_lmstudio_transcript_option_sends_the_text_and_warns_once(
     assert len(warnings) == 1
 
 
-def test_lmstudio_backend_refuses_images() -> None:
+def test_lmstudio_backend_uploads_each_image_once_and_attaches_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     from mllm_shap.domain.conversation import ImagePart
+
+    sent: list[tuple[str, tuple[object, ...]]] = []
+    uploads: list[bytes] = []
+
+    class _Chat:
+        def add_user_message(self, text: str, images: tuple[object, ...] = ()) -> None:
+            sent.append((text, tuple(images)))
+
+    class _Client:
+        async def prepare_image(self, src: bytes, name: str | None = None) -> str:
+            uploads.append(src)
+            return f"handle-{len(uploads)}"
+
+    class _Model:
+        async def respond(self, chat: _Chat, config: object) -> SimpleNamespace:
+            return SimpleNamespace(content="a dog")
 
     backend = LmStudioBackend(
         backend_context(BackendConfig(kind="lmstudio", model_id="m"))
     )
-    message = Message(role=Role.USER, content=(TextPart("look"), ImagePart(b"p")))
+
+    async def model() -> _Model:
+        return _Model()
+
+    async def client() -> _Client:
+        return _Client()
+
+    monkeypatch.setattr(
+        lmstudio_backend, "_import_lmstudio", lambda: SimpleNamespace(Chat=_Chat)
+    )
+    monkeypatch.setattr(backend, "_ensure_model", model)
+    monkeypatch.setattr(backend, "_connect_client", client)
+    message = Message(role=Role.USER, content=(TextPart("look"), ImagePart(b"png")))
     snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
-    with pytest.raises(ValueError, match="does not send images"):
-        asyncio.run(backend.generate(snapshot, GenerationConfig()))
+
+    async def run() -> None:
+        for _ in range(2):
+            await backend.generate(snapshot, GenerationConfig())
+
+    asyncio.run(run())
+    assert uploads == [b"png"]
+    assert sent == [("look", ("handle-1",)), ("look", ("handle-1",))]

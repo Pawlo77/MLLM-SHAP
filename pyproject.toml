@@ -125,12 +125,15 @@ lmstudio = [
     "lmstudio>=1.5.0",
 ]
 # torchaudio and peft: audio language models; Granite Speech's feature extractor
-# needs torchaudio and its audio LoRA adapter needs peft.
+# needs torchaudio and its audio LoRA adapter needs peft. Pillow and torchvision:
+# the image processors of vision language models (Qwen2.5-VL, Qwen3-Omni).
 transformers = [
     "accelerate>=1.0.0",
     "peft>=0.17.0",
+    "pillow>=11.0.0",
     "torch>=2.5.0",
     "torchaudio>=2.9.0",
+    "torchvision>=0.20.0",
     "transformers>=4.56.0",
 ]
 api = [

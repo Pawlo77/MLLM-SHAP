@@ -61,8 +61,12 @@ Hugging Face transformers
 
 .. automodule:: mllm_shap.backends.transformers.audio
 
+.. automodule:: mllm_shap.backends.transformers.image
+
 .. automodule:: mllm_shap.backends.transformers.chat
 
 .. automodule:: mllm_shap.backends.transformers.embeddings
 
 .. automodule:: mllm_shap.backends.transformers.options
+
+.. automodule:: mllm_shap.backends.transformers.processor

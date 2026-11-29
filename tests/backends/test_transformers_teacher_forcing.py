@@ -101,5 +101,5 @@ def test_an_empty_continuation_scores_nothing_and_audio_is_refused() -> None:
             ),
         )),
     ))
-    with pytest.raises(ValueError, match="need an audio model"):
+    with pytest.raises(ValueError, match="need a multimodal model"):
         asyncio.run(backend.score_continuations(spoken, ["x"]))
