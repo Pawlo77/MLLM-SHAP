@@ -11,13 +11,14 @@ from typing import TYPE_CHECKING, Any, cast
 from ..domain.conversation import ImagePart
 from ..domain.players import PlayerSpan
 from ..masking.image import decode_image
-from .colors import diverging_rgba
+from .colors import SHAP_BLUE_RGB, SHAP_RED_RGB
 from .style import _import_pyplot, apply_attribution_theme
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
 
 _MAX_ALPHA = 0.6  # value fills stay translucent so the picture shows through
+_MAX_LABELS = 12  # finer grids would bury the picture under cell names
 
 
 def plot_image_players(
@@ -45,12 +46,17 @@ def plot_image_players(
 def draw_image_players(
     axis: Any, image: ImagePart, players: list[tuple[PlayerSpan, float]], vmax: float
 ) -> None:
-    """Show ``image`` on ``axis`` and shade every region on the ``vmax`` scale."""
+    """Show ``image`` on ``axis`` and shade every region on the ``vmax`` scale.
+
+    Opacity grows with ``|value| / vmax``, so a player near zero leaves its pixels
+    as they are; cell names are drawn only for up to ``_MAX_LABELS`` players.
+    """
     rectangle = _import_pyplot().Rectangle
     axis.imshow(decode_image(image.data()))
+    labelled = len(players) <= _MAX_LABELS
     for span, value in players:
-        red, green, blue, alpha = diverging_rgba(value, vmax)
-        fill = (red, green, blue, min(alpha, _MAX_ALPHA))
+        strength = min(1.0, abs(value) / vmax) if vmax > 0 else 0.0
+        fill = (*(SHAP_RED_RGB if value >= 0 else SHAP_BLUE_RGB), _MAX_ALPHA * strength)
         for left, top, right, bottom in span.region or ():
             axis.add_patch(
                 rectangle(
@@ -58,12 +64,12 @@ def draw_image_players(
                     right - left,
                     bottom - top,
                     facecolor=fill,
-                    edgecolor="white",
-                    linewidth=0.5,
+                    edgecolor=(1.0, 1.0, 1.0, 0.5),
+                    linewidth=0.4,
                     label="player",
                 )
             )
-        if span.region:
+        if labelled and span.region:
             left, top, right, bottom = span.region[0]
             axis.text(
                 (left + right) / 2,

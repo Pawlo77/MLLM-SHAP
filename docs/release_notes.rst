@@ -8,6 +8,13 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+Fixed
+~~~~~
+
+- ``plot_image_players`` shades each region with an opacity that grows with its
+  value's size, so cells near zero no longer veil the picture, and names cells only
+  when there are at most 12 players.
+
 .. _release-0-11-0:
 
 0.11.0 (2026-11-30)

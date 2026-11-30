@@ -146,7 +146,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/viz/audio.py]] | Figure of aligned audio segments: waveform, refined boundaries and energy. | viz | [[knowledge/architecture/viz]] | 134 | [[viz]] |
 | [[src/mllm_shap/viz/colors.py]] | SHAP-inspired diverging colors for signed attributions. | viz | [[knowledge/architecture/viz]] | 65 | [[viz]] |
 | [[src/mllm_shap/viz/conversation.py]] | Conversation view: each message under its role, players coloured in place. | viz | [[knowledge/architecture/viz]] | 341 | [[viz]] |
-| [[src/mllm_shap/viz/image.py]] | Heatmap of image players over their picture. | viz | [[knowledge/architecture/viz]] | 77 |  |
+| [[src/mllm_shap/viz/image.py]] | Heatmap of image players over their picture. | viz | [[knowledge/architecture/viz]] | 83 |  |
 | [[src/mllm_shap/viz/labels.py]] | Token label helpers for attribution renderers. | viz | [[knowledge/architecture/viz]] | 45 | [[viz]] |
 | [[src/mllm_shap/viz/render.py]] | Public helpers for attribution visualization. | viz | [[knowledge/architecture/viz]] | 104 | [[viz]] |
 | [[src/mllm_shap/viz/style.py]] | Seaborn-backed styling for attribution figures. | viz | [[knowledge/architecture/viz]] | 95 | [[viz]] |
