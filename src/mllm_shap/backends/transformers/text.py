@@ -733,6 +733,10 @@ def _token_logprobs(torch: Any, logits: Any, new_ids: Any) -> tuple[float, ...]:
     return tuple(float(value) for value in chosen[:, 0].cpu().tolist())
 
 
+# Per-token processor outputs the forced continuation extends (text tokens are 0).
+_TOKEN_TYPE_KEYS = frozenset({"mm_token_type_ids", "token_type_ids"})
+
+
 def _force_one(  # pragma: no cover
     torch: Any,
     model: Any,
@@ -743,7 +747,8 @@ def _force_one(  # pragma: no cover
 ) -> ForcedScore:
     """Return the log probabilities of ``text`` after the prompt ``inputs``, one pass.
 
-    Processor features in ``inputs`` (audio) go into the pass unchanged.
+    Processor features in ``inputs`` go into the pass unchanged; per-token ones
+    (``mm_token_type_ids``) grow with zeros, the type of text tokens.
     """
     ids = [int(t) for t in tokenizer.encode(text, add_special_tokens=False)]
     if not ids:
@@ -752,10 +757,13 @@ def _force_one(  # pragma: no cover
     cont = torch.tensor([ids], dtype=torch.long, device=prompt_ids.device)
     mask = inputs.get("attention_mask", torch.ones_like(prompt_ids))
     full = {
-        **inputs,
-        "input_ids": torch.cat([prompt_ids, cont], dim=1),
-        "attention_mask": torch.cat([mask, torch.ones_like(cont)], dim=1),
+        key: torch.cat([value, torch.zeros_like(cont, dtype=value.dtype)], dim=1)
+        if key in _TOKEN_TYPE_KEYS
+        else value
+        for key, value in inputs.items()
     }
+    full["input_ids"] = torch.cat([prompt_ids, cont], dim=1)
+    full["attention_mask"] = torch.cat([mask, torch.ones_like(cont)], dim=1)
     start = prompt_ids.shape[1] - 1
     logits = model(**full).logits[0, start : start + len(ids)].float()
     return _forced_from_logits(torch, logits, ids, top_k)

@@ -129,6 +129,7 @@ def test_forced_scoring_passes_image_features(batch_size: int) -> None:
             "attention_mask": torch.ones_like(ids),
             "pixel_values": torch.ones(4, 6, dtype=torch.float64),
             "image_grid_thw": torch.tensor([[1, 2, 2]]),
+            "mm_token_type_ids": torch.tensor([[0, 1, 0]]),
         }
 
     class _TorchModel:
@@ -153,6 +154,7 @@ def test_forced_scoring_passes_image_features(batch_size: int) -> None:
     assert first["input_ids"].tolist() == [[1, 2, 3, 5, 6]]
     assert first["pixel_values"].dtype == torch.float32
     assert first["image_grid_thw"].tolist() == [[1, 2, 2]]
+    assert first["mm_token_type_ids"].tolist() == [[0, 1, 0, 0, 0]]
 
 
 def test_omni_models_load_their_thinker_alone(monkeypatch: pytest.MonkeyPatch) -> None:
