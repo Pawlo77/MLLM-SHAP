@@ -80,7 +80,8 @@ model refuses image parts with ``ValueError``. Image parts follow
 stands under ``in_order``. ``backend.options.processor_kwargs`` (``max_pixels``,
 say) reaches the processor call. Teacher-forced value functions score image prompts
 with their image features. Omni models generate, score and embed through their
-text thinker, without the prefix cache.
+text thinker, without the prefix cache. Notebook:
+:doc:`/notebooks/image_explain_transformers`.
 
 Figures
 -------

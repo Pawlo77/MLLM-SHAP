@@ -166,6 +166,13 @@ open the ``.ipynb`` on GitHub or browse the full catalog in
      - ``[audio]``, ``[transformers]``
      - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/audio_explain_transformers.ipynb>`__
 
+   * - :doc:`notebooks/image_explain_transformers`
+     - Qwen2.5-VL-3B looks at six coloured squares through the ``transformers``
+       backend; ``image_grid`` cells explain its answer and ``image_boxes`` with
+       ``label_margin`` explain a yes-no question.
+     - ``[transformers]``, ``[image]``
+     - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/image_explain_transformers.ipynb>`__
+
 .. toctree::
    :hidden:
    :maxdepth: 1
@@ -187,3 +194,4 @@ open the ``.ipynb`` on GitHub or browse the full catalog in
    notebooks/audio_alignment
    notebooks/mock_audio_backend
    notebooks/audio_explain_transformers
+   notebooks/image_explain_transformers
