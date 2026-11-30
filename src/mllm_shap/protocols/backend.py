@@ -100,7 +100,7 @@ class SupportsTeacherForcing(Protocol):
     """Backend that scores fixed continuations under a prompt without generating.
 
     Value functions that declare ``needs_teacher_forcing`` require it. ``mock``
-    and ``transformers`` (text prompts) implement it; ``lmstudio`` and ``api``
+    and ``transformers`` (text and audio prompts) implement it; ``lmstudio`` and ``api``
     do not, because chat servers do not return prompt logprobs.
     """
 

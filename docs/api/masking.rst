@@ -16,6 +16,8 @@ Masking
 
 .. automodule:: mllm_shap.masking.audio
 
+.. automodule:: mllm_shap.masking.image
+
 .. automodule:: mllm_shap.masking.builder
 
 .. automodule:: mllm_shap.masking.codec

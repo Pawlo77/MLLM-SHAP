@@ -20,7 +20,7 @@ pytest.importorskip("librosa")
 
 from mllm_shap.alignment.io import decode_audio, encode_wav
 from mllm_shap.backends.transformers import text as transformers_text
-from mllm_shap.backends.transformers.audio import processor_inputs
+from mllm_shap.backends.transformers.processor import processor_inputs
 from mllm_shap.domain.config import GenerationConfig
 from mllm_shap.domain.conversation import (
     AudioPart,
@@ -184,7 +184,7 @@ def test_encode_moves_features_to_the_model_dtype_and_device() -> None:
 def test_text_model_refuses_audio_snapshots() -> None:
     backend = _backend(_Processor(), _Model())
     backend._processor = None
-    with pytest.raises(ValueError, match="audio snapshots"):
+    with pytest.raises(ValueError, match="need a multimodal model"):
         asyncio.run(backend.generate(_snapshot(_speech(0.25)), GenerationConfig()))
 
 
@@ -480,3 +480,76 @@ def test_audio_requests_are_generated_in_one_batch() -> None:
     (kwargs,) = model.generate_calls
     assert kwargs["input_ids"].shape[0] == 2
     assert kwargs["input_features"].shape == (2, 2, 3)
+
+
+def test_in_order_inputs_keep_each_part_where_it_stands() -> None:
+    processor = _Processor()
+    processor_inputs(processor, _interleaved(), "in_order")
+    (call,) = processor.calls
+    assert call["text"] == "user: ann: Look here.<|audio|>And here.<|audio|>"
+    template = _Processor()
+    template.chat_template = "audio"
+    processor_inputs(template, _interleaved(), "in_order")
+    ((message,),) = template.conversations
+    assert [part["type"] for part in message["content"]] == [
+        "text",
+        "audio",
+        "text",
+        "audio",
+    ]
+    assert message["content"][2] == {"type": "text", "text": "And here."}
+
+
+@pytest.mark.parametrize("batch_size", [1, 4])
+def test_forced_scoring_passes_audio_features(batch_size: int) -> None:
+    """Audio prompts are scored with their processor features, batched or not."""
+    torch = pytest.importorskip("torch")
+
+    def encode(count: int) -> dict[str, Any]:
+        ids = torch.tensor([[1, 2, 3, 9 + count]], dtype=torch.long)
+        return {
+            "input_ids": ids,
+            "attention_mask": torch.ones_like(ids),
+            "input_features": torch.ones(1, 2, 3, dtype=torch.float64),
+        }
+
+    class _ForcingTokenizer(_Tokenizer):
+        def encode(self, text: str, *, add_special_tokens: bool) -> list[int]:
+            del add_special_tokens
+            return [5, 6] if text == "yes" else [7]
+
+    class _TorchModel:
+        dtype = torch.float32
+        device = torch.device("cpu")
+
+        def __init__(self) -> None:
+            self.calls: list[dict[str, Any]] = []
+
+        def __call__(self, **kwargs: Any) -> SimpleNamespace:
+            self.calls.append(kwargs)
+            width = kwargs["input_ids"].shape[1]
+            return SimpleNamespace(logits=torch.zeros(1, width, 16))
+
+    processor = _Processor(encode)
+    processor.tokenizer = _ForcingTokenizer()
+    model = _TorchModel()
+    backend = transformers_text.TransformersTextBackend(
+        backend_context(
+            BackendConfig(
+                kind="transformers",
+                model_id="org/audio",
+                options={"batch_size": batch_size},
+            )
+        )
+    )
+    backend._processor, backend._tokenizer = processor, processor.tokenizer
+    backend._model, backend._device = model, torch.device("cpu")
+    scores = asyncio.run(
+        backend.score_continuations(_snapshot(_speech(0.25)), ["yes", "no"])
+    )
+    assert [len(score.token_logprobs) for score in scores] == [2, 1]
+    assert scores[0].token_logprobs == pytest.approx((math.log(1 / 16),) * 2)
+    first = model.calls[0]
+    assert first["input_ids"].tolist() == [[1, 2, 3, 10, 5, 6]]
+    assert first["attention_mask"].tolist() == [[1] * 6]
+    assert first["input_features"].dtype == torch.float32

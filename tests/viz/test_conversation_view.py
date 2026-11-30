@@ -145,3 +145,32 @@ def test_audio_messages_get_a_waveform_strip_on_the_same_colour_scale() -> None:
     assert got == pytest.approx(want)
     boxed = {t.get_text() for t in text_axis.texts if t.get_bbox_patch() is not None}
     assert boxed == {"What", "was", "said?", "ab", "c"}
+
+
+def test_each_audio_clip_gets_its_own_strip() -> None:
+    pytest.importorskip("soundfile")
+    from mllm_shap import AudioPart, TextPart
+    from tests.alignment._fakes import RATE, speech
+
+    clip = AudioPart(speech(), RATE)
+    snapshot = ConversationSnapshot.from_turns((
+        Turn(
+            messages=(
+                Message(
+                    role=Role.USER, content=(TextPart("ab c. ab c d."), clip, clip)
+                ),
+            )
+        ),
+    ))
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock_audio", "model_id": "stub"},
+        "explanation": {"players": "uniform_segments", "archive": {"path": ""}},
+    })
+    output = ExplainRunner(config).explain_sync(snapshot)
+    assert output.player_set is not None
+    figure = plot_conversation(output, snapshot, output.player_set)
+    titles = [axis.get_title(loc="left") for axis in figure.axes[1:]]
+    assert titles == ["user 1 (audio 1)", "user 1 (audio 2)"]
+    labels = output.to_dict()["labels"]
+    assert [label["part"] for label in labels] == [0, 0, 1, 1, 1]
+    assert {label["region"] for label in labels} == {None}

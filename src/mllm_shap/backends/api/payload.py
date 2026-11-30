@@ -11,28 +11,49 @@ import json
 from typing import Any
 
 from ...alignment.io import decode_audio, encode_wav
-from ...domain.config import GenerationConfig
-from ...domain.conversation import AudioPart, ConversationSnapshot
+from ...domain.config import ContentOrder, GenerationConfig
+from ...domain.conversation import AudioPart, ConversationSnapshot, ImagePart, TextPart
 from ...errors import BackendUnavailableError
-from .._chat import chat_role, message_chat_text
+from ...masking.image import decode_image, encode_png
+from .._chat import chat_role, message_chat_text, message_parts
 
 
-def snapshot_to_api_messages(snapshot: ConversationSnapshot) -> list[dict[str, Any]]:
-    """Convert ``snapshot`` to chat messages; audio becomes ``input_audio`` parts.
+def snapshot_to_api_messages(
+    snapshot: ConversationSnapshot, order: ContentOrder = "legacy"
+) -> list[dict[str, Any]]:
+    """Convert ``snapshot`` to chat messages with audio and image parts.
 
-    A message with audio sends its text part first, then one base64 WAV part per
-    ``AudioPart``; non-WAV audio is re-encoded (``audio`` extra).
+    A message with media sends text parts, one base64 WAV part per ``AudioPart``
+    and one data-URI part per ``ImagePart`` in ``order`` (text first under
+    ``legacy``); non-WAV audio is re-encoded (``audio`` extra), and images other
+    than PNG or JPEG are re-encoded as PNG (``image`` extra).
     """
     messages: list[dict[str, Any]] = []
     for message in snapshot.messages():
-        text = message_chat_text(message)
-        audio = [part for part in message.content if isinstance(part, AudioPart)]
-        content: str | list[dict[str, Any]] = text
-        if audio:
-            content = [{"type": "text", "text": text}] if text else []
-            content += [_input_audio(part) for part in audio]
+        content: str | list[dict[str, Any]] = message_chat_text(message)
+        if any(not isinstance(part, TextPart) for part in message.content):
+            content = [
+                _api_part(part)
+                for part in message_parts(message, order, media_first=False)
+            ]
         messages.append({"role": chat_role(message.role), "content": content})
     return messages
+
+
+def _api_part(part: TextPart | AudioPart | ImagePart) -> dict[str, Any]:
+    if isinstance(part, TextPart):
+        return {"type": "text", "text": part.text}
+    if isinstance(part, AudioPart):
+        return _input_audio(part)
+    data = part.data()
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        mime = "image/png"
+    elif data.startswith(b"\xff\xd8\xff"):
+        mime = "image/jpeg"
+    else:
+        data, mime = encode_png(decode_image(data)), "image/png"
+    encoded = base64.b64encode(data).decode("ascii")
+    return {"type": "image_url", "image_url": {"url": f"data:{mime};base64,{encoded}"}}
 
 
 def _input_audio(part: AudioPart) -> dict[str, Any]:

@@ -98,11 +98,13 @@ nitpick_ignore: list[tuple[str, str]] = [
     # class entry of their own in its inventory.
     ("py:class", "numpy.float32"),
     ("py:class", "numpy.int64"),
+    ("py:class", "numpy.uint8"),
     # pydantic ``Field(gt=..., ge=..., le=...)`` constraints appear in rendered
     # signatures as annotated_types markers, which have no inventory.
     ("py:class", "annotated_types.Ge"),
     ("py:class", "annotated_types.Gt"),
     ("py:class", "annotated_types.Le"),
+    ("py:class", "annotated_types.MinLen"),
     # Private base of the built-in estimators; its methods are documented on each
     # estimator through ``:inherited-members:`` in ``api/estimation.rst``.
     ("py:class", "mllm_shap.estimation._shared._SnapshotEstimator"),
@@ -122,7 +124,9 @@ nitpick_ignore_regex: list[tuple[str, str]] = [
     # ``Literal['send', ...]`` and ``Field(ge=...)`` to ``Annotated[float, ...]``.
     ("py:class", r"list\[~?typing\.Literal\['user'"),
     ("py:obj", r"typing\.Literal\['send'"),
-    ("py:obj", r"typing\.Annotated\[float"),
+    ("py:obj", r"typing\.Annotated\[(float|int)"),
+    # ``TransformersOptions.dtype`` expands to ``Literal['auto', ...]``.
+    ("py:obj", r"typing\.Literal\['auto'"),
 ]
 
 linkcheck_ignore = [

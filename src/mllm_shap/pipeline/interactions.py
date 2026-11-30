@@ -74,7 +74,7 @@ async def explain_interactions(
     )
     player_set = output.player_set
     labels = (
-        tuple(span.text for span in player_set.spans)
+        tuple(span.display_label for span in player_set.spans)
         if player_set is not None and player_set.spans
         else output.manifest.player_ids
     )

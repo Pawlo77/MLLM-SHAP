@@ -23,6 +23,9 @@ Built-in backends
    * - ``mock_audio``
      - *(core)*
      - Audio runs in tests and demos (:doc:`audio_backends`)
+   * - ``mock_image``
+     - ``[image]``
+     - Image runs in tests and demos (:doc:`image_backends`)
    * - ``api``
      - ``[api]``
      - Remote or local OpenAI-compatible HTTP servers (OpenAI, vLLM, LM Studio's
@@ -33,7 +36,8 @@ Built-in backends
    * - ``transformers``
      - ``[transformers]``
      - Hugging Face language models in-process, with prefix-cache reuse;
-       audio language models hear audio parts (:doc:`audio_backends`)
+       audio and vision language models take audio and image parts
+       (:doc:`audio_backends`, :doc:`image_backends`)
 
 Settings shared by all backends are the top-level ``backend`` keys (see the
 reference in :doc:`config`); settings that only one backend understands go under
@@ -90,7 +94,8 @@ test the plumbing, not a model.
      kind: mock
      model_id: stub
 
-``mock_audio`` hears audio parts; see :doc:`audio_backends`.
+``mock_audio`` hears audio parts and ``mock_image`` sees image parts; see
+:doc:`audio_backends` and :doc:`image_backends`.
 
 Replay
 ------

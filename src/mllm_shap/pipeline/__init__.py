@@ -14,6 +14,7 @@ from .faithfulness import (
     RemovalMetrics,
     compute_removal_metrics,
     deletion_curve,
+    image_removal_metrics,
     removal_metrics,
 )
 from .interactions import PairwiseInteractions, explain_interactions
@@ -37,6 +38,7 @@ __all__ = [
     "explain_config_from_yaml",
     "explain_config_to_yaml",
     "explain_interactions",
+    "image_removal_metrics",
     "parse_manifest",
     "removal_metrics",
 ]

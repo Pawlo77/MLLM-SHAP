@@ -14,7 +14,7 @@ from numpy.typing import NDArray
 
 
 def require(module: str) -> ModuleType:
-    """Import an optional dependency of the ``audio`` or ``transformers`` extra.
+    """Import an optional dependency of the audio, image or transformers extra.
 
     Raises:
         ImportError: Naming the extra to install.
@@ -22,7 +22,13 @@ def require(module: str) -> ModuleType:
     try:
         return importlib.import_module(module)
     except ImportError as exc:
-        extra = "transformers" if module in {"torch", "transformers"} else "audio"
+        extra = (
+            "transformers"
+            if module in {"torch", "transformers"}
+            else "image"
+            if module.startswith("PIL")
+            else "audio"
+        )
         msg = (
             f"{module} is required for mllm_shap.alignment; install mllm-shap[{extra}]"
         )

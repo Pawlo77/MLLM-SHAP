@@ -106,6 +106,7 @@ Optional extras:
    pip install "mllm-shap[audio]"          # audio decoding and alignment
    pip install "mllm-shap[semantic]"       # sentence, BERTScore and NLI encoders
    pip install "mllm-shap[audio-semantic]" # SpeechBERTScore encoder and recognizer
+   pip install "mllm-shap[image]"          # image players and fills
 
 See :doc:`guides/extending` for the full extras and entry-point matrix.
 
@@ -127,6 +128,7 @@ See :doc:`guides/extending` for the full extras and entry-point matrix.
    guides/masking
    guides/backends
    guides/audio_backends
+   guides/image_backends
    guides/runtime
    guides/visualization
    guides/alignment

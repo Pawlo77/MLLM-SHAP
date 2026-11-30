@@ -525,3 +525,40 @@ def test_api_backend_returns_none_when_the_server_omits_logprobs() -> None:
     first, _ = _generate_twice(lambda request: _success_response("world"))
     assert first.text == "world"
     assert first.logprobs is None
+
+
+def test_in_order_api_content_keeps_each_part_where_it_stands() -> None:
+    audio = AudioPart(_wav(), 16_000)
+    spoken = Message(
+        role=Role.USER,
+        content=(TextPart("Look."), audio, TextPart("Again."), audio),
+        speaker="ann",
+    )
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(spoken,)),))
+    (message,) = api_payload.snapshot_to_api_messages(snapshot, "in_order")
+    assert [part["type"] for part in message["content"]] == [
+        "text",
+        "input_audio",
+        "text",
+        "input_audio",
+    ]
+    assert message["content"][0]["text"] == "ann: Look."
+    (legacy,) = api_payload.snapshot_to_api_messages(snapshot)
+    assert legacy["content"][0] == {"type": "text", "text": "ann: Look. Again."}
+
+
+def test_api_backend_sends_images_as_data_uri_parts() -> None:
+    from mllm_shap.domain.conversation import ImagePart
+
+    png = b"\x89PNG\r\n\x1a\nrest"
+    message = Message(
+        role=Role.USER,
+        content=(TextPart("look"), ImagePart(png), TextPart("again")),
+    )
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    (sent,) = api_payload.snapshot_to_api_messages(snapshot, "in_order")
+    assert [part["type"] for part in sent["content"]] == ["text", "image_url", "text"]
+    url = sent["content"][1]["image_url"]["url"]
+    assert url == "data:image/png;base64," + base64.b64encode(png).decode("ascii")
+    (legacy,) = api_payload.snapshot_to_api_messages(snapshot)
+    assert [part["type"] for part in legacy["content"]] == ["text", "image_url"]
