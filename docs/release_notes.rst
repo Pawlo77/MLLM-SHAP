@@ -15,6 +15,20 @@ Fixed
   value's size, so cells near zero no longer veil the picture, and names cells only
   when there are at most 12 players.
 
+.. _release-0-11-1:
+
+0.11.1 (2026-11-30)
+-------------------
+
+Changed
+~~~~~~~
+
+- ``sgpa_segments`` loads its default aligner once per process and options
+  (``default_aligner``), and an aligner keeps its last 256 alignments, keyed by the
+  transcript tokens and the audio's SHA-256. Explaining one spoken prompt many times
+  (every estimator, budget and seed) reloaded the wav2vec2 model and realigned the same
+  audio on every run. Players do not change.
+
 .. _release-0-11-0:
 
 0.11.0 (2026-11-30)

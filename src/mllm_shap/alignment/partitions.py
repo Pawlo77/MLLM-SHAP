@@ -7,6 +7,7 @@ One player per spoken word, or one per equal-duration piece (the matched control
 @tested-by [[tests/alignment/test_sgpa_players.py]]
 """
 
+import functools
 import re
 from typing import TYPE_CHECKING, ClassVar, Literal
 
@@ -199,11 +200,27 @@ class SgpaSegmentPartitioner:
     def _get_aligner(self) -> SpectrogramGuidedAligner:
         if self._aligner is None:
             options = self._options
-            model = Wav2Vec2Ctc(options.model_id, options.revision, options.device)
-            self._aligner = SpectrogramGuidedAligner(
-                model, options.energy_weight, options.flux_weight
+            self._aligner = default_aligner(
+                options.model_id,
+                options.revision,
+                options.device,
+                options.energy_weight,
+                options.flux_weight,
             )
         return self._aligner
+
+
+@functools.lru_cache(maxsize=4)
+def default_aligner(
+    model_id: str,
+    revision: str | None,
+    device: str,
+    energy_weight: float,
+    flux_weight: float,
+) -> SpectrogramGuidedAligner:
+    """One aligner per model and weights in a process, with its model and alignments."""
+    model = Wav2Vec2Ctc(model_id, revision, device)
+    return SpectrogramGuidedAligner(model, energy_weight, flux_weight)
 
 
 class UniformOptions(PluginOptions):
