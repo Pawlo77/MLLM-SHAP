@@ -66,6 +66,19 @@ Changed
   option no longer share cached or archived values. Runs with default options keep
   their keys; an archive written with a non-default option no longer replays.
 
+.. _release-0-10-1:
+
+0.10.1 (2026-11-29)
+-------------------
+
+Fixed
+~~~~~
+
+- ``RunArchive.load`` opens a finished archive as immutable when its ``-wal`` file is missing
+  or empty, so it takes no SQLite locks and writes no ``-shm`` file. Concurrent replays on NFS
+  failed now and then with ``locking protocol``, and read-only folders could not be opened.
+  An archive whose WAL still holds pages is read as before.
+
 .. _release-0-10-0:
 
 0.10.0 (2026-11-20)
