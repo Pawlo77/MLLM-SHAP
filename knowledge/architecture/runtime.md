@@ -5,7 +5,7 @@ domain: runtime
 parent: "[[mllm-shap]]"
 tags: [architecture, runtime]
 created: 2026-10-07
-updated: 2026-11-29
+updated: 2026-11-30
 related-code:
   - "[[src/mllm_shap/runtime/__init__.py]]"
   - "[[src/mllm_shap/runtime/archive.py]]"
