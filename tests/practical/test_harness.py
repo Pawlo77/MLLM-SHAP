@@ -70,7 +70,8 @@ def test_tier_selection(spec: str, feature: str, selected: bool) -> None:
 def test_models_are_pinned_small_and_typed() -> None:
     """In-process tiers pin a commit sha: chat tiers float16 (quick < 4 GB, deep_hf
     < 8 GB), the audio model bfloat16 (its training dtype) under 8 GB, the CTC model
-    float32 under 1 GB. The deep tier is an LM Studio key."""
+    float32 under 1 GB, the vision model float32 (exact batch and forced checks)
+    under 8 GB. The deep tier is an LM Studio key."""
     assert set(MODELS) == {
         "default",
         "fast",
@@ -79,17 +80,17 @@ def test_models_are_pinned_small_and_typed() -> None:
         "deep_hf",
         "alignment",
         "audio",
+        "vision",
     }
     assert MODELS["deep"].kind == "api"
     for name, spec in MODELS.items():
         if spec.kind == "api":
             continue
         assert re.fullmatch(r"[0-9a-f]{40}", spec.revision)
-        dtypes = {"alignment": "float32", "audio": "bfloat16"}
+        dtypes = {"alignment": "float32", "audio": "bfloat16", "vision": "float32"}
         assert spec.dtype == dtypes.get(name, "float16")
-        assert spec.size_gb < {"deep_hf": 8.0, "audio": 8.0, "alignment": 1.0}.get(
-            name, 4.0
-        )
+        limits = {"deep_hf": 8.0, "audio": 8.0, "vision": 8.0, "alignment": 1.0}
+        assert spec.size_gb < limits.get(name, 4.0)
 
 
 def test_deep_scenarios_use_the_deep_tiers() -> None:
@@ -150,3 +151,15 @@ def test_deep_tier_skips_when_lmstudio_is_not_serving(
     monkeypatch.setattr(httpx, "get", refuse)
     with pytest.raises(pytest.skip.Exception, match="lms server start"):
         require_lmstudio(MODELS["deep"])
+
+
+def test_results_names_stay_short_for_long_feature_lists() -> None:
+    from tests.practical._harness import results_name
+
+    assert results_name("20261129T000000Z", "quick", "partition.*") == (
+        "20261129T000000Z-quick-partition._.json"
+    )
+    long = ",".join(f"feature.number_{i}" for i in range(40))
+    name = results_name("20261129T000000Z", "quick", long)
+    assert len(name) < 120
+    assert name != results_name("20261129T000000Z", "quick", long + ",x")

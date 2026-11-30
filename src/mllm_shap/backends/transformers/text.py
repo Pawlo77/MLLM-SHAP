@@ -23,12 +23,12 @@ from ...protocols.plugin import PluginOptions
 from ...runtime.kv_cache import CroppableCache, PrefixCacheManager, crop_to
 from ...runtime.metrics import CostCounters
 from ...value.generation_records import generation_record_from_text
-from .._chat import snapshot_has_audio, snapshot_to_chat_messages
+from .._chat import snapshot_has_media, snapshot_to_chat_messages
 from ._torch import import_torch
-from .audio import processor_inputs
 from .chat import render_prompt
 from .embeddings import contextual_embedding, static_embedding
 from .options import TorchDtype, parse_transformers_options
+from .processor import processor_inputs
 
 if TYPE_CHECKING:
     from ...plugins.context import PluginContext
@@ -75,6 +75,7 @@ class TransformersTextBackend:
         """
         self._config = context.config.backend
         self._options = parse_transformers_options(self._config.options)
+        self._content_order = context.config.generation.content_order
         self._tokenizer: Any | None = None
         self._processor: Any | None = None
         self._model: Any | None = None
@@ -88,6 +89,7 @@ class TransformersTextBackend:
         self._generate_timer: asyncio.Task[None] | None = None
         self._force_timer: asyncio.Task[None] | None = None
         self._warned_half_precision_cache = False
+        self._omni = False
         self._init_lock = asyncio.Lock()
         # Generation runs in worker threads; one model must not run concurrently.
         self._model_lock = threading.Lock()
@@ -123,8 +125,12 @@ class TransformersTextBackend:
         return self._kv_cache_reused_tokens
 
     def set_kv_cache_enabled(self, enabled: bool, max_entries: int) -> None:
-        """Enable or disable prefix-cache reuse, keeping at most ``max_entries``."""
-        if enabled:
+        """Enable or disable prefix-cache reuse, keeping at most ``max_entries``.
+
+        Omni models never reuse prefixes: their thinker positions do not survive
+        cropping.
+        """
+        if enabled and not self._omni:
             self._prefix_cache = PrefixCacheManager(max_entries=max_entries)
         else:
             self._prefix_cache = None
@@ -139,15 +145,11 @@ class TransformersTextBackend:
         """Generate assistant text for ``snapshot`` with optional prefix caching.
 
         Raises:
-            ValueError: If ``snapshot`` has audio and the model has no processor.
+            ValueError: If ``snapshot`` has audio or images and the model has no
+                processor.
         """
         await self._ensure_loaded()
-        if snapshot_has_audio(snapshot) and self._processor is None:
-            msg = (
-                f"audio snapshots need an audio model; {self._config.model_id!r} "
-                "loaded as a text-only causal language model"
-            )
-            raise ValueError(msg)
+        self._check_media_model(snapshot)
         if (
             self._options.batch_size > 1
             and generation.temperature == 0.0
@@ -270,7 +272,7 @@ class TransformersTextBackend:
 
     @property
     def forces_continuations(self) -> bool:
-        """Always true for text prompts; audio prompts raise ``ValueError``."""
+        """Always true; audio prompts need a model loaded with a processor."""
         return True
 
     async def score_continuations(  # pragma: no cover
@@ -282,20 +284,28 @@ class TransformersTextBackend:
         """Score each continuation with one forward pass, without generating.
 
         The continuation is tokenized on its own and appended to the chat
-        prompt; ``top_k`` adds the most probable next tokens per position.
+        prompt, whose processor features (audio) go into the same pass; ``top_k``
+        adds the most probable next tokens per position.
 
         Raises:
-            ValueError: If ``snapshot`` has audio parts.
+            ValueError: If ``snapshot`` has audio or images and the model has no
+                processor.
         """
         await self._ensure_loaded()
-        if snapshot_has_audio(snapshot):
-            msg = "teacher-forced scoring supports text prompts only"
-            raise ValueError(msg)
+        self._check_media_model(snapshot)
         if self._options.batch_size > 1:
             return await self._enqueue_force(snapshot, tuple(continuations), top_k)
         return await asyncio.to_thread(
             self._force_sync, snapshot, tuple(continuations), top_k
         )
+
+    def _check_media_model(self, snapshot: ConversationSnapshot) -> None:
+        if snapshot_has_media(snapshot) and self._processor is None:
+            msg = (
+                f"audio and image snapshots need a multimodal model; "
+                f"{self._config.model_id!r} loaded as a text-only causal language model"
+            )
+            raise ValueError(msg)
 
     async def _enqueue_force(
         self, snapshot: ConversationSnapshot, continuations: tuple[str, ...], top_k: int
@@ -337,7 +347,9 @@ class TransformersTextBackend:
         """Score every continuation of ``batch`` in padded forward passes.
 
         Sequences are right-padded and sorted by length, ``batch_size`` per pass, so
-        the scores equal the one-prompt passes up to floating-point rounding.
+        the scores equal the one-prompt passes up to floating-point rounding. A
+        prompt with processor features (audio) is scored in its own passes, since
+        padding would move its positions.
         """
         tokenizer = self._tokenizer
         model = self._model
@@ -346,22 +358,28 @@ class TransformersTextBackend:
             raise BackendUnavailableError(msg)
         torch = import_torch()
         jobs: list[tuple[int, int, list[int], list[int], int]] = []
+        results: list[list[ForcedScore]] = [
+            [ForcedScore(())] * len(r.continuations) for r in batch
+        ]
         with self._model_lock, torch.no_grad():
             for r_index, request in enumerate(batch):
-                prompt = [
-                    int(t)
-                    for t in self._encode(torch, model, tokenizer, request.snapshot)[
-                        "input_ids"
-                    ][0].tolist()
-                ]
+                inputs = self._encode(torch, model, tokenizer, request.snapshot)
+                if set(inputs) - {"input_ids", "attention_mask"}:
+                    results[r_index] = self._force_each(
+                        torch,
+                        model,
+                        tokenizer,
+                        inputs,
+                        request.continuations,
+                        request.top_k,
+                    )
+                    continue
+                prompt = [int(t) for t in inputs["input_ids"][0].tolist()]
                 for c_index, text in enumerate(request.continuations):
                     ids = [
                         int(t) for t in tokenizer.encode(text, add_special_tokens=False)
                     ]
                     jobs.append((r_index, c_index, prompt, ids, request.top_k))
-            results: list[list[ForcedScore]] = [
-                [ForcedScore(())] * len(r.continuations) for r in batch
-            ]
             pending = sorted(
                 (job for job in jobs if job[3]), key=lambda j: len(j[2]) + len(j[3])
             )
@@ -444,6 +462,11 @@ class TransformersTextBackend:
             except Exception as exc:
                 msg = f"failed to load transformers model {model_id!r}"
                 raise BackendUnavailableError(msg) from exc
+            # Omni models generate, score and embed through their text thinker; the
+            # talker (speech output) is dropped before anything reaches the device.
+            thinker = getattr(model, "thinker", None)
+            if thinker is not None:
+                model, self._omni, self._prefix_cache = thinker, True, None
             model.to(device)
             model.eval()
             _ensure_pad_token(tokenizer)
@@ -502,17 +525,34 @@ class TransformersTextBackend:
             raise BackendUnavailableError(msg)
         torch = import_torch()
         with self._model_lock, torch.no_grad():
-            prompt_ids = self._encode(torch, model, tokenizer, snapshot)["input_ids"]
-            scores = []
-            for text in continuations:
-                started = _device_clock(torch)
-                scores.append(
-                    _force_one(torch, model, prompt_ids, tokenizer, text, top_k)
-                )
-                elapsed = _device_clock(torch) - started
-                forced = len(tokenizer.encode(text, add_special_tokens=False))
-                self._count(int(prompt_ids.shape[1]) + forced, 0, 1, elapsed)
-            return scores
+            inputs = self._encode(torch, model, tokenizer, snapshot)
+            return self._force_each(
+                torch,
+                model,
+                tokenizer,
+                inputs,
+                continuations,
+                top_k,
+            )
+
+    def _force_each(  # pragma: no cover
+        self,
+        torch: Any,
+        model: Any,
+        tokenizer: Any,
+        inputs: dict[str, Any],
+        continuations: tuple[str, ...],
+        top_k: int,
+    ) -> list[ForcedScore]:
+        """Score each continuation in its own pass after the prompt ``inputs``."""
+        scores = []
+        for text in continuations:
+            started = _device_clock(torch)
+            scores.append(_force_one(torch, model, inputs, tokenizer, text, top_k))
+            elapsed = _device_clock(torch) - started
+            forced = len(tokenizer.encode(text, add_special_tokens=False))
+            self._count(int(inputs["input_ids"].shape[1]) + forced, 0, 1, elapsed)
+        return scores
 
     @property
     def cost_counters(self) -> CostCounters:
@@ -534,11 +574,16 @@ class TransformersTextBackend:
     ) -> dict[str, Any]:
         """Return the model inputs; only text prompts give ``input_ids`` alone.
 
-        Audio prompts carry processor features (cast to the model's dtype) and
-        skip the prefix cache: cached prompt tokens do not cover the audio.
+        Audio and image prompts carry processor features (cast to the model's
+        dtype) and skip the prefix cache: cached prompt tokens do not cover them.
         """
-        if self._processor is not None and snapshot_has_audio(snapshot):
-            encoded = processor_inputs(self._processor, snapshot)
+        if self._processor is not None and snapshot_has_media(snapshot):
+            encoded = processor_inputs(
+                self._processor,
+                snapshot,
+                self._content_order,
+                self._options.processor_kwargs,
+            )
             return {
                 key: value.to(self._device, dtype=model.dtype)
                 if value.is_floating_point()
@@ -688,17 +733,39 @@ def _token_logprobs(torch: Any, logits: Any, new_ids: Any) -> tuple[float, ...]:
     return tuple(float(value) for value in chosen[:, 0].cpu().tolist())
 
 
+# Per-token processor outputs the forced continuation extends (text tokens are 0).
+_TOKEN_TYPE_KEYS = frozenset({"mm_token_type_ids", "token_type_ids"})
+
+
 def _force_one(  # pragma: no cover
-    torch: Any, model: Any, prompt_ids: Any, tokenizer: Any, text: str, top_k: int
+    torch: Any,
+    model: Any,
+    inputs: dict[str, Any],
+    tokenizer: Any,
+    text: str,
+    top_k: int,
 ) -> ForcedScore:
-    """Return the log probabilities of ``text`` after ``prompt_ids``, one pass."""
+    """Return the log probabilities of ``text`` after the prompt ``inputs``, one pass.
+
+    Processor features in ``inputs`` go into the pass unchanged; per-token ones
+    (``mm_token_type_ids``) grow with zeros, the type of text tokens.
+    """
     ids = [int(t) for t in tokenizer.encode(text, add_special_tokens=False)]
     if not ids:
         return ForcedScore(())
+    prompt_ids = inputs["input_ids"]
     cont = torch.tensor([ids], dtype=torch.long, device=prompt_ids.device)
-    full = torch.cat([prompt_ids, cont], dim=1)
+    mask = inputs.get("attention_mask", torch.ones_like(prompt_ids))
+    full = {
+        key: torch.cat([value, torch.zeros_like(cont, dtype=value.dtype)], dim=1)
+        if key in _TOKEN_TYPE_KEYS
+        else value
+        for key, value in inputs.items()
+    }
+    full["input_ids"] = torch.cat([prompt_ids, cont], dim=1)
+    full["attention_mask"] = torch.cat([mask, torch.ones_like(cont)], dim=1)
     start = prompt_ids.shape[1] - 1
-    logits = model(full).logits[0, start : start + len(ids)].float()
+    logits = model(**full).logits[0, start : start + len(ids)].float()
     return _forced_from_logits(torch, logits, ids, top_k)
 
 

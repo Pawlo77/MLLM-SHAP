@@ -1,5 +1,9 @@
 """Removal metrics: how fast a ranking of players destroys or restores the answer.
 
+Image players differ in area, so their random controls are matched by area: the
+evaluation game cuts each image into ``snap_px`` patches, the top-``k`` players
+remove the patches they own and each control removes as many random ones.
+
 @domain pipeline
 @see [[knowledge/architecture/pipeline]]
 @tested-by [[tests/pipeline/test_faithfulness.py]]
@@ -8,16 +12,20 @@
 import logging
 from collections.abc import Callable, Iterator, Sequence
 from dataclasses import dataclass
+from typing import ClassVar
 
 import numpy as np
 
 from ..domain.coalition import CoalitionMask
-from ..domain.conversation import ConversationSnapshot
-from ..domain.players import PlayerSet
+from ..domain.conversation import ConversationSnapshot, ImagePart
+from ..domain.players import PlayerSet, PlayerSpan
 from ..estimation._shared import _SnapshotEstimator
+from ..masking.image import decode_image
+from ..masking.partitions import snapped_edges
 from ..plugins import PluginGroup, PluginRegistry, default_registry
 from ..protocols.backend import GenerativeBackend
 from ..protocols.estimand import EstimandAggregator
+from ..protocols.plugin import PluginOptions
 from .config import BudgetConfig, ExplainConfig
 from .runner import ExplainRunner
 
@@ -304,30 +312,59 @@ def compute_removal_metrics(
     """
     n = len(attributions)
     chosen = tuple(sorted(range(n + 1) if ks is None else ks))
-    plan = removal_plan(attributions, chosen, random_sets, seed)
-    values = {mask: payoff(mask) for mask in plan}
     order = sorted(range(n), key=lambda i: -attributions[i])
+    return metrics_from_sets(
+        n,
+        {k: set(order[:k]) for k in chosen},
+        _random_sets(n, chosen, random_sets, seed),
+        payoff,
+        threshold,
+        explained_with,
+        evaluated_with,
+    )
+
+
+def metrics_from_sets(
+    n: int,
+    top: dict[int, set[int]],
+    random: dict[int, list[set[int]]],
+    payoff: Callable[[tuple[bool, ...]], float],
+    threshold: float | None = None,
+    explained_with: tuple[str, str] | None = None,
+    evaluated_with: tuple[str, str] = ("", ""),
+) -> RemovalMetrics:
+    """Return removal metrics from the removed set and random controls of each ``k``.
+
+    ``n`` players play the evaluation game; ``top[k]`` is what the ranking's top
+    ``k`` remove and ``random[k]`` the control sets compared with it, so the game's
+    players may be finer than the ranked ones (image patches).
+    """
+    chosen = tuple(sorted(top))
+    values: dict[tuple[bool, ...], float] = {}
+
+    def value(mask: tuple[bool, ...]) -> float:
+        if mask not in values:
+            values[mask] = payoff(mask)
+        return values[mask]
 
     def removed(members: set[int]) -> float:
-        return values[tuple(i not in members for i in range(n))]
+        return value(tuple(i not in members for i in range(n)))
 
     def kept(members: set[int]) -> float:
-        return values[tuple(i in members for i in range(n))]
+        return value(tuple(i in members for i in range(n)))
 
-    grand, empty = values[(True,) * n], values[(False,) * n]
-    deletion = tuple(removed(set(order[:k])) for k in chosen)
-    insertion = tuple(kept(set(order[:k])) for k in chosen)
-
-    random = _random_sets(n, chosen, random_sets, seed)
+    grand, empty = value((True,) * n), value((False,) * n)
+    deletion = tuple(removed(top[k]) for k in chosen)
+    insertion = tuple(kept(top[k]) for k in chosen)
 
     def win_rate(
         mine: Sequence[float], read: Callable[[set[int]], float], lower: bool
     ) -> float | None:
         wins = trials = 0.0
         for k, own in zip(chosen, mine, strict=True):
-            if k in (0, n):
+            if not top[k] or len(top[k]) == n:
                 continue
-            for members in random[k]:
+            for members in random.get(k, []):
                 other = read(members)
                 better = own < other if lower else own > other
                 wins += 1.0 if better else (0.5 if own == other else 0.0)
@@ -447,3 +484,173 @@ async def removal_metrics(
         ),
         (config.explanation.value_fn, config.explanation.absence_policy),
     )
+
+
+_PATCHES = "_image_patches"
+"""Private partition name of the patch game."""
+
+
+def patch_players(
+    snapshot: ConversationSnapshot, player_set: PlayerSet, snap_px: int
+) -> tuple[PlayerSet, list[set[int]]]:
+    """Cut every image the region players sit in into ``snap_px`` patches.
+
+    Returns the patch players and, per player of ``player_set``, the patches whose
+    largest share it covers.
+
+    Raises:
+        ValueError: If a player of ``player_set`` has no ``region``.
+    """
+    if any(span.region is None for span in player_set.spans):
+        msg = "area-matched regions need image players only (no question words)"
+        raise ValueError(msg)
+    messages = snapshot.messages()
+    ids: list[str] = []
+    spans: list[PlayerSpan] = []
+    owned: list[set[int]] = [set() for _ in player_set.spans]
+    for index, part in sorted({(s.message_index, s.part) for s in player_set.spans}):
+        images = [p for p in messages[index].content if isinstance(p, ImagePart)]
+        height, width = decode_image(images[part].data()).shape[:2]
+        if min(height, width) < snap_px:
+            msg = f"an image of {width}x{height} px has no whole {snap_px} px patch"
+            raise ValueError(msg)
+        owner = np.full((height, width), -1)
+        for player, span in enumerate(player_set.spans):
+            if (span.message_index, span.part) == (index, part):
+                for left, top, right, bottom in span.region or ():
+                    owner[top:bottom, left:right] = player
+        xs = snapped_edges(width, width // snap_px, snap_px, "patches", "steps")
+        ys = snapped_edges(height, height // snap_px, snap_px, "patches", "steps")
+        for row in range(len(ys) - 1):
+            for col in range(len(xs) - 1):
+                box = (xs[col], ys[row], xs[col + 1], ys[row + 1])
+                cell = owner[box[1] : box[3], box[0] : box[2]].ravel()
+                counts = np.bincount(cell[cell >= 0], minlength=len(owned))
+                if counts.any():
+                    owned[int(counts.argmax())].add(len(ids))
+                ids.append(f"{index}:{part}:{row}:{col}")
+                spans.append(PlayerSpan(index, 0, 0, "", region=(box,), part=part))
+    return PlayerSet(player_ids=tuple(ids), spans=tuple(spans)), owned
+
+
+def area_matched_sets(
+    owned: Sequence[set[int]],
+    attributions: Sequence[float],
+    ks: Sequence[int],
+    count: int,
+    seed: int,
+) -> tuple[dict[int, set[int]], dict[int, list[set[int]]]]:
+    """Return the patches the top-``k`` players own and ``count`` seeded controls.
+
+    Each control is a random set of as many patches, drawn from every owned patch;
+    a ``k`` whose players own them all gets no control.
+    """
+    total = len(set().union(*owned)) if owned else 0
+    patches = sorted(set().union(*owned)) if owned else []
+    order = sorted(range(len(owned)), key=lambda i: -attributions[i])
+    top = {k: set().union(*(owned[i] for i in order[:k])) for k in ks}
+    rng = np.random.default_rng(seed)
+    random = {
+        k: [
+            {
+                patches[int(i)]
+                for i in rng.choice(total, size=len(top[k]), replace=False)
+            }
+            for _ in range(count if len(top[k]) < total else 0)
+        ]
+        for k in ks
+    }
+    return top, random
+
+
+class _FixedPartition:
+    """Private partition that returns one prepared player set."""
+
+    options_model: ClassVar[type[PluginOptions]] = PluginOptions
+    """Accepts no options."""
+
+    def __init__(self, players: PlayerSet) -> None:
+        self._players = players
+
+    @property
+    def name(self) -> str:
+        return _PATCHES
+
+    def partition(self, snapshot: ConversationSnapshot) -> PlayerSet:
+        _ = snapshot
+        return self._players
+
+
+async def image_removal_metrics(
+    config: ExplainConfig,
+    snapshot: ConversationSnapshot,
+    player_set: PlayerSet,
+    attributions: Sequence[float],
+    random_sets: int = 20,
+    threshold: float | None = None,
+    explained_with: ExplainConfig | None = None,
+    snap_px: int = 28,
+    registry: PluginRegistry | None = None,
+    backend: GenerativeBackend | None = None,
+) -> RemovalMetrics:
+    """Score removal metrics of image players against area-matched random regions.
+
+    ``config`` sets the evaluation game; give its absence policy an ``image_fill``
+    other than the explanation's (``explained_with``), else the metrics are
+    flagged circular. ``ks`` count ranked players, ``0`` to all of them.
+    """
+    patches, owned = patch_players(snapshot, player_set, snap_px)
+    ks = tuple(range(len(owned) + 1))
+    seed = config.explanation.seed
+    top, random = area_matched_sets(owned, attributions, ks, random_sets, seed)
+    n = patches.num_players
+    plan = {(True,) * n, (False,) * n}
+    for sets in ([top[k]] + random[k] for k in ks):
+        for members in sets:
+            plan.add(tuple(i not in members for i in range(n)))
+            plan.add(tuple(i in members for i in range(n)))
+    sampler = PlanSampler(lambda _n: sorted(plan))
+    plugins = (registry or default_registry()).copy()
+    plugins.register(PluginGroup.ESTIMATORS, sampler.name, lambda _context: sampler)
+    plugins.register(
+        PluginGroup.PARTITIONS, _PATCHES, lambda _context: _FixedPartition(patches)
+    )
+    explanation = config.explanation.model_copy(
+        update={
+            "estimator": sampler.name,
+            "players": _PATCHES,
+            "budget": BudgetConfig(evaluations=1),
+        }
+    )
+    partition = config.explanation.players
+    explanation = explanation.model_copy(
+        update={
+            "plugin_options": {
+                key: options
+                for key, options in config.explanation.plugin_options.items()
+                if key not in {partition, f"partitions/{partition}"}
+            }
+        }
+    )
+    run_config = config.model_copy(update={"explanation": explanation})
+    await ExplainRunner(run_config, registry=plugins, backend=backend).explain(snapshot)
+    return metrics_from_sets(
+        n,
+        top,
+        random,
+        sampler.payoffs.__getitem__,
+        threshold,
+        None if explained_with is None else _game(explained_with),
+        _game(config),
+    )
+
+
+def _game(config: ExplainConfig) -> tuple[str, str]:
+    """Return the value function and the absence policy with its image fill."""
+    explanation = config.explanation
+    policy = explanation.absence_policy
+    options = explanation.plugin_options.get(
+        policy, {}
+    ) or explanation.plugin_options.get(f"absence_policies/{policy}", {})
+    fill = options.get("image_fill", "grey") if policy != "delete" else "cut"
+    return explanation.value_fn, f"{policy}/{fill}"

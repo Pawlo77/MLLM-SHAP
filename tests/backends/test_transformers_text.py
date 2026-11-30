@@ -190,7 +190,7 @@ def test_transformers_backend_rejects_audio_snapshots() -> None:
         ),
     ))
 
-    with pytest.raises(ValueError, match="audio snapshots"):
+    with pytest.raises(ValueError, match="need a multimodal model"):
         asyncio.run(
             backend.generate(
                 snapshot, GenerationConfig(max_new_tokens=4, temperature=0.0, top_k=1)

@@ -6,18 +6,20 @@
 """
 
 import asyncio
+import hashlib
 import logging
+from collections import OrderedDict
 from collections.abc import AsyncGenerator
 from contextlib import asynccontextmanager
 from typing import TYPE_CHECKING, Any, ClassVar
 
 from ...domain.config import GenerationConfig
-from ...domain.conversation import ConversationSnapshot
+from ...domain.conversation import ConversationSnapshot, ImagePart
 from ...domain.generation import GenerationRecord
 from ...errors import BackendUnavailableError
 from ...protocols.plugin import PluginOptions
 from ...value.generation_records import generation_record_from_text
-from .._chat import snapshot_has_audio
+from .._chat import snapshot_has_audio, snapshot_has_image
 from .chat import snapshot_to_chat
 from .models import resolve_model_key
 from .options import LmStudioOptions, parse_lmstudio_options
@@ -26,6 +28,11 @@ if TYPE_CHECKING:
     from ...plugins.context import PluginContext
 
 logger = logging.getLogger(__name__)
+
+
+IMAGE_HANDLES = 64
+"""Uploaded image handles kept for reuse; masked coalitions upload new images, so
+only the recent ones (the unmasked image above all) come back."""
 
 
 class LmStudioBackend:
@@ -39,6 +46,7 @@ class LmStudioBackend:
         self._config = context.config.backend
         self._options = parse_lmstudio_options(self._config.options)
         self._client: Any | None = None
+        self._image_handles: OrderedDict[str, Any] = OrderedDict()
         self._model: Any | None = None
         self._init_lock = asyncio.Lock()
         self._generate_lock = asyncio.Lock()
@@ -63,7 +71,12 @@ class LmStudioBackend:
         if snapshot_has_audio(snapshot):
             self._check_audio()
         lms = _import_lmstudio()
-        chat = snapshot_to_chat(snapshot, lms.Chat)
+        handles = await self._upload_images(snapshot)
+        chat = snapshot_to_chat(
+            snapshot,
+            lms.Chat,
+            lambda part: handles[hashlib.sha256(part.data()).hexdigest()],
+        )
         prediction_config: dict[str, float | int] = {
             "temperature": generation.temperature,
             "maxTokens": generation.max_new_tokens,
@@ -91,6 +104,31 @@ class LmStudioBackend:
             text = _extract_text(result)
             return generation_record_from_text(text)
 
+    async def _upload_images(self, snapshot: ConversationSnapshot) -> dict[str, Any]:
+        """Upload each new image of ``snapshot``; return the handles by hash."""
+        if not snapshot_has_image(snapshot):
+            return {}
+        client = await self._connect_client()
+        for message in snapshot.messages():
+            for part in message.content:
+                if isinstance(part, ImagePart):
+                    data = part.data()
+                    digest = hashlib.sha256(data).hexdigest()
+                    if digest in self._image_handles:
+                        self._image_handles.move_to_end(digest)
+                    else:
+                        handle = await client.prepare_image(
+                            data, name=f"{digest[:16]}.png"
+                        )
+                        self._remember_image(digest, handle)
+        return dict(self._image_handles)
+
+    def _remember_image(self, digest: str, handle: Any) -> None:
+        """Keep ``handle`` as the newest upload, dropping the oldest past the cap."""
+        self._image_handles[digest] = handle
+        while len(self._image_handles) > IMAGE_HANDLES:
+            self._image_handles.popitem(last=False)
+
     def _check_audio(self) -> None:
         """Refuse audio, or warn once that only its transcript is sent."""
         if self._options.audio == "refuse":
@@ -111,6 +149,7 @@ class LmStudioBackend:
         if self._client is not None:
             await self._client.__aexit__(None, None, None)
         self._client = None
+        self._image_handles.clear()  # uploads belong to the closed session
         self._model = None
 
     @asynccontextmanager

@@ -9,6 +9,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from .audio import plot_audio_segments
     from .conversation import plot_conversation, render_conversation_html
+    from .image import plot_image_players
     from .render import (
         display_attribution_html,
         render_attribution,
@@ -19,6 +20,7 @@ __all__ = [
     "display_attribution_html",
     "plot_audio_segments",
     "plot_conversation",
+    "plot_image_players",
     "render_attribution",
     "render_attribution_html",
     "render_conversation_html",
@@ -32,6 +34,10 @@ def __getattr__(name: str) -> object:
         from . import audio
 
         return audio.plot_audio_segments
+    if name == "plot_image_players":
+        from . import image
+
+        return image.plot_image_players
     if name in {"plot_conversation", "render_conversation_html"}:
         from . import conversation
 

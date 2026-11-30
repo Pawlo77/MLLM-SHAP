@@ -132,8 +132,8 @@ def test_cli_plugins_lists_every_group(tmp_path: Path) -> None:
         "loo, mc, neyman_cc, permutation, proxy"
     ) in (completed.stdout)
     assert (
-        "mllm_shap.backends: api, lmstudio, mock, mock_audio, replay, transformers"
-        in completed.stdout
+        "mllm_shap.backends: api, lmstudio, mock, mock_audio, mock_image, replay, "
+        "transformers" in completed.stdout
     )
 
 

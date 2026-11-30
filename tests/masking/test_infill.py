@@ -89,3 +89,22 @@ def test_a_real_masked_model_fills_deterministically() -> None:
     assert len(first) == 2
     assert all(word for word in first)
     assert filler.fill(text) == first
+
+
+def test_filled_words_stay_in_their_own_text_part() -> None:
+    from mllm_shap.domain.conversation import ImagePart, Message, TextPart, Turn
+    from mllm_shap.domain.enums import Role
+
+    image = ImagePart(b"picture")
+    message = Message(role=Role.USER, content=(TextPart("a b"), image, TextPart("c d")))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    players = TokenPartitioner().partition(snapshot)
+    mask = CoalitionMask.from_sequence((True, False, False, True))
+    filler = FakeFiller()
+    rendered = InfillPolicy(filler=filler).apply(snapshot, players, mask)
+    assert rendered.messages()[0].content == (
+        TextPart("a fill0"),
+        image,
+        TextPart("fill1 d"),
+    )
+    assert filler.calls == ["a <mask> <mask> d"]

@@ -12,6 +12,7 @@ from ..domain.conversation import ConversationSnapshot
 from ..domain.players import PlayerSet, PlayerSpan
 from ..protocols.plugin import PluginOptions
 from .audio import hide_text, render_audio
+from .image import ImageFill, render_images
 from .tokens import render_spans
 
 if TYPE_CHECKING:
@@ -26,15 +27,21 @@ def _require_spans(players: PlayerSet, mask: CoalitionMask) -> tuple[PlayerSpan,
     return players.spans
 
 
-def _render_audio(
+def _render_media(
     rendered: ConversationSnapshot,
     players: PlayerSet,
     mask: CoalitionMask,
-    cut: bool,
+    image_fill: ImageFill | None,
 ) -> ConversationSnapshot:
-    """Edit absent audio samples, then hide transcripts used only for alignment."""
+    """Edit absent audio and image players, then hide alignment-only transcripts.
+
+    ``image_fill=None`` is ``delete``: audio is cut and whole images dropped;
+    otherwise audio is silenced and image regions painted with ``image_fill``.
+    """
+    cut = image_fill is None
     audio = render_audio(rendered, players.spans, mask.present, cut=cut)
-    return hide_text(audio, players.hidden_text)
+    images = render_images(audio, players.spans, mask.present, image_fill)
+    return hide_text(images, players.hidden_text)
 
 
 class PadOptions(PluginOptions):
@@ -43,12 +50,18 @@ class PadOptions(PluginOptions):
     placeholder: str = "[MASK]"
     """Placeholder text inserted for absent players."""
 
+    image_fill: ImageFill = "grey"
+    """What absent image regions show (``image`` extra)."""
+
 
 class NeutralOptions(PluginOptions):
     """Options of the ``neutral`` absence policy."""
 
     fill_char: str = "_"
     """Single character repeated to match each absent player's length."""
+
+    image_fill: ImageFill = "grey"
+    """What absent image regions show (``image`` extra)."""
 
 
 class DeletePolicy:
@@ -85,7 +98,7 @@ class DeletePolicy:
                 for span, present in zip(spans, mask.present, strict=True)
             ],
         )
-        return _render_audio(rendered, players, mask, cut=True)
+        return _render_media(rendered, players, mask, image_fill=None)
 
 
 class PadPolicy:
@@ -98,12 +111,16 @@ class PadPolicy:
         self,
         context: "PluginContext | None" = None,
         placeholder: str = "[MASK]",
+        image_fill: ImageFill = "grey",
     ) -> None:
-        """Set the placeholder; option ``placeholder`` in ``context`` overrides it."""
+        """Set the placeholder and image fill; options in ``context`` override them."""
         if context is not None:
             placeholder = context.option("placeholder", placeholder)
+            image_fill = context.option("image_fill", image_fill)
         self.placeholder = placeholder
         """Placeholder text inserted for absent players."""
+        self.image_fill: ImageFill = image_fill
+        """What absent image regions show."""
 
     @property
     def name(self) -> str:
@@ -126,7 +143,7 @@ class PadPolicy:
                 for span, present in zip(spans, mask.present, strict=True)
             ],
         )
-        return _render_audio(rendered, players, mask, cut=False)
+        return _render_media(rendered, players, mask, self.image_fill)
 
 
 class NeutralPolicy:
@@ -139,12 +156,16 @@ class NeutralPolicy:
         self,
         context: "PluginContext | None" = None,
         fill_char: str = "_",
+        image_fill: ImageFill = "grey",
     ) -> None:
-        """Set the filler; option ``fill_char`` in ``context`` overrides it."""
+        """Set the filler and image fill; options in ``context`` override them."""
         if context is not None:
             fill_char = context.option("fill_char", fill_char)
+            image_fill = context.option("image_fill", image_fill)
         self.fill_char = fill_char
         """Single character repeated to match each absent player's length."""
+        self.image_fill: ImageFill = image_fill
+        """What absent image regions show."""
 
     @property
     def name(self) -> str:
@@ -170,4 +191,4 @@ class NeutralPolicy:
                 for span, present in zip(spans, mask.present, strict=True)
             ],
         )
-        return _render_audio(rendered, players, mask, cut=False)
+        return _render_media(rendered, players, mask, self.image_fill)

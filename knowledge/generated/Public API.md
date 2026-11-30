@@ -42,6 +42,9 @@ parent: "[[mllm-shap]]"
 | `GenerationRecord` | [[src/mllm_shap/domain/generation.py]] | Concrete generation output consumed by built-in value functions. |
 | `HierarchicalRunOutput` | [[src/mllm_shap/pipeline/result.py]] | Both games of a hierarchical run. |
 | `IdentityNormalizer` | [[src/mllm_shap/estimation/normalizers.py]] | Return attributions unchanged. |
+| `ImageBoxPartitioner` | [[src/mllm_shap/masking/partitions.py]] | Make each box category of the first image a player, plus the background. |
+| `ImageGridPartitioner` | [[src/mllm_shap/masking/partitions.py]] | Cut every image into a grid of cells, one player each. |
+| `ImagePart` | [[src/mllm_shap/domain/conversation.py]] | Image content of a message, held in memory or referenced by path. |
 | `InMemoryObservabilitySink` | [[src/mllm_shap/runtime/telemetry.py]] | Collect span records in memory for tests and diagnostics. |
 | `InfillPolicy` | [[src/mllm_shap/masking/infill.py]] | Replace absent players with the fills of a masked language model. |
 | `JudgeGradeValue` | [[src/mllm_shap/value/judge.py]] | Score :math:`v(S) = \sum_g g\,p(g)` for a judge's grade distribution. |
@@ -60,6 +63,7 @@ parent: "[[mllm-shap]]"
 | `MllmShapError` | [[src/mllm_shap/errors.py]] | Root of every error raised on purpose by mllm-shap. |
 | `MockAudioBackend` | [[src/mllm_shap/backends/mock/audio.py]] | Echo text words and answer one token per voiced run of every audio part. |
 | `MockBackend` | [[src/mllm_shap/backends/mock/backend.py]] | Hash-based generative backend with no external model dependencies. |
+| `MockImageBackend` | [[src/mllm_shap/backends/mock/image.py]] | Echo text words and answer one token per visible coloured square of an image. |
 | `MonteCarloEstimator` | [[src/mllm_shap/estimation/monte_carlo.py]] | Sample random coalitions and delegate attribution to an estimand plugin. |
 | `NeutralPolicy` | [[src/mllm_shap/masking/policies.py]] | Replace absent players with neutral fillers that preserve their width. |
 | `NeymanEstimator` | [[src/mllm_shap/estimation/neyman.py]] | Two-phase complementary estimator with Neyman coalition-size allocation. |
@@ -112,6 +116,7 @@ parent: "[[mllm-shap]]"
 | `explain_config_from_yaml` | [[src/mllm_shap/pipeline/config.py]] | Parse YAML text into a validated :class:`ExplainConfig`. |
 | `explain_config_to_yaml` | [[src/mllm_shap/pipeline/config.py]] | Serialize a config to YAML with stable key ordering within sections. |
 | `explain_interactions` | [[src/mllm_shap/pipeline/interactions.py]] | Score every coalition of ``snapshot`` and return its pairwise interactions. |
+| `image_removal_metrics` | [[src/mllm_shap/pipeline/faithfulness.py]] | Score removal metrics of image players against area-matched random regions. |
 | `parse_manifest` | [[src/mllm_shap/pipeline/manifest.py]] | Parse a JSON manifest payload into a run manifest. |
 | `removal_metrics` | [[src/mllm_shap/pipeline/faithfulness.py]] | Score the removal metrics of ``attributions`` under ``config``. |
 | `render_attribution` | [[src/mllm_shap/viz/render.py]] | Render ``output`` attributions with a registered renderer plugin. |

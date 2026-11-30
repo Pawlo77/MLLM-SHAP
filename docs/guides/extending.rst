@@ -27,6 +27,7 @@ Install only what your deployment needs:
    pip install "mllm-shap[semantic]"        # encoders of embedding_cosine, bertscore,
                                             # nli_logodds and semascore
    pip install "mllm-shap[audio-semantic]"  # speech_bertscore and transcribed
+   pip install "mllm-shap[image]"           # image players and fills
 
 How plugins are built
 ---------------------

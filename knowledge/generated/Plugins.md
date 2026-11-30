@@ -22,6 +22,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.backends | backend.kind | `lmstudio` | `LmStudioBackend` | [[src/mllm_shap/backends/lmstudio/backend.py]] | entry point | Generate text through a local LM Studio API server. |
 | mllm_shap.backends | backend.kind | `mock` | `MockBackend` | [[src/mllm_shap/backends/mock/backend.py]] | entry point | Hash-based generative backend with no external model dependencies. |
 | mllm_shap.backends | backend.kind | `mock_audio` | `MockAudioBackend` | [[src/mllm_shap/backends/mock/audio.py]] | entry point | Echo text words and answer one token per voiced run of every audio part. |
+| mllm_shap.backends | backend.kind | `mock_image` | `MockImageBackend` | [[src/mllm_shap/backends/mock/image.py]] | entry point | Echo text words and answer one token per visible coloured square of an image. |
 | mllm_shap.backends | backend.kind | `replay` | `ReplayBackend` | [[src/mllm_shap/backends/replay/backend.py]] | entry point | Serve archived coalition generations; compute misses with a fallback. |
 | mllm_shap.backends | backend.kind | `transformers` | `TransformersTextBackend` | [[src/mllm_shap/backends/transformers/text.py]] | entry point | Generate text with a local Hugging Face language model. |
 | mllm_shap.estimands | explanation.estimand | `banzhaf` | `BanzhafAggregator` | [[src/mllm_shap/estimation/estimands/banzhaf.py]] | entry point | Aggregate coalition samples with uniform Banzhaf coalition weights. |
@@ -42,6 +43,8 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.normalizers | explanation.normalizer | `identity` | `IdentityNormalizer` | [[src/mllm_shap/estimation/normalizers.py]] | entry point | Return attributions unchanged. |
 | mllm_shap.normalizers | explanation.normalizer | `min_max` | `MinMaxNormalizer` | [[src/mllm_shap/estimation/normalizers.py]] | entry point | Min-max scale to ``[0, 1]`` then normalize to sum one. |
 | mllm_shap.normalizers | explanation.normalizer | `power_shift` | `PowerShiftNormalizer` | [[src/mllm_shap/estimation/normalizers.py]] | entry point | Shift to non-negative values, apply a power, then scale to sum one. |
+| mllm_shap.partitions | explanation.players | `image_boxes` | `ImageBoxPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Make each box category of the first image a player, plus the background. |
+| mllm_shap.partitions | explanation.players | `image_grid` | `ImageGridPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Cut every image into a grid of cells, one player each. |
 | mllm_shap.partitions | explanation.players | `messages` | `MessagePartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into one player per non-empty message. |
 | mllm_shap.partitions | explanation.players | `sentences` | `SentencePartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into sentences, never crossing a blank line. |
 | mllm_shap.partitions | explanation.players | `sgpa_segments` | `SgpaSegmentPartitioner` | [[src/mllm_shap/alignment/partitions.py]] | entry point | Make each spellable word of every audio message's transcript a player. |

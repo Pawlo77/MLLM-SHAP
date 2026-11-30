@@ -13,9 +13,10 @@ from typing import TYPE_CHECKING, ClassVar, Literal
 
 from pydantic import Field
 
-from ..domain.conversation import AudioPart, ConversationSnapshot, Message
+from ..domain.conversation import AudioPart, ConversationSnapshot, Message, TextPart
 from ..domain.enums import RoleName
 from ..domain.players import PlayerSet, PlayerSpan
+from ..masking.partitions import sentence_bounds, snapped_edges
 from ..protocols.plugin import PluginOptions
 from .io import decode_audio
 from .sgpa import DEFAULT_MODEL, SpectrogramGuidedAligner, Wav2Vec2Ctc
@@ -24,6 +25,50 @@ if TYPE_CHECKING:
     from ..plugins.context import PluginContext
 
 _TOKEN_RE = re.compile(r"\S+")
+
+
+def clip_transcripts(message: Message, clips: int) -> list[tuple[int, int]]:
+    """Return the range of ``message.text`` each of ``clips`` audio clips speaks.
+
+    One clip speaks the whole text; several speak one non-empty text part each
+    when the counts match, else one sentence each. Without text every clip has an
+    empty range.
+
+    Raises:
+        ValueError: If neither the text parts nor the sentences match the clips.
+    """
+    if clips == 1 or not message.text:
+        return [(0, len(message.text))] * clips
+    parts = [p.text for p in message.content if isinstance(p, TextPart) and p.text]
+    if len(parts) == clips:
+        bounds, cursor = [], 0
+        for part in parts:
+            bounds.append((cursor, cursor + len(part)))
+            cursor += len(part) + 1  # Message.text joins parts with one space
+        return bounds
+    sentences = sentence_bounds(message.text)
+    if len(sentences) == clips:
+        return sentences
+    msg = (
+        f"{clips} audio clips but {len(sentences)} transcript sentences; give each "
+        "clip its own text part or join the clips"
+    )
+    raise ValueError(msg)
+
+
+def _clip_words(
+    message: Message, clips: list[AudioPart]
+) -> list[tuple[int, AudioPart, int, list[re.Match[str]], int]]:
+    """Return ``(part, clip, first word index, words, end of text)`` per clip."""
+    words = list(_TOKEN_RE.finditer(message.text))
+    result = []
+    for part, ((start, end), clip) in enumerate(
+        zip(clip_transcripts(message, len(clips)), clips, strict=True)
+    ):
+        own = [w for w in words if start <= w.start() < end]
+        first = words.index(own[0]) if own else len(words)
+        result.append((part, clip, first, own, end))
+    return result
 
 
 class SgpaOptions(PluginOptions):
@@ -116,8 +161,8 @@ class SgpaSegmentPartitioner:
     def _players(
         self, message: Message, message_index: int
     ) -> list[tuple[int, PlayerSpan]]:
-        audio = next((p for p in message.content if isinstance(p, AudioPart)), None)
-        if audio is None:
+        clips = [p for p in message.content if isinstance(p, AudioPart)]
+        if not clips:
             if message.role.value not in self._options.text_roles:
                 return []
             return [
@@ -129,25 +174,28 @@ class SgpaSegmentPartitioner:
                 )
                 for index, w in enumerate(_TOKEN_RE.finditer(message.text))
             ]
-        words = list(_TOKEN_RE.finditer(message.text))
-        if not words:
-            msg = "an audio message needs its transcript as text for sgpa_segments"
-            raise ValueError(msg)
-        segments = self._get_aligner().align([w.group() for w in words], audio)
-        return [
-            (
-                segment.token_index,
-                PlayerSpan(
-                    message_index=message_index,
-                    start=words[segment.token_index].start(),
-                    end=words[segment.token_index].end(),
-                    text=segment.token,
-                    speaker=message.speaker,
-                    samples=(segment.start_sample, segment.end_sample),
-                ),
+        players: list[tuple[int, PlayerSpan]] = []
+        for part, clip, first, words, _ in _clip_words(message, clips):
+            if not words:
+                msg = "an audio message needs its transcript as text for sgpa_segments"
+                raise ValueError(msg)
+            segments = self._get_aligner().align([w.group() for w in words], clip)
+            players.extend(
+                (
+                    first + segment.token_index,
+                    PlayerSpan(
+                        message_index=message_index,
+                        start=words[segment.token_index].start(),
+                        end=words[segment.token_index].end(),
+                        text=segment.token,
+                        speaker=message.speaker,
+                        samples=(segment.start_sample, segment.end_sample),
+                        part=part,
+                    ),
+                )
+                for segment in segments
             )
-            for segment in segments
-        ]
+        return players
 
     def _get_aligner(self) -> SpectrogramGuidedAligner:
         if self._aligner is None:
@@ -223,13 +271,11 @@ class UniformSegmentPartitioner:
         message_index = 0
         for turn_index, turn in enumerate(snapshot.turns):
             for local_index, message in enumerate(turn.messages):
-                audio = next(
-                    (p for p in message.content if isinstance(p, AudioPart)), None
-                )
-                if audio is not None:
+                clips = [p for p in message.content if isinstance(p, AudioPart)]
+                if clips:
                     prefix = f"{snapshot.snapshot_id}:{turn_index}:{local_index}"
                     for index, span in enumerate(
-                        self._segments(message, audio, message_index)
+                        self._segments(message, clips, message_index)
                     ):
                         ids.append(f"{prefix}:{index}")
                         spans.append(span)
@@ -243,31 +289,30 @@ class UniformSegmentPartitioner:
         )
 
     def _segments(
-        self, message: Message, audio: AudioPart, message_index: int
+        self, message: Message, clips: list[AudioPart], message_index: int
     ) -> list[PlayerSpan]:
-        words = list(_TOKEN_RE.finditer(message.text))
-        count = self._options.segments or len(words)
-        if count == 0:
-            msg = "an audio message needs a transcript or the segments option"
-            raise ValueError(msg)
-        waveform, rate = decode_audio(audio.data())
-        length = len(waveform)
-        grid = max(1, round(rate * self._options.frame_ms / 1000.0))
-        frames = length // grid
-        if count > frames:
-            msg = f"{count} segments need more than the {frames} frames of the audio"
-            raise ValueError(msg)
-        edges = [round(k * frames / count) * grid for k in range(count)] + [length]
-        end_of_text = len(message.text)
-        return [
-            PlayerSpan(
-                message_index=message_index,
-                start=words[i].start() if i < len(words) else end_of_text,
-                end=words[i].end() if i < len(words) else end_of_text,
-                text=words[i].group() if i < len(words) else "",
-                speaker=message.speaker,
-                label=f"{1000 * edges[i] // rate}-{1000 * edges[i + 1] // rate} ms",
-                samples=(edges[i], edges[i + 1]),
+        spans: list[PlayerSpan] = []
+        for part, clip, _, words, end_of_text in _clip_words(message, clips):
+            count = self._options.segments or len(words)
+            if count == 0:
+                msg = "an audio message needs a transcript or the segments option"
+                raise ValueError(msg)
+            waveform, rate = decode_audio(clip.data())
+            grid = max(1, round(rate * self._options.frame_ms / 1000.0))
+            edges = snapped_edges(
+                len(waveform), count, grid, "segments", "frames of the audio"
             )
-            for i in range(count)
-        ]
+            spans.extend(
+                PlayerSpan(
+                    message_index=message_index,
+                    start=words[i].start() if i < len(words) else end_of_text,
+                    end=words[i].end() if i < len(words) else end_of_text,
+                    text=words[i].group() if i < len(words) else "",
+                    speaker=message.speaker,
+                    label=f"{1000 * edges[i] // rate}-{1000 * edges[i + 1] // rate} ms",
+                    samples=(edges[i], edges[i + 1]),
+                    part=part,
+                )
+                for i in range(count)
+            )
+        return spans

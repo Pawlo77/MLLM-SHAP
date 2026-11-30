@@ -1,6 +1,6 @@
 [project]
 name = "mllm-shap"
-version = "0.10.2"
+version = "0.11.0"
 description = "Shapley-value attributions for conversational language models."
 readme = "README.md"
 requires-python = ">=3.12"  # no upper bound: CI tests 3.12 to 3.14; optional extras may lag
@@ -75,6 +75,8 @@ sentences = "mllm_shap.masking.partitions:SentencePartitioner"
 messages = "mllm_shap.masking.partitions:MessagePartitioner"
 sgpa_segments = "mllm_shap.alignment.partitions:SgpaSegmentPartitioner"
 uniform_segments = "mllm_shap.alignment.partitions:UniformSegmentPartitioner"
+image_grid = "mllm_shap.masking.partitions:ImageGridPartitioner"
+image_boxes = "mllm_shap.masking.partitions:ImageBoxPartitioner"
 
 [project.entry-points."mllm_shap.absence_policies"]
 delete = "mllm_shap.masking.policies:DeletePolicy"
@@ -108,6 +110,7 @@ min_max = "mllm_shap.estimation.normalizers:MinMaxNormalizer"
 [project.entry-points."mllm_shap.backends"]
 mock = "mllm_shap.backends.mock:MockBackend"
 mock_audio = "mllm_shap.backends.mock:MockAudioBackend"
+mock_image = "mllm_shap.backends.mock:MockImageBackend"
 lmstudio = "mllm_shap.backends.lmstudio:LmStudioBackend"
 transformers = "mllm_shap.backends.transformers.text:TransformersTextBackend"
 api = "mllm_shap.backends.api:ApiBackend"
@@ -122,12 +125,15 @@ lmstudio = [
     "lmstudio>=1.5.0",
 ]
 # torchaudio and peft: audio language models; Granite Speech's feature extractor
-# needs torchaudio and its audio LoRA adapter needs peft.
+# needs torchaudio and its audio LoRA adapter needs peft. Pillow and torchvision:
+# the image processors of vision language models (Qwen2.5-VL, Qwen3-Omni).
 transformers = [
     "accelerate>=1.0.0",
     "peft>=0.17.0",
+    "pillow>=11.0.0",
     "torch>=2.5.0",
     "torchaudio>=2.9.0",
+    "torchvision>=0.20.0",
     "transformers>=4.56.0",
 ]
 api = [
@@ -138,6 +144,10 @@ api = [
 audio = [
     "librosa>=0.11.0",
     "soundfile>=0.13.0",
+]
+# Pillow: image players, image fills and the image mock backend.
+image = [
+    "pillow>=11.0.0",
 ]
 # torch and transformers: the masked language model of the 'infill' absence policy.
 infill = [

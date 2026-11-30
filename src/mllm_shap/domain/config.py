@@ -8,6 +8,11 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
+ContentOrder = Literal["legacy", "in_order"]
+"""Order of a message's parts in a backend request. ``legacy`` is the 0.10.0 order
+(transformers sends media before the text, the API after it, text parts joined);
+``in_order`` keeps each part where it stands."""
+
 
 class GenerationConfig(BaseModel):
     """Generation parameters for the base and coalition evaluations."""
@@ -33,6 +38,10 @@ class GenerationConfig(BaseModel):
     num_samples: int = Field(default=1, ge=1)
     """Independent draws per coalition; the value of a coalition is the mean of
     its draws' values, and every draw is archived under its own key."""
+
+    content_order: ContentOrder = "legacy"
+    """Order of a message's text and media parts in the backend request; any value
+    but ``legacy`` is hashed into the coalition key."""
 
     @model_validator(mode="after")
     def _draws_need_sampling(self) -> "GenerationConfig":

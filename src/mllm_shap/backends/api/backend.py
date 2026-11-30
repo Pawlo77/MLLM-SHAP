@@ -59,6 +59,7 @@ class ApiBackend:
         """Read ``context.config.backend``; ``transport`` overrides HTTP transport."""
         self._config = context.config.backend
         self._max_connections = context.config.explanation.max_inflight
+        self._content_order = context.config.generation.content_order
         self._transport = transport
         self._client: Any | None = None
         self._response_cache: OrderedDict[str, GenerationRecord] = OrderedDict()
@@ -80,7 +81,7 @@ class ApiBackend:
         generation: GenerationConfig,
     ) -> GenerationRecord:
         """Generate assistant text for ``snapshot`` via the HTTP API."""
-        messages = snapshot_to_api_messages(snapshot)
+        messages = snapshot_to_api_messages(snapshot, self._content_order)
         payload = build_chat_payload(self._config.model_id, messages, generation)
         cache_key: str | None = None
         if generation.temperature == 0.0:

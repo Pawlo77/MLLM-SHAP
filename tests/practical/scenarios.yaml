@@ -309,6 +309,22 @@ scenarios:
       heard: curiosity
       heard_tokens: 48
 
+  conversation.image:
+    # Qwen2.5-VL-3B sees six coloured squares, one per cell of a 3 by 2 grid.
+    tier: vision
+    turns:
+      - [{role: user, text: "Which colours do the squares have? Answer briefly."}]
+    overrides:
+      generation: {max_new_tokens: 24}
+      explanation:
+        estimator: exact
+        players: image_grid
+        absence_policy: pad
+        plugin_options: {image_grid: {rows: 2, cols: 3}, pad: {image_fill: grey}}
+    expect:
+      image: examples/colour_squares.png
+      colours: [red, green, blue, yellow]
+      ask_yes: "Is there a red square? Answer yes or no."
   backend.transformers:
     tier: default
     turns: *france
@@ -382,6 +398,30 @@ scenarios:
       backend: {kind: mock, model_id: stub, options: null}
       explanation: {players: uniform_segments}
     expect: {audio: examples/voices_sp0307.wav}
+  partition.image_grid:
+    tier: fast
+    turns: &squares
+      - [{role: user, text: "Which colours do you see?"}]
+    # A synthetic image with one square per cell of a 3 by 2 grid on 28 px steps;
+    # the image mock sees each square, so every cell is worth one token.
+    overrides:
+      backend: {kind: mock_image, model_id: stub, options: null}
+      explanation:
+        players: image_grid
+        absence_policy: pad
+        plugin_options: {image_grid: {rows: 2, cols: 3}}
+    expect: {image: examples/colour_squares.png, players: 6}
+  partition.image_boxes:
+    tier: fast
+    turns: *squares
+    overrides:
+      backend: {kind: mock_image, model_id: stub, options: null}
+      explanation:
+        players: image_boxes
+        absence_policy: pad
+        plugin_options:
+          image_boxes: {boxes: {red: [[26, 26, 58, 58]], blue: [[166, 26, 198, 58]]}}
+    expect: {image: examples/colour_squares.png, players: 3}
   viz.render:
     tier: fast
     turns: *multi_user

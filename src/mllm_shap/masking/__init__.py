@@ -8,6 +8,8 @@ from .builder import MaskBuilder, MaskedSnapshot
 from .codec import MaskCodec, PackedMask
 from .infill import InfillPolicy
 from .partitions import (
+    ImageBoxPartitioner,
+    ImageGridPartitioner,
     MessagePartitioner,
     MessagesOptions,
     SentencePartitioner,
@@ -18,6 +20,8 @@ from .space import MaskSpace
 
 __all__ = [
     "DeletePolicy",
+    "ImageBoxPartitioner",
+    "ImageGridPartitioner",
     "InfillPolicy",
     "MaskBuilder",
     "MaskCodec",

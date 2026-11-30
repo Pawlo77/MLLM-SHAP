@@ -20,6 +20,7 @@ paths:
   src/mllm_shap/backends/lmstudio/*: [backend.lmstudio, conversation.audio]
   src/mllm_shap/backends/transformers/*: [backend.transformers, backend.transformers.kv_cache, value.self_logprob, value.tf_logprob]
   src/mllm_shap/backends/transformers/audio.py: [conversation.audio]
+  src/mllm_shap/backends/transformers/processor.py: [conversation.audio]
   src/mllm_shap/backends/transformers/embeddings.py: [value.embedding_*]
 
   src/mllm_shap/alignment/*: [alignment.sgpa]
@@ -50,6 +51,7 @@ paths:
   src/mllm_shap/masking/policies.py: [masking.*, partition.sgpa_segments]
   src/mllm_shap/masking/infill.py: [masking.infill]
   src/mllm_shap/masking/audio.py: [partition.sgpa_segments]
+  src/mllm_shap/masking/image.py: [partition.image_grid, partition.image_boxes]
   src/mllm_shap/masking/tokens.py: [masking.*, partition.tokens]
   src/mllm_shap/masking/partitions.py: [partition.*, conversation.multi_turn]
 
@@ -57,7 +59,7 @@ paths:
   src/mllm_shap/pipeline/reanalyze.py: [archive.reanalyze, cli.reanalyze, value.normalizers]
   src/mllm_shap/pipeline/result.py: [cli.explain, viz.render]
   src/mllm_shap/pipeline/manifest.py: [cli.reanalyze]
-  src/mllm_shap/pipeline/faithfulness.py: [value.reference_wer]
+  src/mllm_shap/pipeline/faithfulness.py: [value.reference_wer, partition.image_grid]
   src/mllm_shap/pipeline/interactions.py: none
   src/mllm_shap/estimation/interactions.py: none
 
@@ -70,3 +72,4 @@ paths:
   src/mllm_shap/viz/*: [viz.render]
   src/mllm_shap/viz/conversation.py: [viz.render, conversation.multi_user]
   src/mllm_shap/viz/audio.py: [alignment.sgpa]
+  src/mllm_shap/viz/image.py: [partition.image_grid]

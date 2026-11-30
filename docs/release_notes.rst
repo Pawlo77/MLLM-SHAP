@@ -8,19 +8,63 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
-.. _release-0-10-2:
+.. _release-0-11-0:
 
-0.10.2 (2026-11-30)
+0.11.0 (2026-11-30)
 -------------------
+
+Added
+~~~~~
+
+- ``explanation.players: image_grid`` cuts every image into a grid of cells on the
+  processor's patch steps (``snap_px``), and ``image_boxes`` makes each box category of
+  the first image a player plus the background, smaller categories winning overlaps.
+  Both need the new ``image`` extra (Pillow).
+- ``pad``, ``neutral`` and ``infill`` take ``image_fill`` (``grey``, ``mean``, ``blur``
+  or ``noise``) for absent image regions; ``delete`` drops an image only when its
+  whole-image players are absent and refuses region players. A non-default fill is
+  hashed into the coalition key.
+- ``image_removal_metrics`` scores image players on ``snap_px`` patches against seeded
+  random regions of the same area; the circularity flag compares the image fill too.
+- Image inputs: the ``transformers`` backend sends images through the processor's
+  chat template (Qwen2.5-VL, Qwen3-Omni) and scores teacher-forced continuations of
+  image prompts; ``api`` sends data-URI ``image_url`` parts; ``lmstudio`` uploads each
+  image once and attaches it to its user message. ``backend.options.processor_kwargs``
+  reaches the processor call, and the ``transformers`` extra adds Pillow and
+  torchvision.
+- Omni models (``Qwen2.5-Omni``, ``Qwen3-Omni``) generate, score and embed through
+  their text thinker, without the prefix cache.
+- ``mock_image`` answers one token per visible coloured square, so grid players over
+  one square per cell have closed-form Shapley values; ``plot_image_players`` and
+  ``plot_conversation`` shade image players over their picture.
+- ``generation.content_order: in_order`` sends a message's text and media parts where
+  they stand (transformers and API backends); the default ``legacy`` keeps the 0.10.0
+  inputs. Any value but ``legacy`` is hashed into the coalition key.
+- Teacher-forced value functions score audio prompts on ``transformers``: the
+  processor features go into the forced pass, one audio prompt per pass in a batch.
+- ``ImagePart`` holds an image by path or bytes; snapshot JSON reads and writes
+  ``{"type": "image", "path" or "data": ...}`` parts and the snapshot id hashes the image
+  bytes. Text and audio snapshot ids are unchanged.
 
 Changed
 ~~~~~~~
 
-- ``sgpa_segments`` loads its default aligner once per process and options
-  (``default_aligner``), and an aligner keeps its last 256 alignments, keyed by the
-  transcript tokens and the audio's SHA-256. Explaining one spoken prompt many times
-  (every estimator, budget and seed) reloaded the wav2vec2 model and realigned the same
-  audio on every run. Players do not change.
+- Text spans are rendered and infilled inside their own text part, so media between
+  text parts keep their place; a span crossing two text parts still merges them. ``Message.text`` skips
+  empty text parts.
+- ``PlayerSpan`` gains ``region`` (disjoint pixel boxes of an image player) and ``part`` (which
+  audio or image part a media player sits in). ``Message.with_media(media, index)``
+  replaces ``Message.with_audio`` and ``Message.with_text_parts`` replaces text parts in
+  place.
+- ``sgpa_segments`` and ``uniform_segments`` give players in every audio clip of a
+  message: each clip pairs with its own text part, or else with its own sentence, and
+  its spans carry the clip as ``part``. Messages with one clip are unchanged.
+- Run JSON labels carry ``part`` (``null`` for text players) and ``region``; interaction labels use
+  ``PlayerSpan.display_label``; ``plot_conversation`` draws one waveform strip per clip.
+- Coalition keys hash the absence policy's non-default options (``pad``'s
+  ``placeholder``, ``neutral``'s ``fill_char``), so runs that differ only in such an
+  option no longer share cached or archived values. Runs with default options keep
+  their keys; an archive written with a non-default option no longer replays.
 
 .. _release-0-10-1:
 
@@ -310,7 +354,7 @@ Added
   :class:`~mllm_shap.PlayerSpan` carries the new ``samples`` range, and
   ``delete`` cuts absent audio while ``pad`` and ``neutral`` silence it.
   See :doc:`guides/alignment`.
-- :meth:`mllm_shap.Message.with_audio` replaces a message's first audio part;
+- ``Message.with_audio`` replaced a message's first audio part (now ``with_media``);
   :class:`~mllm_shap.alignment.AudioSegment` records ``token_index`` and the rough
   CTC edges ``ctc_start_time`` and ``ctc_end_time``.
 - :func:`~mllm_shap.viz.plot_audio_segments` draws aligned segments over the
