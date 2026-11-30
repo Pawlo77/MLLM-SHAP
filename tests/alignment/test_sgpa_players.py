@@ -176,6 +176,19 @@ def test_an_aligner_aligns_the_same_audio_once() -> None:
     assert CountingCtc.calls == 2
 
 
+def test_a_full_alignment_cache_drops_its_oldest_entry(monkeypatch) -> None:
+    from mllm_shap.alignment import sgpa
+
+    monkeypatch.setattr(sgpa, "ALIGNMENT_CACHE_SIZE", 1)
+    CountingCtc.calls = 0
+    aligner = SpectrogramGuidedAligner(CountingCtc())
+    audio = AudioPart(speech(), RATE)
+    aligner.align(["ab", "c"], audio)
+    aligner.align(["abc"], audio)
+    aligner.align(["ab", "c"], audio)
+    assert CountingCtc.calls == 3
+
+
 def test_partitioners_with_the_same_options_share_one_aligner(monkeypatch) -> None:
     """Each run built its partitioner anew and reloaded the CTC model: 0.16 s."""
     from mllm_shap.alignment import partitions
