@@ -8,7 +8,6 @@ tier runs last, on LM Studio, so each in-process model loads once. Each run writ
 
 import json
 import os
-import re
 import sys
 import time
 from collections.abc import Iterator
@@ -24,6 +23,7 @@ from tests.practical._harness import (
     ModelPool,
     PracticalModel,
     feature_selected,
+    results_name,
     tier_selected,
     vram_gb,
 )
@@ -141,6 +141,12 @@ def audio_model(practical_models: ModelPool) -> PracticalModel:
 
 
 @pytest.fixture
+def vision_model(practical_models: ModelPool) -> PracticalModel:
+    """Return in-process Qwen2.5-VL-3B; loading it releases the other tiers."""
+    return practical_models.get("vision")
+
+
+@pytest.fixture
 def practical_record(request: pytest.FixtureRequest) -> Iterator[dict[str, Any]]:
     """Return a dict the test fills with properties, numbers and judge margins."""
     record: dict[str, Any] = {"properties": {}, "judge": {}}
@@ -202,7 +208,7 @@ def pytest_sessionfinish(session: pytest.Session) -> None:
         "scenarios": RESULTS,
     }
     RESULTS_DIR.mkdir(exist_ok=True)
-    name = f"{stamp}-{tier}-{re.sub(r'[^A-Za-z0-9._-]+', '_', feature)}.json"
+    name = results_name(stamp, tier, feature)
     text = json.dumps(payload, indent=2) + "\n"
     for target in (name, "latest.json"):
         (RESULTS_DIR / target).write_text(text, encoding="utf-8")

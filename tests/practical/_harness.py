@@ -9,8 +9,10 @@ import asyncio
 import dataclasses
 import fnmatch
 import gc
+import hashlib
 import json
 import os
+import re
 import subprocess  # nosec B404 - fixed argv
 import sys
 from collections.abc import Callable, Mapping
@@ -253,7 +255,7 @@ def summary(output: ExplainRunOutput) -> dict[str, Any]:
     }
 
 
-EXCLUSIVE_TIERS = frozenset({"deep_hf", "audio"})
+EXCLUSIVE_TIERS = frozenset({"deep_hf", "audio", "vision"})
 """In-process tiers that release every other in-process model before loading."""
 
 
@@ -411,3 +413,16 @@ def require_lmstudio(spec: ModelSpec) -> dict[str, Any]:
             f"LM Studio has no chat model {spec.model_id!r} (download: lms get)"
         )
     return info
+
+
+def results_name(stamp: str, tier: str, feature: str) -> str:
+    """Return a run's results file name; a long feature list becomes prefix and hash.
+
+    File systems cap a name at 255 bytes, which a comma-separated list of every
+    touched feature passes.
+    """
+    slug = re.sub(r"[^A-Za-z0-9._-]+", "_", feature)
+    if len(slug) > 80:
+        digest = hashlib.sha256(feature.encode("utf-8")).hexdigest()[:10]
+        slug = f"{slug[:60]}-{digest}"
+    return f"{stamp}-{tier}-{slug}.json"

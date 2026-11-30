@@ -309,6 +309,22 @@ scenarios:
       heard: curiosity
       heard_tokens: 48
 
+  conversation.image:
+    # Qwen2.5-VL-3B sees six coloured squares, one per cell of a 3 by 2 grid.
+    tier: vision
+    turns:
+      - [{role: user, text: "Which colours do the squares have? Answer briefly."}]
+    overrides:
+      generation: {max_new_tokens: 24}
+      explanation:
+        estimator: exact
+        players: image_grid
+        absence_policy: pad
+        plugin_options: {image_grid: {rows: 2, cols: 3}, pad: {image_fill: grey}}
+    expect:
+      image: examples/colour_squares.png
+      colours: [red, green, blue, yellow]
+      ask_yes: "Is there a red square? Answer yes or no."
   backend.transformers:
     tier: default
     turns: *france
