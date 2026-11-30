@@ -166,6 +166,13 @@ open the ``.ipynb`` on GitHub or browse the full catalog in
      - ``[audio]``, ``[transformers]``
      - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/audio_explain_transformers.ipynb>`__
 
+   * - :doc:`notebooks/audio_questions_transformers`
+     - Qwen2-Audio-7B answers spoken yes-no questions; ``sgpa_segments`` with
+       ``label_margin`` shows which spoken word decided each answer, including one
+       that disagrees with the reference.
+     - ``[audio]``, ``[transformers]``, ``[viz]``
+     - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/audio_questions_transformers.ipynb>`__
+
    * - :doc:`notebooks/image_explain_transformers`
      - Qwen2.5-VL-3B looks at six coloured squares through the ``transformers``
        backend; ``image_grid`` cells explain its answer and ``image_boxes`` with
@@ -194,4 +201,5 @@ open the ``.ipynb`` on GitHub or browse the full catalog in
    notebooks/audio_alignment
    notebooks/mock_audio_backend
    notebooks/audio_explain_transformers
+   notebooks/audio_questions_transformers
    notebooks/image_explain_transformers
