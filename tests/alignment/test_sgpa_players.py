@@ -154,6 +154,43 @@ def test_mock_audio_hears_only_present_audio_players() -> None:
     assert both[1] not in neither + first
 
 
+class CountingCtc(FakeCtc):
+    """FakeCtc that counts forward passes."""
+
+    calls = 0
+
+    def log_probs(self, waveform: np.ndarray) -> np.ndarray:
+        type(self).calls += 1
+        return super().log_probs(waveform)
+
+
+def test_an_aligner_aligns_the_same_audio_once() -> None:
+    """Replays align one prompt's audio for every arm and seed: 0.34 s per job."""
+    CountingCtc.calls = 0
+    aligner = SpectrogramGuidedAligner(CountingCtc())
+    audio = AudioPart(speech(), RATE)
+    first = aligner.align(["ab", "c"], audio)
+    assert aligner.align(["ab", "c"], AudioPart(speech(), RATE)) == first
+    assert CountingCtc.calls == 1
+    aligner.align(["abc"], audio)
+    assert CountingCtc.calls == 2
+
+
+def test_partitioners_with_the_same_options_share_one_aligner(monkeypatch) -> None:
+    """Each run built its partitioner anew and reloaded the CTC model: 0.16 s."""
+    from mllm_shap.alignment import partitions
+
+    built = []
+    monkeypatch.setattr(
+        partitions, "Wav2Vec2Ctc", lambda *a: built.append(a) or FakeCtc()
+    )
+    partitions.default_aligner.cache_clear()
+    first = SgpaSegmentPartitioner()._get_aligner()
+    assert SgpaSegmentPartitioner()._get_aligner() is first
+    assert len(built) == 1
+    partitions.default_aligner.cache_clear()
+
+
 def test_options_reach_the_default_aligner() -> None:
     """``plugin_options.sgpa_segments`` configures the Wav2Vec2 model lazily."""
     from mllm_shap.alignment.partitions import SgpaOptions

@@ -8,6 +8,15 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+Changed
+~~~~~~~
+
+- ``sgpa_segments`` loads its default aligner once per process and options
+  (``default_aligner``), and an aligner keeps its last 256 alignments, keyed by the
+  transcript tokens and the audio's SHA-256. Explaining one spoken prompt many times
+  (every estimator, budget and seed) reloaded the wav2vec2 model and realigned the same
+  audio on every run. Players do not change.
+
 .. _release-0-10-1:
 
 0.10.1 (2026-11-29)

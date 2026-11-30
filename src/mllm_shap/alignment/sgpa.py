@@ -9,6 +9,7 @@ spectral flux), so a segment cut does not split a sound.
 @tested-by [[tests/alignment/test_sgpa.py]]
 """
 
+import hashlib
 import itertools
 import logging
 import unicodedata
@@ -27,6 +28,9 @@ logger = logging.getLogger(__name__)
 
 DEFAULT_MODEL: str = "facebook/wav2vec2-base-960h"
 """English character-level CTC model used when no model is given."""
+
+ALIGNMENT_CACHE_SIZE = 256
+"""Alignments an aligner keeps, keyed by transcript tokens and audio content."""
 
 MIN_DURATION_S: float = 0.05
 """Shortest segment the aligner emits, in seconds."""
@@ -134,6 +138,7 @@ class SpectrogramGuidedAligner:
         self.model = model if model is not None else Wav2Vec2Ctc()
         self._weights = (energy_weight, flux_weight)
         self._separator = separator
+        self._done: dict[tuple[tuple[str, ...], str, bool], list[AudioSegment]] = {}
 
     def align(
         self,
@@ -151,8 +156,22 @@ class SpectrogramGuidedAligner:
                 is too short for the transcript.
         """
         tokens = transcript.split() if isinstance(transcript, str) else list(transcript)
+        data = audio.data()
+        # Alignment is deterministic, and one prompt is explained many times.
+        key = (tuple(tokens), hashlib.sha256(data).hexdigest(), attach_audio)
+        if key in self._done:
+            return list(self._done[key])
+        segments = self._align(tokens, data, attach_audio)
+        if len(self._done) >= ALIGNMENT_CACHE_SIZE:
+            self._done.pop(next(iter(self._done)))
+        self._done[key] = segments
+        return list(segments)
+
+    def _align(
+        self, tokens: list[str], data: bytes, attach_audio: bool
+    ) -> list[AudioSegment]:
         targets, owners = self._targets(tokens)
-        waveform, rate = decode_audio(audio.data())
+        waveform, rate = decode_audio(data)
         model_rate = self.model.sample_rate
         model_wave = (
             waveform
