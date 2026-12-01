@@ -172,14 +172,8 @@
       "Bash(git tag -a v*)",
       "Bash(git push origin v*)",
       "Bash(uv lock --upgrade*)",
-      "Bash(make agent-check*)",
-      "Bash(make docs*)",
-      "Bash(make notebooks*)",
-      "Bash(make bench*)",
-      "Bash(uv run python scripts/*)",
       "Edit(examples/**)",
-      "Write(knowledge/**)",
-      "Bash(make knowledge*)"
+      "Write(knowledge/**)"
     ],
     "deny": [
       "Read(**/.env)",
@@ -227,8 +221,6 @@
       "Bash(pip3 install*)",
       "Bash(pre-commit*)",
       "Bash(cat *.env*)",
-      "Read(./.pypirc)",
-      "Read(**/id_rsa)",
       "Read(.smart-env/**)",
       "Read(.obsidian/plugins/realclaudian/data.json)",
       "Read(.claude/jit-context/.discovery/**)"

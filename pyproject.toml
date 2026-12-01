@@ -324,8 +324,6 @@ ci-sync-args = "--extra api --extra viz"  # extras the Prek Checks workflow inst
 [tool.agent-kit.shell-guard]
 ask-scripts = []
 ask-patterns = [
-  '^(uv\s+publish|twine\s+upload)\b',
-  '^gh\s+release\s+create\b',
   '^gh\s+api\b.*(-X|--method)[\s=]+DELETE\b',
 ]
 
@@ -405,22 +403,10 @@ plugins = [
   "claude-jit-context@dpt-plugins",
 ]
 allow = [
-  "Bash(make agent-check*)",
-  "Bash(make docs*)",
-  "Bash(make notebooks*)",
-  "Bash(make bench*)",
-  "Bash(uv run python scripts/*)",
-  "Edit(docs/**)",
   "Edit(examples/**)",
-  "Edit(knowledge/**)",
   "Write(knowledge/**)",
-  "Bash(make knowledge*)",
-  "Bash(gh *)",
-  "Bash(grep *)",
 ]
 deny = [
-  "Read(./.pypirc)",
-  "Read(**/id_rsa)",
   "Read(.smart-env/**)",
   "Read(.obsidian/plugins/realclaudian/data.json)",
   "Read(.claude/jit-context/.discovery/**)",
