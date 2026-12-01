@@ -628,6 +628,43 @@
                 "total": 1.904827958001988,
                 "iterations": 1
             }
+        },
+        {
+            "group": null,
+            "name": "test_render_half_of_a_four_by_four_grid",
+            "fullname": "tests/benchmarks/test_masking_image_bench.py::test_render_half_of_a_four_by_four_grid",
+            "params": null,
+            "param": null,
+            "extra_info": {},
+            "options": {
+                "disable_gc": false,
+                "timer": "perf_counter",
+                "min_rounds": 5,
+                "max_time": 1.0,
+                "min_time": 5e-06,
+                "precision": null,
+                "confidence": null,
+                "warmup": 10
+            },
+            "stats": {
+                "min": 0.0019852089462801814,
+                "max": 0.002265417017042637,
+                "mean": 0.0020152511451762846,
+                "stddev": 2.6629601864318158e-05,
+                "rounds": 489,
+                "median": 0.0020078340312466025,
+                "iqr": 1.400973997078836e-05,
+                "q1": 0.0020033337350469083,
+                "q3": 0.0020173434750176966,
+                "iqr_outliers": 45,
+                "stddev_outliers": 46,
+                "outliers": "46;45",
+                "ld15iqr": 0.0019852089462801814,
+                "hd15iqr": 0.002037583035416901,
+                "ops": 496.2160683513839,
+                "total": 0.9854578099912032,
+                "iterations": 1
+            }
         }
     ],
     "datetime": "2026-10-18T12:08:28.239077+00:00",
