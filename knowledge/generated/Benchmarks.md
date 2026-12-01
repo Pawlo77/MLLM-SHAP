@@ -27,6 +27,7 @@ parent: "[[mllm-shap]]"
 | `test_pipeline_mock_exact_n10` | 149.034 |
 | `test_prefix_cache_hits_10k` | 19.520 |
 | `test_proxy_fit_and_values_n12` | 17.132 |
+| `test_render_half_of_a_four_by_four_grid` | 2.008 |
 | `test_scheduler_1000_noop_jobs` | 5.919 |
 | `test_stratified_marginals_m2000` | 1.889 |
 | `test_tfidf_fit_and_score_4096` | 381.274 |

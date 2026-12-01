@@ -13,13 +13,12 @@ Unreleased
 0.11.2 (2026-12-01)
 -------------------
 
-Fixed
-~~~~~
+Changed
+~~~~~~~
 
-- ``mc`` standard errors are ``inf`` for a player with no coalition-size stratum observed
-  on both sides. Its value is a placeholder 0, yet its error was 0: the interval claimed
-  an exact value and ``max_ci_width`` could stop early. The CLI writes ``Infinity`` in
-  JSON.
+- The ``transformers`` backend's ``processor_kwargs`` (``max_pixels``, say) are hashed
+  into the coalition keys when set, so runs with other processor settings no longer
+  share cached or archived generations. Runs without them keep their keys.
 
 Fixed
 ~~~~~
