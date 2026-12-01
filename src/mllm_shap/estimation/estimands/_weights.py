@@ -142,7 +142,9 @@ def marginal_standard_errors(
     ``C(n_players - 1, l)`` coalitions of that stratum, so an enumerated stratum has
     none. A side with one observation uses the pooled variance of all payoffs.
     Strata are independent and combined with the squared renormalised weights of the
-    value; coalitions are treated as a simple random sample within each size.
+    value; coalitions are treated as a simple random sample within each size. A
+    player with no stratum observed on both sides gets ``inf``: its value is the
+    placeholder 0 of :func:`aggregate_from_marginals`, so it has no interval.
     """
     num_players = len(masks[0])
     tables = _stratum_tables(masks, payoffs)
@@ -192,9 +194,10 @@ def marginal_standard_errors(
         where=mass[:, None] > 0,
         out=np.zeros_like(with_var),
     )
-    return [
-        float(v) for v in np.sqrt((share**2 * (with_var + without_var)).sum(axis=1))
-    ]
+    errors = np.sqrt((share**2 * (with_var + without_var)).sum(axis=1))
+    # No stratum observed on both sides: the value is a placeholder 0, not an estimate.
+    errors[mass == 0] = np.inf
+    return [float(v) for v in errors]
 
 
 def aggregate_from_marginals(
