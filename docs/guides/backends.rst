@@ -1,10 +1,9 @@
 Generative backends
 ===================
 
-A backend answers the base prompt and every coalition prompt. This page lists the
-built-ins, what each returns, and the settings of each; the rest of a run is the same
-for all. Each implements :class:`~mllm_shap.protocols.backend.GenerativeBackend` and is
-picked by ``backend.kind``.
+A backend answers the base prompt and every coalition prompt; the rest of a run is the
+same for all. Each implements :class:`~mllm_shap.protocols.backend.GenerativeBackend`;
+``backend.kind`` picks one. Below: built-ins, what they return, their settings.
 
 Built-in backends
 -----------------
@@ -40,8 +39,8 @@ Built-in backends
      - Hugging Face models in-process, with prefix-cache reuse; audio and vision
        models take audio and image parts
 
-Top-level ``backend`` keys apply to every backend (:doc:`config`). Keys only one
-backend understands go under ``backend.options``, validated by that backend.
+Top-level ``backend`` keys apply to every backend (:doc:`config`); backend-specific keys
+go under ``backend.options``, validated by that backend.
 
 Speakers and logprobs
 ---------------------
@@ -50,8 +49,7 @@ Chat templates have no speaker slot, so a message with a ``speaker`` is sent as
 ``"<speaker>: <text>"`` under its role. A message emptied by ``delete`` is sent empty,
 without the name.
 
-``self_logprob`` (:doc:`value_functions`) needs each generated token's log
-probability:
+``self_logprob`` (:doc:`value_functions`) needs each generated token's log probability:
 
 .. list-table::
    :header-rows: 1
@@ -72,17 +70,17 @@ probability:
      - None
 
 Teacher-forced value functions (``tf_logprob``, ``tf_jsd``, ``contrastive``) need
-:class:`~mllm_shap.protocols.backend.SupportsTeacherForcing`. ``transformers`` (one
-forward pass per continuation) and ``mock`` (hash-derived distributions) have it.
-Chat servers return no prompt logprobs, so ``api`` and ``lmstudio`` fail with
-:exc:`~mllm_shap.errors.ConfigError` before generating.
+:class:`~mllm_shap.protocols.backend.SupportsTeacherForcing`: ``transformers`` (one forward
+pass per continuation) and ``mock`` (hash-derived distributions). Chat servers return no
+prompt logprobs, so ``api`` and ``lmstudio`` raise :exc:`~mllm_shap.errors.ConfigError`
+before generating.
 
 Mock
 ----
 
-:class:`~mllm_shap.backends.mock.MockBackend` returns a hash of the rendered prompt
-and model id. It is fast and deterministic, so the guides and tests use it. Its text
-means nothing: attributions test the plumbing, not a model.
+:class:`~mllm_shap.backends.mock.MockBackend` returns a hash of the rendered prompt and
+model id: fast and deterministic, so guides and tests use it. Its text means nothing, so
+attributions test the plumbing, not a model.
 
 .. code-block:: yaml
 
@@ -97,7 +95,7 @@ Replay
 so any estimator, budget, seed or value function runs on a table you already paid for.
 Reuse the archived run's config and change only those settings: rows are found by
 coalition key (input, players, absence policy, model id, generation settings). A
-coalition no archive holds raises :exc:`~mllm_shap.errors.ReplayMissError`, unless
+coalition no archive holds raises :exc:`~mllm_shap.errors.ReplayMissError` unless
 ``fallback`` names a live backend. Teacher-forced scores come from the archive too.
 
 .. code-block:: yaml
@@ -114,10 +112,9 @@ Worked run: :doc:`../notebooks/replay_and_cost`.
 HTTP API
 --------
 
-:class:`~mllm_shap.backends.api.ApiBackend` posts to ``{api_host}/chat/completions``.
-At ``temperature: 0.0`` it caches up to 1024 responses by request body, so identical
-coalition prompts cost one call. It opens at most ``explanation.max_inflight``
-connections.
+:class:`~mllm_shap.backends.api.ApiBackend` posts to ``{api_host}/chat/completions``. At
+``temperature: 0.0`` it caches up to 1024 responses by request body: identical coalition
+prompts cost one call. It opens at most ``explanation.max_inflight`` connections.
 
 .. code-block:: yaml
 
@@ -131,25 +128,25 @@ connections.
    generation:
      temperature: 0.0
 
-``timeout_s`` bounds each request. Timeouts, refused connections and HTTP 408, 429,
-500, 502, 503 and 504 are retried up to ``max_retries`` times, backing off from 0.5 s,
-doubling to at most 8 s (or the server's ``Retry-After``). Other error statuses,
-non-JSON responses and exhausted retries raise
-:exc:`~mllm_shap.errors.BackendUnavailableError`. CI tests mock the HTTP transport.
+``timeout_s`` bounds each request. Timeouts, refused connections and HTTP 408, 429, 500,
+502, 503 and 504 are retried up to ``max_retries`` times, backing off from 0.5 s, doubling
+to at most 8 s (or the server's ``Retry-After``). Other error statuses, non-JSON responses
+and exhausted retries raise :exc:`~mllm_shap.errors.BackendUnavailableError`. CI tests
+mock the HTTP transport.
 
 LM Studio
 ---------
 
-:class:`~mllm_shap.backends.lmstudio.LmStudioBackend` drives a running
-`LM Studio <https://lmstudio.ai>`_ through its SDK. ``model_id`` is matched against
-downloaded models exactly (after normalization), then as the prefix of the last ``/``
-segment, then as a substring. Several matches at one stage raise
+:class:`~mllm_shap.backends.lmstudio.LmStudioBackend` drives a running `LM Studio
+<https://lmstudio.ai>`_ through its SDK. ``model_id`` is matched against downloaded models
+exactly (after normalization), then as prefix of the last ``/`` segment, then as
+substring. Several matches at one stage raise
 :exc:`~mllm_shap.errors.BackendUnavailableError` listing them. With no match and
-``auto_download`` on, it searches the hub (``hub_search`` or ``model_id``) and
-downloads the ``quantization`` variant. The MLX runtime takes no concurrent requests
-on one model, so ``serialize_generate`` (default on) runs one ``generate`` at a time.
-Connection failures (``OSError``, SDK websocket errors) are retried once; ``ValueError``
-and ``TypeError`` propagate.
+``auto_download`` on, it searches the hub (``hub_search`` or ``model_id``) and downloads
+the ``quantization`` variant. The MLX runtime takes no concurrent requests per model, so
+``serialize_generate`` (default on) runs one ``generate`` at a time. Connection failures
+(``OSError``, SDK websocket errors) are retried once; ``ValueError`` and ``TypeError``
+propagate.
 
 .. code-block:: yaml
 
@@ -164,8 +161,8 @@ and ``TypeError`` propagate.
 .. config-table:: mllm_shap.backends.lmstudio.options.LmStudioOptions
    :prefix: backend.options
 
-Tests that need LM Studio with ``qwen2-500m-instruct`` are marked ``lms`` and skipped
-by ``make check``:
+Tests needing LM Studio with ``qwen2-500m-instruct`` are marked ``lms``; ``make check``
+skips them:
 
 .. code-block:: bash
 
@@ -175,41 +172,38 @@ Hugging Face transformers
 -------------------------
 
 :class:`~mllm_shap.backends.transformers.TransformersTextBackend` loads ``model_id`` on
-first use (``AutoModelForCausalLM``; audio models: :doc:`audio_backends`) on CUDA,
-Apple MPS or CPU. It needs ``transformers>=4.56``. ``backend.options``:
+first use (``AutoModelForCausalLM``; audio models: :doc:`audio_backends`) on CUDA, Apple
+MPS or CPU; it needs ``transformers>=4.56``. ``backend.options``:
 
-- ``dtype``: ``auto`` (default) picks ``bfloat16`` where supported, else ``float16``
-  on accelerators and ``float32`` on CPU; ``float32``, ``float16``, ``bfloat16`` force
-  one.
+- ``dtype``: ``auto`` (default) picks ``bfloat16`` where supported, else ``float16`` on
+  accelerators and ``float32`` on CPU; ``float32``, ``float16``, ``bfloat16`` force one.
 - ``revision``: Hub revision; a commit hash makes runs reproducible.
-- ``batch_size`` (default 1) and ``batch_wait_ms`` (default 5): see below.
+- ``batch_size`` (default 1) and ``batch_wait_ms`` (default 5): below.
 
 Prefix cache
 ~~~~~~~~~~~~
 
-With ``explanation.kv_cache.enabled`` (off by default) the backend keeps the
-key/value states of up to ``kv_cache.max_entries`` prompt prefixes (all prompt tokens
-but the last). A coalition prompt copies the longest match, crops it to the shared
-prefix (``DynamicCache.crop``), computes the missing tokens and caches the result, so
-order does not matter. ``metrics.kv_cache_hits`` and ``kv_cache_reused_tokens`` count
-the reuse. In ``float32`` greedy outputs match with the cache on and off. In
-``float16`` and ``bfloat16`` the cached prefix rounds differently, so a near-tied
-token can flip; the backend warns once.
+With ``explanation.kv_cache.enabled`` (off by default) the backend keeps the key/value
+states of up to ``kv_cache.max_entries`` prompt prefixes (all prompt tokens but the last).
+A coalition prompt copies the longest match, crops it to the shared prefix
+(``DynamicCache.crop``), computes the missing tokens and caches the result, so order does
+not matter. ``metrics.kv_cache_hits`` and ``kv_cache_reused_tokens`` count reuse. In
+``float32`` greedy outputs match with the cache on and off. In ``float16`` and
+``bfloat16`` the cached prefix rounds differently, so a near-tied token can flip; the
+backend warns once.
 
-The cache pays only where prefill is slow. On an A100 40 GB with
-``Qwen2.5-3B-Instruct`` in ``float16``, an exact run over six messages took 1.5 times
-longer with it, because copying the state costs more than recomputing a short prefix.
-Output embeddings are computed only for value functions that need them
-(``embedding_cosine`` with ``encoder: model_states``).
+The cache pays only where prefill is slow. On an A100 40 GB with ``Qwen2.5-3B-Instruct``
+in ``float16``, an exact run over six messages took 1.5 times longer with it: copying the
+state costs more than recomputing a short prefix. Output embeddings are computed only for
+value functions that need them (``embedding_cosine`` with ``encoder: model_states``).
 
 Batching
 ~~~~~~~~
 
-``batch_size`` above 1 scores teacher-forced value functions and generates greedy
-answers (``temperature: 0``) in padded batches. Calls are collected until that many
-wait or ``batch_wait_ms`` passes. Batches skip the prefix cache and model-state
-embeddings. Audio prompts batch too. The scheduler runs at least ``batch_size``
-coalitions at once.
+``batch_size`` above 1 scores teacher-forced value functions and generates greedy answers
+(``temperature: 0``) in padded batches, collecting calls until that many wait or
+``batch_wait_ms`` passes. Batches skip the prefix cache and model-state embeddings; audio
+prompts batch too. The scheduler runs at least ``batch_size`` coalitions at once.
 
 .. list-table:: Measured speed-ups
    :header-rows: 1
@@ -228,12 +222,11 @@ coalitions at once.
 
 Padding moves ``float32`` scores slightly. On ``Qwen2.5-3B-Instruct`` at batch 32,
 prompts of different lengths differ from one-prompt scores by up to
-:math:`4\times 10^{-4}` for log probabilities up to 22.7 (about
-:math:`2\times 10^{-5}` relative). Identical prompts differ by :math:`10^{-5}`; a
-repeated one-prompt run not at all. All 256 coalitions of eight words gave the same
-greedy text on the tiny model.
+:math:`4\times 10^{-4}` for log probabilities up to 22.7 (about :math:`2\times 10^{-5}`
+relative). Identical prompts differ by :math:`10^{-5}`; a repeated one-prompt run not at
+all. All 256 coalitions of eight words gave the same greedy text on the tiny model.
 
-The tiny random model loads in seconds; the ``gpu``-marked tests use it:
+The tiny random model loads in seconds; ``gpu``-marked tests use it:
 
 .. code-block:: yaml
 
@@ -276,8 +269,7 @@ Environment variables
 Example configurations
 ----------------------
 
-``config/`` holds one runnable file per backend, each starting with a comment on what
-it needs:
+``config/`` holds one runnable file per backend, each opening with what it needs:
 `dev_api.yaml <https://github.com/Pawlo77/MLLM-SHAP/blob/main/config/dev_api.yaml>`_,
 `dev_lmstudio.yaml <https://github.com/Pawlo77/MLLM-SHAP/blob/main/config/dev_lmstudio.yaml>`_,
 `dev_transformers.yaml <https://github.com/Pawlo77/MLLM-SHAP/blob/main/config/dev_transformers.yaml>`_.

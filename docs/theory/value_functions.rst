@@ -7,15 +7,14 @@ normalizer rescales finished attributions for display.
 Contract and families
 ---------------------
 
-Each built-in declares its range, whether it reads the full-prompt answer :math:`y_N`, its
+Each built-in declares its range, whether it reads the full-prompt answer :math:`y_N`,
 backend needs and any extra model with its per-coalition cost
 (:class:`~mllm_shap.protocols.value.ValueInfo`):
 
 .. value-table::
 
 :doc:`../guides/value_functions` maps use cases to functions. Formulas, with :math:`x_S` the
-prompt with players :math:`S` present, :math:`y_S` its answer and :math:`y_N` the answer to
-the full prompt:
+prompt with players :math:`S` present and :math:`y_S` its answer:
 
 .. list-table::
    :header-rows: 1
@@ -79,27 +78,27 @@ the full prompt:
      -
 
 ``tf_jsd`` is at most :math:`\log 2` per position. It keeps each distribution's ``top_k``
-tokens plus one bucket for the rest: exact when ``top_k`` covers the vocabulary, else a
-lower bound.
+tokens plus one bucket for the rest: exact if ``top_k`` covers the vocabulary, else a lower
+bound.
 
 Fixed payoffs
 ~~~~~~~~~~~~~
 
 Above temperature zero, two generations of one coalition differ and efficiency breaks. So
 each distinct coalition is generated once per run and reused (``dedup.enabled: auto`` at any
-temperature), and exact estimators stay efficient. The manifest records temperature, top-k,
-seed and dedup policy.
+temperature); exact estimators stay efficient. The manifest records temperature, top-k, seed
+and dedup policy.
 
 Frozen TF-IDF
 ~~~~~~~~~~~~~
 
-``tfidf_cosine`` fits IDF once on the base generation and all coalition outputs before
-scoring, so a run's payoffs share one scale.
+``tfidf_cosine`` fits IDF once, on the base generation and all coalition outputs, so a
+run's payoffs share one scale.
 
 Normalizers
 -----------
 
-Normalizers run after aggregation:
+Normalizers run after aggregation.
 
 .. list-table::
    :header-rows: 1
@@ -121,10 +120,10 @@ Normalizers run after aggregation:
      - scale to :math:`[0, 1]`, then to sum 1
      - 0.154, 0.204, 0.263, 0.190, 0.000, 0.189
 
-The input is the efficiency example of :doc:`shapley_values` (absolute sum 0.805).
-``min_max`` maps "plan" to 0, hiding its negative sign.
+Input: the efficiency example of :doc:`shapley_values` (absolute sum 0.805). ``min_max``
+maps "plan" to 0, hiding its negative sign.
 
 Archives keep generations and teacher-forced scores, not payoffs. ``reanalyze`` recomputes
-payoffs and attributions with the runner's value function and normalizer, so either can
-change without model calls; ``rescore`` adds forward passes for teacher-forced functions,
-never generations.
+payoffs and attributions with the runner's value function and normalizer, so both can change
+without model calls. ``rescore`` adds forward passes for teacher-forced functions, never
+generations.

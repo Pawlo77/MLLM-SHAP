@@ -1,16 +1,15 @@
 Regression estimators and hierarchical players
 ==============================================
 
-``leverage``, ``kernel_banzhaf`` and ``proxy`` fit a model to the masks and payoffs instead of
-averaging marginals, so every coalition informs every player and ``reanalyze`` can refit from
-the archive. All keep the empty and grand coalitions and draw pairs :math:`(S, N\setminus
-S)`; the floor is :math:`2n + 2` masks. Then: ``mc``'s efficiency option and hierarchical
-players. Benchmarks: :doc:`../guides/estimator_benchmark`.
+``leverage``, ``kernel_banzhaf`` and ``proxy`` fit a model to masks and payoffs: every
+coalition informs every player, and ``reanalyze`` refits from the archive. Each keeps the
+empty and grand coalitions and draws pairs :math:`(S, N\setminus S)`, so it needs
+:math:`2n + 2` masks or more. Benchmarks: :doc:`../guides/estimator_benchmark`.
 
 Leverage SHAP
 -------------
 
-Shapley values solve the constrained regression
+Shapley values solve
 
 .. math::
 
@@ -18,28 +17,30 @@ Shapley values solve the constrained regression
    \sum_{0 < |S| < n} k(S)\,\big(v(S) - v(\emptyset) - \mathbf 1_S^\top \phi\big)^2,
    \qquad k(S) = \frac{n - 1}{\binom{n}{|S|}\,|S|\,(n - |S|)} .
 
-Example, :math:`n = 6`: one word gets :math:`k = 5 / (6 \cdot 1 \cdot 5) = 1/6`, three words
-:math:`5 / (20 \cdot 3 \cdot 3) = 1/36`. Per size the total is :math:`(n-1) / (s(n-s))`: 1
+For :math:`n = 6`, one word gets :math:`k = 5 / (6 \cdot 1 \cdot 5) = 1/6`, three words
+:math:`5 / (20 \cdot 3 \cdot 3) = 1/36`. Size :math:`s` totals :math:`(n-1) / (s(n-s))`: 1
 for size 1, 5/9 for size 3.
 
-.. code-block:: python
+.. dropdown:: Code for this figure
 
-   from math import comb
+   .. code-block:: python
 
-   import matplotlib.pyplot as plt
+      from math import comb
 
-   n = 10
-   sizes = range(1, n)
-   kernel = [(n - 1) / (comb(n, s) * s * (n - s)) for s in sizes]
-   fig, (one, total) = plt.subplots(1, 2, figsize=(7.2, 3.0), layout="constrained")
-   one.semilogy(sizes, kernel, marker="o", color="#2a78d6")
-   one.set(xlabel="coalition size s", ylabel="k(S) of one coalition", xticks=sizes)
-   total.plot(sizes, [comb(n, s) * k for s, k in zip(sizes, kernel)], marker="o",
-              color="#2a78d6")
-   total.set(xlabel="coalition size s", ylabel="sum of k(S) over size s", xticks=sizes,
-             ylim=(0, 1.1))
-   for ax in (one, total):
-       ax.spines[["top", "right"]].set_visible(False)
+      import matplotlib.pyplot as plt
+
+      n = 10
+      sizes = range(1, n)
+      kernel = [(n - 1) / (comb(n, s) * s * (n - s)) for s in sizes]
+      fig, (one, total) = plt.subplots(1, 2, figsize=(7.2, 3.0), layout="constrained")
+      one.semilogy(sizes, kernel, marker="o", color="#2a78d6")
+      one.set(xlabel="coalition size s", ylabel="k(S) of one coalition", xticks=sizes)
+      total.plot(sizes, [comb(n, s) * k for s, k in zip(sizes, kernel)], marker="o",
+                 color="#2a78d6")
+      total.set(xlabel="coalition size s", ylabel="sum of k(S) over size s", xticks=sizes,
+                ylim=(0, 1.1))
+      for ax in (one, total):
+          ax.spines[["top", "right"]].set_visible(False)
 
 .. guide-result:: theory_kernel_weights
    :figure:
@@ -48,45 +49,44 @@ for size 1, 5/9 for size 3.
          at size 5; the size total falls from 1 to 0.36.
 
 From the formula. A half-size coalition weighs 70 times less than a singleton, but there
-are many of them, so each size keeps over a third of the singleton total.
+are many, so each size keeps over a third of the singleton total.
 
 A size-:math:`s` coalition has leverage score :math:`\binom{n}{s}^{-1}` (Musco and Witter
-2025), so every size has equal total leverage and is sampled equally. ``leverage`` splits
-pairs over size classes by that mass, enumerates a class its share covers, and samples the
-rest without replacement. A sampled size with :math:`m_s` coalitions gets weight
-:math:`k(S)\binom{n}{s} / m_s` (:math:`k(S)` if enumerated). Eliminating one player solves
-the constraint, so values add up to :math:`v(N) - v(\emptyset)` at every budget and are
-exact on the full table. Shapley only.
+2025): equal total per size. ``leverage`` splits pairs over sizes by that mass, enumerates
+a size its share covers and samples the rest without replacement, with weight
+:math:`k(S)\binom{n}{s} / m_s` for :math:`m_s` draws of size :math:`s`. Eliminating one
+player enforces the constraint, so values add up at every budget and are exact on the full
+table. Shapley only.
 
 Kernel Banzhaf
 --------------
 
-Under uniform coalitions, player :math:`i`'s Banzhaf value is the slope of the best linear
-fit of :math:`v` on presence (Liu et al. 2024; Wang and Jia 2023). ``kernel_banzhaf`` draws
+Banzhaf values are the slopes of the least-squares linear fit of :math:`v` on presence
+under uniform coalitions (Liu et al. 2024; Wang and Jia 2023). ``kernel_banzhaf`` draws
 distinct uniform pairs and fits :math:`v(S) \approx \beta_0 + \sum_i (\mathbf 1_{i \in S} -
-\tfrac12)\beta_i` by least squares; the centred columns are orthogonal on the full table,
-so it is exact there. Banzhaf only.
+\tfrac12)\beta_i`. The centred columns are orthogonal on the full table, so it is exact
+there. Banzhaf only.
 
 ProxySHAP
 ---------
 
 ``proxy`` (extra ``mllm-shap[proxy]``) is ProxySHAP of order 1 (Thies et al. 2026):
 gradient-boosted trees (100 trees, depth 3, fixed seed) fit to leverage-sampled masks. A
-leaf is the game :math:`c\,[P \subseteq S,\ A \cap S =
-\emptyset]` for the players :math:`P` present and :math:`A` absent on its path, :math:`p =
-|P|`, :math:`a = |A|`. Its Shapley values are :math:`c\,(p-1)!\,a!/(p+a)!` on :math:`P` and
-:math:`-c\,p!\,(a-1)!/(p+a)!` on :math:`A`; its Banzhaf values are :math:`\pm c /
-2^{p+a-1}`. Summing leaves gives the proxy's exact values. With under 30 players, or at least 16 masks
-per player, the stratified-mean values of the residual :math:`v - \text{proxy}` are added
-back (Witter et al. 2025), so the estimate is exact on the full table. Both estimands.
+leaf is the game :math:`c\,[P \subseteq S,\ A \cap S = \emptyset]`, with :math:`P` present
+and :math:`A` absent on its path, :math:`p = |P|`, :math:`a = |A|`. Its Shapley values are
+:math:`c\,(p-1)!\,a!/(p+a)!` on :math:`P` and :math:`-c\,p!\,(a-1)!/(p+a)!` on :math:`A`;
+its Banzhaf values :math:`\pm c / 2^{p+a-1}`. Summing leaves gives the proxy's exact
+values. Under 30 players or from 16 masks per player, stratified means of the residual
+:math:`v - \text{proxy}` are added back (Witter et al. 2025): exact on the full table.
+Both estimands.
 
 The efficiency option of ``mc``
 -------------------------------
 
-On a partial sample ``mc`` (Stratified SVARM, Kolpaczki et al. 2024) need not add up to
-:math:`v(N) - v(\emptyset)`. ``explanation.efficiency: additive`` shifts every Shapley value
-equally so it does: the orthogonal projection onto the efficiency hyperplane. The exact
-values lie on it, so the :math:`\ell_2` error never grows.
+``mc`` (Stratified SVARM, Kolpaczki et al. 2024) need not add up on a partial sample.
+``explanation.efficiency: additive`` shifts all Shapley values equally until they do. This
+projects onto the efficiency hyperplane, which holds the exact values, so the
+:math:`\ell_2` error never grows.
 
 .. figure:: /_static/theory_efficiency_projection.svg
    :alt: The estimate above the line phi 1 plus phi 2 equals v(N) minus v(empty) moves at 45
@@ -95,20 +95,19 @@ values lie on it, so the :math:`\ell_2` error never grows.
 
    Illustrative. Two players; the arrow is the equal shift.
 
-Example: with :math:`v(N) - v(\emptyset) = 3`, :math:`\hat\phi = (2.0, 2.2)` drops by 0.6
-each to :math:`(1.4, 1.6)`; against exact :math:`(1.0, 2.0)` the error falls from 1.02 to
-0.57.
+Example: :math:`v(N) - v(\emptyset) = 3` moves :math:`\hat\phi = (2.0, 2.2)` to
+:math:`(1.4, 1.6)`; against exact :math:`(1.0, 2.0)` the error falls from 1.02 to 0.57.
 
 Hierarchical players
 --------------------
 
 With ``players: sentences``, :meth:`~mllm_shap.ExplainRunner.explain_hierarchical` runs two
-games with the same estimator and budget rule. The coarse game has one player per paragraph
-(or message, ``hierarchical.group_by``). The ``keep_fraction`` of groups with the largest
-absolute values is refined: their sentences become players, other text stays present.
-Paragraph scores approximate the sums of their sentence scores (Liu et al. 2025), so the
-top sentences usually lie in kept groups, at a fraction of the flat game's calls. Fine
-values belong to the second game, not the flat one; each game has its own run id.
+games with one estimator and budget rule. The coarse game has a player per paragraph (or
+message, ``hierarchical.group_by``). In the ``keep_fraction`` of groups with the largest
+absolute values, sentences become players; other text stays present. Paragraph scores
+approximate sums of sentence scores (Liu et al. 2025), so top sentences usually sit in kept
+groups, for a fraction of the flat game's calls. Fine values belong to the second game;
+each game has its own run id.
 
 References
 ----------

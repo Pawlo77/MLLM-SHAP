@@ -1,28 +1,28 @@
 Cooperative games
 =================
 
-A cooperative game gives a payoff to every group of players. This page defines the game,
-marginal contributions and the ``mllm-shap`` types that hold them. :doc:`shapley_values`
-splits the payoff; :doc:`estimands` compares other splits.
+A cooperative game pays every group of players. Below: the game, marginal contributions,
+``mllm-shap`` types. :doc:`shapley_values` splits the payoff;
+:doc:`estimands` compares other splits.
 
 Players, coalitions and payoffs
 -------------------------------
 
-A game has a player set :math:`N = \{1, \dots, n\}` and a characteristic function
-:math:`v : 2^N \to \mathbb{R}`. :math:`v(S)` is the worth of coalition :math:`S \subseteq N`.
-:math:`v(\emptyset)` is the empty-coalition reference; the grand coalition :math:`N` is the
-full input.
+A game has players :math:`N = \{1, \dots, n\}` and a characteristic function :math:`v : 2^N
+\to \mathbb{R}`, the worth :math:`v(S)` of each coalition :math:`S \subseteq N`. The empty
+coalition :math:`\emptyset` is the reference; the grand coalition :math:`N` is the full
+input.
 
 In ``mllm-shap``:
 
 - players are tokens, sentences, messages, image regions or audio segments;
 - a coalition lists the present players; absent ones are removed or replaced
   (:doc:`masking`);
-- :math:`v(S)` is a value function (:doc:`value_functions`) applied to the model output when
-  only :math:`S` is visible.
+- :math:`v(S)` is a value function (:doc:`value_functions`) of the model output when only
+  :math:`S` is visible.
 
-The running example, the prompt "Cancel my old phone plan today", has 6 word players and
-:math:`2^6 = 64` coalitions, each one model call (:doc:`exact`).
+The running example, "Cancel my old phone plan today", has 6 word players and :math:`2^6 =
+64` coalitions, each one model call (:doc:`exact`).
 
 Marginal contributions
 ----------------------
@@ -33,8 +33,7 @@ Player :math:`i` adds to a coalition :math:`S \subseteq N \setminus \{i\}`
 
    \Delta_i(S) = v(S \cup \{i\}) - v(S)
 
-Attribution methods differ only in how they weight these over coalitions
-(:doc:`estimands`).
+Attribution methods differ only in how they weight these (:doc:`estimands`).
 
 .. _theory-coalition-lattice:
 
@@ -45,21 +44,19 @@ Attribution methods differ only in how they weight these over coalitions
    :width: 100%
 
    Illustrative. The three-player majority game, :math:`v(S) = 1` when :math:`|S| \ge 2`.
-   Blue edges add player 1; its marginal contribution is 1 when it joins exactly one other
-   player and 0 otherwise.
+   Blue edges add player 1: it contributes 1 when joining exactly one other player, else 0.
 
 Game classes
 ------------
 
-- **Additive**, :math:`v(S) = \sum_{i \in S} a_i`: every linear index returns :math:`a_i`.
-- **Threshold**, payoff 1 once :math:`t` players are present: Shapley and Banzhaf disagree on
+- Additive, :math:`v(S) = \sum_{i \in S} a_i`: every linear index returns :math:`a_i`.
+- Threshold, payoff 1 once :math:`t` players are present: Shapley and Banzhaf disagree on
   the same coalitions (:doc:`estimands`).
-- **Language models**: payoffs depend on syntax, coreference and retrieved context, so the
-  game is neither additive nor symmetric. Estimand labels and archived coalitions make such
-  runs auditable.
+- Language models: payoffs depend on syntax, coreference and retrieved context: neither
+  additive nor symmetric. Estimand labels and archived coalitions make runs auditable.
 
 Owen's (1972) multilinear extension reads :math:`v` as an expectation over random
-coalitions, the view behind the sampling estimators (:doc:`approximation`).
+coalitions, the view behind the samplers (:doc:`approximation`).
 
 Types in ``mllm-shap``
 ----------------------
@@ -80,7 +77,7 @@ Types in ``mllm-shap``
 
 :class:`~mllm_shap.estimation.estimands.shapley.ShapleyAggregator` and
 :class:`~mllm_shap.estimation.estimands.banzhaf.BanzhafAggregator` turn masks and payoffs
-into attributions; they run no model.
+into attributions without running a model.
 
 References
 ----------

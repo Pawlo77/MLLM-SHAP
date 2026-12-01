@@ -35,6 +35,19 @@ def test_every_guide_result_follows_a_snippet() -> None:
     assert not orphans, orphans
 
 
+def test_guide_result_after_a_dropdown_attaches(tmp_path: Path) -> None:
+    """A snippet hidden in a dropdown keeps the ``guide-result`` placed after it."""
+    page = tmp_path / "page.rst"
+    page.write_text(
+        ".. dropdown:: Code\n\n   .. code-block:: python\n\n      x = 1\n\n"
+        ".. guide-result:: hidden\n   :figure:\n",
+        encoding="utf-8",
+    )
+    scan = renderer.scan_page(page)
+    assert not scan.orphans
+    assert [r.snippet_id for s in scan.snippets for r in s.results] == ["hidden"]
+
+
 def test_guide_result_ids_are_unique() -> None:
     """Each output file belongs to exactly one directive."""
     ids = Counter(

@@ -1,16 +1,16 @@
 Runtime core
 ============
 
-The layer under :class:`~mllm_shap.ExplainRunner`: archives, dedup, the scheduler,
-then logging, telemetry and benchmarks. Most users meet it only through
-``explanation.archive``, ``dedup`` and ``max_inflight``. Snippets share one namespace.
+The layer under :class:`~mllm_shap.ExplainRunner`: archives, dedup, scheduler, logging,
+telemetry, benchmarks. Most users only set ``explanation.archive``, ``dedup`` and
+``max_inflight``. Snippets share one namespace; design: :doc:`../theory/runtime`.
 
 Run archives
 ------------
 
 An archive is a directory with ``manifest.json``, the base generation and one row per
-coalition output in ``archive.sqlite``.
-:meth:`~mllm_shap.runtime.archive.RunArchive.load` reads the rows back:
+coalition output in ``archive.sqlite``. :meth:`~mllm_shap.runtime.archive.RunArchive.load`
+reads them back:
 
 .. code-block:: python
 
@@ -27,7 +27,7 @@ coalition output in ``archive.sqlite``.
    from mllm_shap.runtime import RunArchive
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="Who are you?"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    config = ExplainConfig.model_validate({
        "backend": {"kind": "mock", "model_id": "mock"},
@@ -48,7 +48,7 @@ coalition output in ``archive.sqlite``.
 
 .. guide-result:: runtime_archive
 
-A re-run of the same config and snapshot targets the same directory, and
+Re-running the same config and snapshot targets the same directory;
 :meth:`~mllm_shap.runtime.archive.RunArchive.open` never appends, so it raises
 :exc:`~mllm_shap.errors.ArchiveExistsError`. ``on_exists: overwrite`` clears the old
 archive first:
@@ -79,14 +79,13 @@ archive first:
 Run manifest
 ------------
 
-Archive rows hold the generated text, token logprobs, teacher-forced scores and the
-audio path of a spoken answer (SQLite, WAL journal). ``schema_version`` in the
-manifest must equal :data:`~mllm_shap.runtime.archive.MANIFEST_SCHEMA_VERSION` and the
-database's ``PRAGMA user_version``
-:data:`~mllm_shap.runtime.archive.ARCHIVE_SCHEMA_VERSION`. Otherwise
+Archive rows hold generated text, token logprobs, teacher-forced scores and the audio
+path of a spoken answer (SQLite, WAL journal). The manifest's ``schema_version`` must
+equal :data:`~mllm_shap.runtime.archive.MANIFEST_SCHEMA_VERSION` and the database's
+``PRAGMA user_version`` :data:`~mllm_shap.runtime.archive.ARCHIVE_SCHEMA_VERSION`, or
 :meth:`~mllm_shap.runtime.archive.RunArchive.load` raises
-:exc:`~mllm_shap.errors.ManifestVersionError` (archives of 0.1.17 or earlier, for
-example); re-run ``explain`` to rebuild them. The manifest records:
+:exc:`~mllm_shap.errors.ManifestVersionError` (for example, archives of 0.1.17 or
+earlier); re-run ``explain`` to rebuild them. The manifest records:
 
 .. list-table::
    :header-rows: 1
@@ -110,18 +109,17 @@ example); re-run ``explain`` to rebuild them. The manifest records:
    * - ``config``
      - Full :class:`~mllm_shap.ExplainConfig` echo
 
-:meth:`~mllm_shap.ExplainRunner.reanalyze` (:doc:`pipeline`) reproduces ``explain``
-with the same value function. It raises :exc:`~mllm_shap.errors.ArchiveIncompleteError`
-for a failed run's archive, one missing the grand or empty coalition or full-budget
-rows, or one whose manifest :class:`~mllm_shap.ExplainRunner` did not write.
+:meth:`~mllm_shap.ExplainRunner.reanalyze` (:doc:`pipeline`) reproduces ``explain`` with
+the same value function. It raises :exc:`~mllm_shap.errors.ArchiveIncompleteError` for a
+failed run's archive, one missing the grand or empty coalition or full-budget rows, or one
+whose manifest :class:`~mllm_shap.ExplainRunner` did not write.
 
 Coalition dedup keys
 --------------------
 
-A coalition key hashes everything that decides a generation: snapshot, player order,
-mask, absence policy, model and generation settings. With ``dedup.enabled: auto``
-(on at any temperature) a repeated coalition is generated once per run and repeats
-share its payoff:
+A coalition key hashes everything that decides a generation
+(:doc:`../theory/runtime`). With ``dedup.enabled: auto`` (on at any temperature) a
+repeated coalition is generated once per run and repeats share its payoff:
 
 .. code-block:: python
 
@@ -141,10 +139,10 @@ share its payoff:
 
 .. guide-result:: runtime_dedup
 
-``generation.num_samples: 4`` (``temperature`` above 0) draws each coalition four
-times, each with its own key and row (draw 0 keeps the single-draw key). A coalition's
-value is the mean of its draws, so efficiency holds for the mean game. Such archives
-cannot be reanalyzed.
+``generation.num_samples: 4`` (``temperature`` above 0) draws each coalition four times,
+each with its own key and row (draw 0 keeps the single-draw key). A coalition's value is
+the mean of its draws, so efficiency holds for the mean game. Such archives cannot be
+reanalyzed.
 
 The scheduler
 -------------
@@ -156,9 +154,8 @@ The scheduler
          archive row.
    :width: 100%
 
-   Illustrative. One job's path through
-   :class:`~mllm_shap.runtime.InferenceScheduler`; each grey box and the backend call
-   increments the counter it names.
+   Illustrative. One job's path through :class:`~mllm_shap.runtime.InferenceScheduler`;
+   each grey box and the backend call increments the counter it names.
 
 Nine jobs over three distinct keys cost three backend calls:
 
@@ -202,12 +199,12 @@ Nine jobs over three distinct keys cost three backend calls:
 
 .. guide-result:: runtime_scheduler
 
-Counts passed to ``progress=`` add up over every run of one scheduler: Neyman's second
+Counts passed to ``progress=`` add up over all runs of one scheduler: Neyman's second
 phase calls ``on_coalitions_planned`` again with the larger total.
 
-:meth:`~mllm_shap.runtime.scheduler.InferenceScheduler.run_iter` takes any iterable
-and creates coroutines only as slots free up, so an exact run never holds all
-:math:`2^n` jobs in memory:
+:meth:`~mllm_shap.runtime.scheduler.InferenceScheduler.run_iter` takes any iterable and
+creates coroutines only as slots free up, so an exact run never holds all :math:`2^n`
+jobs in memory:
 
 .. code-block:: python
 
@@ -235,7 +232,7 @@ and creates coroutines only as slots free up, so an exact run never holds all
        generation=GenerationConfig(temperature=0.0),
        store=HotResultStore(),
    )
-   metrics = asyncio.run(streaming.run_iter(job_stream(), generate, total=8))
+   metrics = asyncio.run(streaming.run_iter(job_stream(), generate, total=64))
    print(metrics.requested, metrics.executed)
 
 .. guide-result:: runtime_run_iter
@@ -243,10 +240,9 @@ and creates coroutines only as slots free up, so an exact run never holds all
 Failures
 ~~~~~~~~
 
-Jobs share one :class:`asyncio.TaskGroup`. When ``generate`` raises, the other jobs
-are cancelled and the first exception is re-raised unwrapped (no
-:class:`ExceptionGroup`), so ``except RuntimeError`` works; no partial result is
-returned:
+Jobs share one :class:`asyncio.TaskGroup`. When ``generate`` raises, the other jobs are
+cancelled and the first exception is re-raised unwrapped (no :class:`ExceptionGroup`), so
+``except RuntimeError`` works; nothing partial is returned:
 
 .. code-block:: python
 
@@ -262,7 +258,7 @@ returned:
        store=HotResultStore(),
    )
    try:
-       asyncio.run(failing.run_iter(job_stream(), flaky, total=8))
+       asyncio.run(failing.run_iter(job_stream(), flaky, total=64))
    except RuntimeError as error:
        print("raised:", error)
 
@@ -283,9 +279,9 @@ Importing ``mllm_shap`` leaves the host's logging alone. Opt in with
    mllm_shap.configure_logging("config/logging.example.toml")  # a [tool.logging] file
 
 Without arguments it applies ``[tool.logging]`` of the nearest ``pyproject.toml``.
-``MLLM_SHAP_LOGGING_CONFIG`` names a TOML file to apply on import;
-``config/logging.example.toml`` is a starting point. At ``INFO`` the logger
-``mllm_shap.pipeline.orchestrator`` reports each stage once:
+``MLLM_SHAP_LOGGING_CONFIG`` names a TOML file applied on import; start from
+``config/logging.example.toml``. At ``INFO`` the logger ``mllm_shap.pipeline.orchestrator``
+reports each stage once:
 
 .. list-table::
    :header-rows: 1
@@ -309,7 +305,7 @@ Telemetry and progress
 ----------------------
 
 :class:`~mllm_shap.runtime.telemetry.InMemoryObservabilitySink` records one
-:class:`~mllm_shap.runtime.telemetry.SpanRecord` (name, duration) per stage, and any
+:class:`~mllm_shap.runtime.telemetry.SpanRecord` (name, duration) per stage; any
 :class:`~mllm_shap.runtime.progress.CoalitionProgress` receives coalition counts:
 
 .. code-block:: python
@@ -365,17 +361,17 @@ Benchmarks
 
 ``tests/benchmarks/`` (``pytest-benchmark``) covers dedup keys, mask packing, 10k-row
 archive round trips, prefix-cache lookups, exact, stratified and complementary
-aggregation, a 1 000-job scheduler, TF-IDF scoring and an end-to-end mock run.
+aggregation, a 1 000-job scheduler, TF-IDF scoring and a mock end-to-end run.
 
 .. code-block:: bash
 
    make bench              # run them and write .pytest_benchmark/benchmark.json
    make bench-regression   # fail when a median is >25% slower than baseline.json
 
-``tests/benchmarks/baseline.json`` was recorded on 2026-10-12 on an Apple M4 (10
-cores, 16 GB RAM), macOS 26.5.1 (Darwin 25.5.0), CPython 3.12.12. On other hardware,
-record a local baseline first. ``make check`` skips benchmarks; a weekly CI workflow
-runs ``make bench`` and keeps the report. Run ``make bench-regression`` before
-changing hot paths in ``runtime/``, ``masking/`` or ``estimation/``.
+``tests/benchmarks/baseline.json``: 2026-10-12, Apple M4 (10 cores, 16 GB RAM), macOS
+26.5.1 (Darwin 25.5.0), CPython 3.12.12. On other hardware record a local baseline first.
+``make check`` skips benchmarks; a weekly CI workflow runs ``make bench`` and keeps the
+report. Run ``make bench-regression`` before changing hot paths in ``runtime/``,
+``masking/`` or ``estimation/``.
 
 Notebook: :doc:`../notebooks/runtime_core`.

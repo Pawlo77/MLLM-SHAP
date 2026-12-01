@@ -1,19 +1,19 @@
 Using approximate estimators
 ============================
 
-Approximate estimators sample coalitions under a budget and aggregate the payoffs.
-Each sampler below runs on a toy game with a known answer; a plot then compares them.
-Theory: :doc:`../theory/approximation`.
+Approximate estimators sample coalitions under a budget and aggregate the payoffs. Each
+sampler below runs on a toy game with a known answer, then a plot compares them. Theory:
+:doc:`../theory/approximation`.
 
 All take ``estimate_attributions(masks, payoffs, aggregator)``. Monte Carlo uses the
-estimand's aggregator; complementary and Neyman use complementary-contribution (CC)
-aggregation, Shapley only.
+estimand's aggregator; complementary and Neyman aggregate complementary contributions,
+Shapley only.
 
 A toy game with a known answer
 ------------------------------
 
 Five players add their weights; ``p0`` and ``p1`` together earn a bonus of 2. Exact
-Shapley values: the weights, plus half the bonus each for ``p0`` and ``p1``:
+Shapley values are the weights, plus half the bonus for ``p0`` and ``p1``:
 
 .. code-block:: python
 
@@ -68,7 +68,6 @@ Monte Carlo
 .. guide-result:: approximation_monte_carlo
 
 The same masks with :class:`~mllm_shap.BanzhafAggregator` give the Banzhaf estimate.
-``mc`` and ``proxy`` support both estimands, ``kernel_banzhaf`` Banzhaf only.
 
 Complementary pairs
 -------------------
@@ -131,24 +130,26 @@ config section sizes phase one.
 Comparing the estimates
 -----------------------
 
-.. code-block:: python
+.. dropdown:: Code for this figure
 
-   import matplotlib.pyplot as plt
-   import numpy as np
+   .. code-block:: python
 
-   estimates = {
-       "exact": reference,
-       "mc": mc_values,
-       "complementary": cc_values,
-       "neyman": neyman_values,
-   }
-   positions = np.arange(len(player_set.player_ids))
-   figure, axis = plt.subplots(figsize=(6.5, 3), layout="constrained")
-   for offset, (label, values) in enumerate(estimates.items()):
-       axis.bar(positions + 0.2 * (offset - 1.5), values, width=0.2, label=label)
-   axis.axhline(0, color="black", linewidth=0.8)
-   axis.set(xticks=positions, xticklabels=player_set.player_ids, ylabel="Shapley value")
-   figure.legend(ncols=4, loc="outside upper center")
+      import matplotlib.pyplot as plt
+      import numpy as np
+
+      estimates = {
+          "exact": reference,
+          "mc": mc_values,
+          "complementary": cc_values,
+          "neyman": neyman_values,
+      }
+      positions = np.arange(len(player_set.player_ids))
+      figure, axis = plt.subplots(figsize=(6.5, 3), layout="constrained")
+      for offset, (label, values) in enumerate(estimates.items()):
+          axis.bar(positions + 0.2 * (offset - 1.5), values, width=0.2, label=label)
+      axis.axhline(0, color="black", linewidth=0.8)
+      axis.set(xticks=positions, xticklabels=player_set.player_ids, ylabel="Shapley value")
+      figure.legend(ncols=4, loc="outside upper center")
 
 .. guide-result:: approximation_comparison
    :figure:
@@ -157,14 +158,13 @@ Comparing the estimates
          mc and complementary get the sign of p4 wrong, complementary gives p1 far
          less than its exact 1.5, and neyman stays closest to exact.
 
-At 16 of 32 coalitions ``mc`` and ``complementary`` flip the sign of ``p4``, and
-``complementary`` misses most of the bonus of ``p1``. ``neyman`` (24 coalitions) is
-closest.
+At 16 of 32 coalitions ``mc`` and ``complementary`` flip the sign of ``p4``;
+``complementary`` misses most of ``p1``'s bonus. ``neyman`` (24 coalitions) is closest.
 
 Configuration
 -------------
 
-Set the estimator and budget in :class:`~mllm_shap.ExplainConfig`:
+In :class:`~mllm_shap.ExplainConfig`:
 
 .. code-block:: yaml
 
@@ -177,17 +177,17 @@ Set the estimator and budget in :class:`~mllm_shap.ExplainConfig`:
        initial_num_samples: 2
        use_standard_method: false
 
-Phase one size: ``neyman.initial_num_samples``, else ``neyman.initial_fraction``,
-else a default from the player count. If phase one takes the whole budget, Neyman
-aggregates it alone: up to :math:`2 + 2n` masks it scores what complementary scores,
-and above that its error is often close (``examples/estimator_comparison.ipynb``
-shows a game where it is larger). Every key: :doc:`config`.
+Phase one size: ``neyman.initial_num_samples``, else ``neyman.initial_fraction``, else a
+default from the player count. If phase one takes the whole budget, Neyman aggregates it
+alone: up to :math:`2n + 2` masks it scores what complementary scores, above that its
+error is often close (``examples/estimator_comparison.ipynb`` shows a game where it is
+larger). Every key: :doc:`config`.
 
 Plugin resolution
 -----------------
 
-``explanation.estimator`` accepts the names registered under the
-``mllm_shap.estimators`` entry-point group:
+``explanation.estimator`` takes the names in the ``mllm_shap.estimators`` entry-point
+group:
 
 .. code-block:: python
 
@@ -205,9 +205,9 @@ Regression estimators and long prompts
 
 ``leverage`` (Shapley), ``kernel_banzhaf`` (Banzhaf) and ``proxy`` (both; extra
 ``mllm-shap[proxy]``) fit a regression, so a few multiples of :math:`n` coalitions suffice
-(:doc:`../theory/regression_estimators`); set ``budget.per_player``. For long
-prompts, ``players: sentences`` with ``explain_hierarchical`` scores paragraphs
-first, then the sentences of the top ones:
+(:doc:`../theory/regression_estimators`); set ``budget.per_player``. For long prompts,
+``players: sentences`` with ``explain_hierarchical`` scores paragraphs, then the sentences
+of the top ones:
 
 .. code-block:: python
 
@@ -270,5 +270,5 @@ Choosing an estimator
      - Lowest error in :doc:`estimator_benchmark`
      - ``leverage`` is efficient at every budget; ``proxy`` needs scikit-learn
 
-:doc:`choosing_an_estimator` turns this into a flowchart and a decision table;
-:doc:`estimator_benchmark` plots the measured errors.
+Flowchart and decision table: :doc:`choosing_an_estimator`; measured errors:
+:doc:`estimator_benchmark`.

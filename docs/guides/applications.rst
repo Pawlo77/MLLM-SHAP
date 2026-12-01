@@ -1,22 +1,20 @@
 Business and compliance applications
 ====================================
 
-Where coalition attribution helps decisions that must be justified and audited, and
-what ``mllm-shap`` records for them: the estimand label, archived coalition outputs
-and the config. Estimand advice per audience and a checklist come last. Theory:
-:doc:`../theory/shapley_values`; first steps: :doc:`getting_started`.
+Where attribution helps decisions that must be justified and audited. ``mllm-shap``
+records the estimand, archived coalition outputs and the config. Estimand advice per
+audience and a checklist come last. Theory: :doc:`../theory/shapley_values`; first steps:
+:doc:`getting_started`.
 
 What the evidence looks like
 ----------------------------
 
 Two questions a review team asks, answered on real models:
 
-- Did the model answer for the right reason? A vision model says a shop is open, and
-  the credit sits on the small OPEN sign in the door (figure in
-  :doc:`image_backends`).
-- Why did the assistant disagree with the reference? A voice model answers a spoken
-  question "no" where the reference says "yes"; one spoken word, "constant", drives
-  it (:doc:`audio_backends`).
+- Did the model answer for the right reason? A vision model says a shop is open,
+  crediting the small OPEN sign in the door (:doc:`image_backends`).
+- Why did it disagree with the reference? A voice model answers a spoken question "no"
+  where the reference says "yes", driven by one word, "constant" (:doc:`audio_backends`).
 
 Use cases
 ---------
@@ -66,12 +64,11 @@ Use cases
 Model risk management
 ---------------------
 
-Banking supervisors (OCC SR 11-7 and related guidance) expect institutions to
-validate models, document assumptions and monitor drift. Explainability does not
-replace validation, but many NLP deployments must produce it. ``mllm-shap`` supports
-this with versioned :class:`~mllm_shap.ExplainConfig` files, an explicit estimand in
-every result, and separate stages (estimators sample, estimands weight, value
-functions score) that can each be validated.
+Banking supervisors (OCC SR 11-7 and related guidance) expect institutions to validate
+models, document assumptions and monitor drift. Explainability does not replace
+validation, yet many NLP deployments must produce it. ``mllm-shap`` offers versioned
+:class:`~mllm_shap.ExplainConfig` files, an explicit estimand in every result and stages
+you can validate one by one (estimators sample, estimands weight, value functions score).
 
 Choosing estimands for stakeholders
 -----------------------------------
@@ -96,7 +93,7 @@ Choosing estimands for stakeholders
      - Both, labelled
      - Non-additive games give materially different values
 
-Report the estimand in every deliverable; mixed labels break cross-run comparisons.
+Report the estimand in every deliverable; mixed labels break comparisons across runs.
 Background: :doc:`../theory/estimands`.
 
 Checklist before production

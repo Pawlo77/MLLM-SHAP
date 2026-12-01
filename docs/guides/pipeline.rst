@@ -1,8 +1,8 @@
 How a run works
 ===============
 
-:class:`~mllm_shap.ExplainRunner` runs eight stages from snapshot to attributions.
-Below: the stages, the run output, archives, hooks and backend reuse.
+:class:`~mllm_shap.ExplainRunner` runs eight stages from snapshot to attributions. Below:
+stages, run output, archives, hooks, backend reuse.
 
 Quick start
 -----------
@@ -19,7 +19,7 @@ Quick start
    )
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="hello world"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    config = ExplainConfig.model_validate({
        "backend": {"kind": "mock", "model_id": "stub"},
@@ -53,20 +53,19 @@ The eight stages
    reads the archive and starts again at stage 7.
 
 1. Partition: ``explanation.players`` splits the snapshot into a
-   :class:`~mllm_shap.PlayerSet`; with ``tokens``, one player per whitespace token.
+   :class:`~mllm_shap.PlayerSet`; ``tokens`` makes one player per whitespace token.
 2. Resolve: the registry builds every plugin the config names.
-3. Base generation: the backend answers the full prompt once. That is the grand
-   coalition's output, and every other output is scored against it.
+3. Base generation: the backend answers the full prompt once: the grand coalition's
+   output, against which every other output is scored.
 4. Sample: the estimator draws masks for the budget and ``seed``; the runner adds the
    empty and grand coalitions, so ``base_value`` and ``grand_value`` are always known.
-5. Render and key: the absence policy builds each masked prompt (:doc:`masking`);
-   each gets a dedup key and, for prefix-cache backends, a prefix hash.
-6. Generate: :class:`~mllm_shap.runtime.InferenceScheduler` runs at most
-   ``max_inflight`` calls at once, serves repeats from the hot store and archives each
-   output (:doc:`runtime`).
-7. Score: the value function returns :math:`v(S)` per output; ``tfidf_cosine`` first
-   fits on all outputs. ``neyman_cc`` then draws phase-two coalitions and stages 5 to 7
-   repeat for them.
+5. Render and key: the absence policy builds each masked prompt (:doc:`masking`); each
+   gets a dedup key and, for prefix-cache backends, a prefix hash.
+6. Generate: :class:`~mllm_shap.runtime.InferenceScheduler` runs at most ``max_inflight``
+   calls at once, serves repeats from the hot store and archives each output
+   (:doc:`runtime`).
+7. Score: the value function returns :math:`v(S)` per output; ``tfidf_cosine`` first fits
+   on all outputs. ``neyman_cc`` then draws phase-two coalitions and repeats stages 5 to 7.
 8. Aggregate: estimator and estimand turn payoffs into attributions, the normalizer
    rescales them, and the run returns an :class:`~mllm_shap.ExplainRunOutput`.
 
@@ -94,7 +93,7 @@ Run output
        ``prompt_tokens``, ``generated_tokens``, ``device_seconds``) for ``mock`` and
        ``transformers``
 
-The counters say how many model calls a run cost:
+The counters give a run's model calls:
 
 .. list-table::
    :header-rows: 1
@@ -120,8 +119,8 @@ Archives and reanalysis
 -----------------------
 
 With ``explanation.archive.path`` set (default ``./runs/{run_id}``) a run writes an
-archive (:doc:`runtime`). :meth:`~mllm_shap.ExplainRunner.reanalyze` re-scores it
-without the model, here with another normalizer:
+archive (:doc:`runtime`). :meth:`~mllm_shap.ExplainRunner.reanalyze` rescores it without
+the model, here with another normalizer:
 
 .. code-block:: python
 
@@ -158,55 +157,32 @@ It aggregates with the archived estimator and raises
 :exc:`~mllm_shap.errors.ReanalyzeMismatchError` when the runner's estimator, absence
 policy or players differ.
 
-Progress and telemetry
-----------------------
-
-``progress`` receives coalition counts and ``telemetry`` times each stage; both are
-optional:
-
-.. code-block:: python
-
-   from mllm_shap.runtime.telemetry import InMemoryObservabilitySink
-
-   class PrintProgress:
-       def on_coalitions_planned(self, total: int) -> None:
-           print(f"planned {total} coalitions")
-
-       def on_coalition_finished(self, done: int, total: int) -> None:
-           if done == total:
-               print(f"finished {done}/{total}")
-
-   sink = InMemoryObservabilitySink()
-   runner = ExplainRunner(config, telemetry=sink, progress=PrintProgress())
-   runner.explain_sync(snapshot)
-   print("stages:", sorted({span.name for span in sink.spans}))
-
-.. guide-result:: pipeline_progress
+Optional hooks: ``progress=`` receives coalition counts, ``telemetry=`` times each stage
+(:doc:`runtime`).
 
 ``explain`` and ``explain_sync``
 --------------------------------
 
 :meth:`~mllm_shap.ExplainRunner.explain` is a coroutine;
 :meth:`~mllm_shap.ExplainRunner.explain_sync` runs it on a fresh event loop and raises
-:exc:`RuntimeError` inside a running loop (Jupyter, async web handlers). Await the
-coroutine there:
+:exc:`RuntimeError` inside a running loop (Jupyter, async web handlers). Await it there:
 
 .. code-block:: python
 
-   output = await runner.explain(snapshot)
+   output = await ExplainRunner(config).explain(snapshot)
 
 Reusing a backend
 -----------------
 
-Each ``explain`` call builds and closes its backend. To keep one model or client
-across prompts, pass ``backend=`` and close it yourself:
+Each ``explain`` call builds and closes its backend. To keep one model or client across
+prompts, pass ``backend=`` and close it yourself:
 
 .. code-block:: python
 
    from mllm_shap.backends.mock import MockBackend
 
    runner = ExplainRunner(config, backend=MockBackend(model_id="stub"))
-   prompts = ("hello world", "goodbye world")
+   prompts = ("Cancel my old phone plan today", "Cancel my plan")
    for text in prompts:
        prompt = ConversationSnapshot.from_turns((
            Turn(messages=(Message(role=Role.USER, text=text),)),
@@ -216,7 +192,7 @@ across prompts, pass ``backend=`` and close it yourself:
 
 .. guide-result:: pipeline_reuse_backend
 
-In async code, ``await runner.aclose()`` closes the injected backend when it holds
+In async code, ``await runner.aclose()`` closes an injected backend that holds
 resources. Model servers: :doc:`backends`; every key: :doc:`config`.
 
 Notebooks: :doc:`../notebooks/explain_pipeline` (one run from snapshot to JSON, every

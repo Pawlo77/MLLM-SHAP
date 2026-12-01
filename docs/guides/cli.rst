@@ -1,10 +1,9 @@
 Command line
 ============
 
-The ``mllm-shap`` command explains prompts without Python. It reads the YAML
-configuration of :class:`~mllm_shap.ExplainRunner` (:doc:`config`) and a JSON snapshot.
-This page lists the commands, then covers the snapshot format, ``explain``,
-``reanalyze`` and ``plugins``.
+The ``mllm-shap`` command explains prompts without Python, from the
+:class:`~mllm_shap.ExplainRunner` YAML configuration (:doc:`config`) and a JSON snapshot.
+Below: commands, snapshot format, ``explain``, ``reanalyze``, ``plugins``.
 
 .. code-block:: bash
 
@@ -17,8 +16,8 @@ This page lists the commands, then covers the snapshot format, ``explain``,
    mllm-shap plugins                            # registered plugins per group
    mllm-shap plan --players 20 --range 2 --target-error 0.1   # budget for an error
 
-``--log-level info`` (``debug``, ``info``, ``warning``, ``error``, any case) before
-the command prints the stage events on stderr (:doc:`runtime`).
+``--log-level info`` (``debug``, ``info``, ``warning``, ``error``, any case) before the
+command prints stage events on stderr (:doc:`runtime`).
 
 .. list-table::
    :header-rows: 1
@@ -34,16 +33,16 @@ the command prints the stage events on stderr (:doc:`runtime`).
    * - ``3``
      - Backend unavailable: missing extra, unreachable server, refused connection
 
-Any other error is a bug and propagates with its traceback. The snippets call
-:func:`mllm_shap.cli.main`, which the command runs, in one shared working directory.
+Any other error is a bug and shows its traceback. The snippets call
+:func:`mllm_shap.cli.main`, the command's entry point, in one working directory.
 
 Snapshot JSON
 -------------
 
-A snapshot lists turns of ordered messages with role ``user``, ``assistant`` or
-``system``, one text each and an optional one-line ``"speaker"`` when several people
-share a role. The id derives from the content (speaker included), so a file always
-maps to the same run; an explicit id goes in a top-level ``"snapshot_id"``.
+A snapshot lists turns of ordered messages, each with role ``user``, ``assistant`` or
+``system``, one text and an optional one-line ``"speaker"`` when people share a role. The
+id derives from the content (speaker included), so a file always maps to the same run;
+set one explicitly with a top-level ``"snapshot_id"``.
 :meth:`~mllm_shap.ConversationSnapshot.to_json` and
 :meth:`~mllm_shap.ConversationSnapshot.from_json` write and read it:
 
@@ -67,9 +66,9 @@ maps to the same run; an explicit id goes in a top-level ``"snapshot_id"``.
 
 .. guide-result:: cli_snapshot
 
-A message with audio or several parts has a ``"content"`` list instead of
-``"text"``. An audio part names a file in ``"path"`` (relative to the snapshot) or
-carries base64 bytes in ``"data"``:
+A message with audio or several parts has a ``"content"`` list instead of ``"text"``. An
+audio part names a file in ``"path"`` (relative to the snapshot) or holds base64 bytes in
+``"data"``:
 
 .. code-block:: json
 
@@ -83,11 +82,11 @@ Audio needs a backend that hears it: :doc:`audio_backends`.
 Explain
 -------
 
-``mllm-shap config --example`` prints a skeleton that runs as is on the mock
-backend; point ``backend`` at a real model. ``explain`` writes JSON to ``--out`` (or
-stdout) with keys in fixed order: ``values``, ``labels`` (per player: text, character
-span, speaker, display label), ``base_value``, ``grand_value``, ``estimand``,
-``metrics``, ``manifest``, ``perf``:
+``mllm-shap config --example`` prints a skeleton that runs on the mock backend; point
+``backend`` at a real model. ``explain`` writes JSON to ``--out`` (or stdout), keys in
+fixed order: ``values``, ``labels`` (per player: text, character span, speaker, display
+label), ``base_value``, ``grand_value``, ``estimand``, ``metrics``, ``manifest``,
+``perf``:
 
 .. code-block:: python
 
@@ -112,16 +111,15 @@ span, speaker, display label), ``base_value``, ``grand_value``, ``estimand``,
 
 .. guide-result:: cli_explain
 
-``--render token_text`` or ``token_bar`` with ``--png`` also saves the chart of
-:doc:`visualization` (extra ``viz``).
+``--render token_text`` or ``token_bar`` with ``--png`` also saves a chart
+(:doc:`visualization`, extra ``viz``).
 
 Reanalyze
 ---------
 
 ``reanalyze`` rescores an archived run without the model; edit ``value_fn`` or
-``normalizer`` first. The archive lives at ``explanation.archive.path``
-(``./runs/{run_id}`` in the skeleton). The result has no snapshot, so labels carry
-player ids only:
+``normalizer`` first. The archive is at ``explanation.archive.path`` (``./runs/{run_id}``
+in the skeleton). Without a snapshot, labels carry player ids only:
 
 .. code-block:: python
 
@@ -143,19 +141,17 @@ player ids only:
 
 .. guide-result:: cli_reanalyze
 
-Archives store text only, so ``embedding_cosine`` with ``encoder: model_states``
-scores hash embeddings on reanalysis. The manifest's ``embedding_source`` says what
-the explain run scored: ``none``, ``hash`` (text-derived vectors) or ``backend``
-(transformers model embeddings, named by ``embedding_model``). Reanalyzing a
-``backend`` run with an embedding value function logs a ``WARNING`` because values
-will differ; ``--strict`` refuses it with exit code ``2``. A missing, unreadable or
-older manifest or database also exits with ``2``.
+Archives store text only, so ``embedding_cosine`` with ``encoder: model_states`` scores
+hash embeddings on reanalysis. The manifest's ``embedding_source`` says what the explain
+run scored: ``none``, ``hash`` (text-derived vectors) or ``backend`` (transformers
+embeddings, named by ``embedding_model``). Reanalyzing a ``backend`` run with an embedding
+value function logs a ``WARNING`` since values will differ; ``--strict`` exits with ``2``
+instead. A missing, unreadable or older manifest or database also exits with ``2``.
 
 Plugins
 -------
 
-``plugins`` lists every registered plugin, built-in or from entry points
-(:doc:`extending`):
+``plugins`` lists every registered plugin, built-in or entry point (:doc:`extending`):
 
 .. code-block:: python
 
@@ -163,4 +159,4 @@ Plugins
 
 .. guide-result:: cli_plugins
 
-Notebook: :doc:`../notebooks/cli` runs every subcommand and shows each exit code.
+Notebook: :doc:`../notebooks/cli` runs every subcommand with its exit code.

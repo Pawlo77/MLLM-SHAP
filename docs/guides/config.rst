@@ -1,26 +1,23 @@
 Configuration
 =============
 
-One :class:`~mllm_shap.ExplainConfig` has three sections: ``backend`` (which
-model), ``generation`` (how it generates) and ``explanation`` (what is explained and
-how). This page gives a skeleton, loading and saving, the generated key reference,
-plugin options and the archive path. Unknown keys fail validation, so typos surface.
+An :class:`~mllm_shap.ExplainConfig` has three sections: ``backend`` (which model),
+``generation`` (how it generates) and ``explanation`` (what is explained, how). Unknown
+keys fail validation, so typos surface.
 
 YAML skeleton
 -------------
 
-Only ``backend.kind`` and ``backend.model_id`` are required; omitted keys take the
-defaults in the key reference. Less obvious keys:
+Only ``backend.kind`` and ``backend.model_id`` are required; other keys default as in the
+key reference. Less obvious keys:
 
-- ``budget``: set one of ``fraction`` (share of the :math:`2^n` coalitions),
-  ``evaluations`` (a count) or ``per_player`` (``4`` plans :math:`\lceil 4n \rceil`).
-  ``budget.stop`` ends ``mc`` or ``permutation`` early (:doc:`choosing_an_estimator`).
-- ``max_players``: refuses, before any model call, a budget above
-  :math:`2^{\text{max\_players}}` coalitions, which rules out a full table on more
-  players.
+- ``budget``: one of ``fraction`` (share of the :math:`2^n` coalitions), ``evaluations``
+  (a count) or ``per_player`` (``4`` plans :math:`\lceil 4n \rceil`). ``budget.stop`` ends
+  ``mc`` or ``permutation`` early (:doc:`choosing_an_estimator`).
+- ``max_players``: refuses budgets above :math:`2^{\text{max\_players}}` coalitions
+  before any model call.
 - ``kv_cache``: ``transformers`` only, off by default (:doc:`backends`).
-- ``efficiency: additive`` shifts Shapley values to sum to ``grand_value -
-  base_value``.
+- ``efficiency: additive`` shifts Shapley values to sum to ``grand_value - base_value``.
 - ``hierarchical`` configures :meth:`~mllm_shap.ExplainRunner.explain_hierarchical`
   (needs ``players: sentences``).
 
@@ -67,7 +64,7 @@ defaults in the key reference. Less obvious keys:
 Load and save
 -------------
 
-:func:`~mllm_shap.explain_config_from_yaml` validates YAML text and
+:func:`~mllm_shap.explain_config_from_yaml` validates YAML;
 :func:`~mllm_shap.explain_config_to_yaml` writes every key back, defaults included:
 
 .. code-block:: python
@@ -93,13 +90,13 @@ Load and save
 
 .. guide-result:: config_roundtrip
 
-In Python, ``ExplainConfig.model_validate({...})`` builds the same object. Configs
-are frozen; derive variants with ``model_copy(update=...)``.
+In Python, ``ExplainConfig.model_validate({...})`` builds the same object. Configs are
+frozen; derive variants with ``model_copy(update=...)``.
 
 Key reference
 -------------
 
-Generated from the pydantic models, so it matches the installed version.
+Generated from the pydantic models of the installed version.
 
 ``backend``
 ~~~~~~~~~~~
@@ -123,13 +120,12 @@ Plugin options
 --------------
 
 ``explanation.plugin_options`` passes settings to one plugin of the run, keyed by
-``<group>/<name>`` or by the bare name when no other plugin of the run shares it.
-Groups: ``estimators``, ``estimands``, ``value_fns``, ``normalizers``, ``backends``,
-``partitions``, ``absence_policies``, ``renderers``. The plugin reads them as
-:attr:`PluginContext.options <mllm_shap.plugins.context.PluginContext.options>`
-(:doc:`extending`). Before a run starts, a key naming no plugin of the run, an unknown
-option or a wrongly typed value raises :exc:`~mllm_shap.errors.ConfigError` naming the
-group, plugin and key.
+``<group>/<name>``, or the bare name when unique in the run. Groups: ``estimators``,
+``estimands``, ``value_fns``, ``normalizers``, ``backends``, ``partitions``,
+``absence_policies``, ``renderers``. The plugin reads them as :attr:`PluginContext.options
+<mllm_shap.plugins.context.PluginContext.options>` (:doc:`extending`). Before the run, a
+key naming no plugin of the run, an unknown option or a wrong type raises
+:exc:`~mllm_shap.errors.ConfigError` naming group, plugin and key.
 
 .. code-block:: yaml
 
@@ -139,22 +135,21 @@ group, plugin and key.
        value_fns/my_metric:
          threshold: 0.5
 
-Each plugin's options are listed where it is described: absence policies in
-:doc:`masking`, value functions in :doc:`value_functions`, semivalues in
-:doc:`estimands`, estimators in :doc:`choosing_an_estimator`, audio and image players
-in :doc:`alignment` and :doc:`image_backends`. ``backend.options`` (``replay``,
-``lmstudio``, ``transformers``): :doc:`backends`.
+Options per plugin: absence policies in :doc:`masking`, value functions in
+:doc:`value_functions`, semivalues in :doc:`estimands`, estimators in
+:doc:`choosing_an_estimator`, audio and image players in :doc:`alignment` and
+:doc:`image_backends`. ``backend.options`` (``replay``, ``lmstudio``, ``transformers``):
+:doc:`backends`.
 
 Archive path and re-runs
 ------------------------
 
-``explanation.archive.path`` is a template. ``{run_id}`` expands to the first 16
-characters of the snapshot id plus a 12-character digest of the configuration
-(archive settings excluded) and model id, so changing the estimator, policy, value
-function, seed or model writes a new directory. A re-run of the same config on the
-same snapshot raises :exc:`~mllm_shap.errors.ArchiveExistsError` under ``on_exists:
-error`` (default); ``overwrite`` replaces the old archive. ``path: ""`` skips
-archiving.
+``explanation.archive.path`` is a template. ``{run_id}`` is the first 16 characters of the
+snapshot id plus a 12-character digest of the configuration (archive settings excluded)
+and model id, so a new estimator, policy, value function, seed or model gets a new
+directory. Re-running the same config on the same snapshot raises
+:exc:`~mllm_shap.errors.ArchiveExistsError` under ``on_exists: error`` (default);
+``overwrite`` replaces the archive. ``path: ""`` skips archiving.
 
-One runnable file per backend sits in ``config/``: :doc:`backends`. Legacy settings:
+Runnable configs per backend in ``config/``: :doc:`backends`. Legacy settings:
 :doc:`migrating_from_mllm_shap`.

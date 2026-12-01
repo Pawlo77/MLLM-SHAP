@@ -1,9 +1,9 @@
 Estimator benchmark
 ===================
 
-Every built-in estimator against exact values on five ten-player games, 50 seeds
-each. The figure gives the trends, the tables every number;
-``examples/estimator_comparison.ipynb`` (on :doc:`../examples`) regenerates both.
+Every built-in estimator against exact values on five ten-player games, 50 seeds each.
+``examples/estimator_comparison.ipynb`` (:doc:`../examples`) regenerates the figure and
+tables.
 
 Setup
 -----
@@ -27,18 +27,16 @@ Setup
      - :math:`\sum_k b_k [T_k \subseteq S]` over 12 random sets :math:`T_k` of 1 to 4
        players, with :math:`b_k \sim U(-1, 2)`
 
-- Reference: the exact value from all :math:`2^{10} = 1024` coalitions.
-- Budget: :math:`\alpha n` coalitions (``budget.per_player: α``). The paired
-  estimators (all but ``mc``) floor it at :math:`2n + 2 = 22`, so :math:`\alpha = 2`
-  is their floor.
+- Reference: exact values from all :math:`2^{10} = 1024` coalitions.
+- Budget: :math:`\alpha n` coalitions (``budget.per_player: α``); all but ``mc`` floor
+  it at :math:`2n + 2 = 22`, i.e. :math:`\alpha = 2`.
 - rel. ℓ₂: :math:`\lVert \hat\phi - \phi \rVert_2 / \lVert \phi \rVert_2`.
-- top-5: the share of the five players of largest :math:`|\phi_i|` that the
-  estimate also ranks in its top five.
-- gap: :math:`|\sum_i \hat\phi_i - (v(N) - v(\emptyset))| / |v(N) - v(\emptyset)|`,
-  zero when the values add up. Banzhaf values need not add up, so under Banzhaf the
-  gap is not an error.
-- spread: the standard deviation of rel. ℓ₂ over the 50 seeds.
-- Each cell is the mean over the five games and, except spread, the 50 seeds.
+- top-5: share of the true top five by :math:`|\phi_i|` that the estimate also ranks
+  top five.
+- gap: :math:`|\sum_i \hat\phi_i - (v(N) - v(\emptyset))| / |v(N) - v(\emptyset)|`.
+  Banzhaf values need not add up, so there it is no error.
+- spread: standard deviation of rel. ℓ₂ over seeds.
+- Cells average the five games and, except spread, the 50 seeds.
 
 Results
 -------
@@ -50,10 +48,9 @@ Results
          towards zero while leverage stays at zero.
    :width: 100%
 
-   Mean over five games and 50 seeds per estimator and budget; band: error ±
-   spread; dotted line: :math:`\alpha = 2`, the :math:`2n + 2` floor. The Banzhaf
-   row has no gap panel. ``examples/estimator_comparison.ipynb``, mllm-shap 0.11.1,
-   estimator seeds 0 to 49.
+   Mean over five games and 50 seeds; band: error ± spread; dotted line: the
+   :math:`2n + 2` floor. No Banzhaf gap panel. ``examples/estimator_comparison.ipynb``,
+   mllm-shap 0.11.1, seeds 0 to 49.
 
 Shapley
 -------
@@ -326,11 +323,11 @@ Banzhaf
 Reading the results
 -------------------
 
-- At :math:`\alpha = 2` ``leverage`` is under-determined; start at :math:`\alpha \geq 4`.
-- Shapley: ``proxy`` has the lowest error from :math:`\alpha = 8`, then ``leverage``,
-  the only one whose values add up at every budget, then ``mc``, which needs no extra dependency.
-  ``neyman_cc`` beats ``complementary`` from :math:`\alpha = 16`.
-- Banzhaf: ``kernel_banzhaf`` has the lowest error from :math:`\alpha = 4` (``proxy``
-  at :math:`\alpha = 2`); both clearly beat ``mc``.
-- The ranking depends on the game. Rerun the notebook on a game like your prompts
-  before fixing a budget.
+- ``leverage`` is under-determined at :math:`\alpha = 2`; use :math:`\alpha \geq 4`.
+- Shapley, lowest error from :math:`\alpha = 8`: ``proxy``, then ``leverage`` (adds up
+  at every budget), then ``mc`` (no extra dependency). ``neyman_cc`` beats
+  ``complementary`` from :math:`\alpha = 16`.
+- Banzhaf: ``kernel_banzhaf`` is best from :math:`\alpha = 4`, ``proxy`` at
+  :math:`\alpha = 2`; both beat ``mc``.
+- Rankings depend on the game: rerun the notebook on a game like your prompts before
+  fixing a budget.

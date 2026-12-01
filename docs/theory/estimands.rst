@@ -1,9 +1,9 @@
 Estimands: Shapley vs Banzhaf
 ==============================
 
-An **estimand** is the quantity a run targets; ``mllm-shap`` records it apart from the
+An estimand is the quantity a run targets; ``mllm-shap`` records it apart from the
 estimator that samples coalitions. Shapley, Banzhaf and two semivalues differ only in their
-coalition-size weights. Partial samples and the choice come last.
+coalition-size weights. How to choose comes last.
 
 Shapley value
 -------------
@@ -30,59 +30,61 @@ The Banzhaf index (Banzhaf–Coleman power index in voting) weights all coalitio
    \bigl(v(S \cup \{i\}) - v(S)\bigr)
 
 In a threshold game it is the chance that :math:`i` is pivotal when each other player joins
-with probability :math:`1/2`. It need not be efficient. Banzhaf (1965) introduced it for
-weighted voting; Dubey & Shapley (1979) studied its properties. Implemented in
+with probability :math:`1/2`. It need not add up. Banzhaf (1965) introduced it for weighted
+voting; Dubey & Shapley (1979) studied it. Implemented in
 :class:`~mllm_shap.estimation.estimands.banzhaf.BanzhafAggregator`.
 
 Semivalues
 ----------
 
-Each semivalue mixes Banzhaf-type weights over an inclusion probability :math:`t`, so the
-same sampled coalitions serve all of them.
+A semivalue mixes Banzhaf-type weights over an inclusion probability :math:`t`, so one
+coalition sample serves all of them.
 
-- **Weighted Banzhaf**: each other player joins with probability :math:`p \in (0, 1)`,
+- Weighted Banzhaf: each other player joins with probability :math:`p \in (0, 1)`,
   :math:`w(k, n) = p^k (1-p)^{n-1-k}`; :math:`p = 1/2` is Banzhaf. Option ``p``, default 0.3.
-- **Beta Shapley** (Kwon and Zou, 2022) draws :math:`t \sim \mathrm{Beta}(\beta, \alpha)`:
+- Beta Shapley (Kwon and Zou, 2022) draws :math:`t \sim \mathrm{Beta}(\beta, \alpha)`:
   :math:`w(k, n) = B(k + \beta,\, n - 1 - k + \alpha) / B(\alpha, \beta)`. :math:`\alpha >
   \beta` favours small coalitions; :math:`\alpha = \beta = 1` is Shapley. Options ``alpha``
   (default 4) and ``beta`` (default 1).
 
 Implemented in :class:`~mllm_shap.estimation.estimands.semivalue.BetaShapleyAggregator`
-and :class:`~mllm_shap.estimation.estimands.semivalue.WeightedBanzhafAggregator`; they need
-estimator ``mc``, ``exact`` or ``loo``.
+and :class:`~mllm_shap.estimation.estimands.semivalue.WeightedBanzhafAggregator`; usage:
+:doc:`../guides/estimands`.
 
 Weight per coalition size
 -------------------------
 
 Size :math:`k` holds :math:`\binom{n-1}{k}` coalitions without :math:`i`, so its total
-weight is :math:`\binom{n-1}{k}\,w(k, n)`, here from each aggregator with default options:
+weight is :math:`\binom{n-1}{k}\,w(k, n)`. Each aggregator with default options:
 
-.. code-block:: python
+.. dropdown:: Code for this figure
 
-   from math import comb
+   .. code-block:: python
 
-   import matplotlib.pyplot as plt
+      from math import comb
 
-   from mllm_shap import (
-       BanzhafAggregator,
-       BetaShapleyAggregator,
-       ShapleyAggregator,
-       WeightedBanzhafAggregator,
-   )
+      import matplotlib.pyplot as plt
 
-   n = 10
-   fig, ax = plt.subplots(figsize=(6.4, 3.2))
-   for aggregator, label, color in (
-       (ShapleyAggregator(), "Shapley", "#2a78d6"),
-       (BanzhafAggregator(), "Banzhaf", "#eb6834"),
-       (BetaShapleyAggregator(), "Beta Shapley (4, 1)", "#1baf7a"),
-       (WeightedBanzhafAggregator(), "weighted Banzhaf (0.3)", "#6250d6"),
-   ):
-       total = [comb(n - 1, k) * aggregator.coalition_weight(k, n) for k in range(n)]
-       ax.plot(range(n), total, marker="o", color=color, label=label)
-   ax.set(xlabel="coalition size k", ylabel="total weight of size k", xticks=range(n))
-   ax.spines[["top", "right"]].set_visible(False)
-   ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1, 1))
+      from mllm_shap import (
+          BanzhafAggregator,
+          BetaShapleyAggregator,
+          ShapleyAggregator,
+          WeightedBanzhafAggregator,
+      )
+
+      n = 10
+      fig, ax = plt.subplots(figsize=(6.4, 3.2))
+      for aggregator, label, color in (
+          (ShapleyAggregator(), "Shapley", "#2a78d6"),
+          (BanzhafAggregator(), "Banzhaf", "#eb6834"),
+          (BetaShapleyAggregator(), "Beta Shapley (4, 1)", "#1baf7a"),
+          (WeightedBanzhafAggregator(), "weighted Banzhaf (0.3)", "#6250d6"),
+      ):
+          total = [comb(n - 1, k) * aggregator.coalition_weight(k, n) for k in range(n)]
+          ax.plot(range(n), total, marker="o", color=color, label=label)
+      ax.set(xlabel="coalition size k", ylabel="total weight of size k", xticks=range(n))
+      ax.spines[["top", "right"]].set_visible(False)
+      ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1, 1))
 
 .. guide-result:: theory_estimands_size_weights
    :figure:
@@ -91,7 +93,7 @@ weight is :math:`\binom{n-1}{k}\,w(k, n)`, here from each aggregator with defaul
          0.31 at size 0; weighted Banzhaf peaking at sizes 2 and 3.
 
 ``mllm-shap`` 0.11.1. Shapley weighs sizes evenly, Banzhaf favours half-size coalitions,
-and both semivalue defaults favour small ones.
+the semivalue defaults small ones.
 
 When Shapley and Banzhaf diverge
 --------------------------------
@@ -115,20 +117,13 @@ Sampling and labels
 -------------------
 
 Averaging sampled marginals without Shapley weights targets a Banzhaf-type quantity, yet is
-often labelled Shapley (see Štrumbelj & Kononenko 2014; Fryer et al. 2021). Here every
+often labelled Shapley (Štrumbelj & Kononenko 2014; Fryer et al. 2021). Here every
 :class:`~mllm_shap.pipeline.result.ExplainResult` carries an
 :class:`~mllm_shap.domain.estimands.Estimand`, stored in the archive's
-:class:`~mllm_shap.RunManifest`. Aggregation follows the
-:class:`~mllm_shap.protocols.estimand.EstimandAggregator` protocol, implemented in
-:mod:`mllm_shap.estimation.estimands`.
-
-Partial samples
----------------
-
-Below the full table, aggregators compare per size the mean payoff with and without the
-player. Shapley weights sizes equally, Banzhaf by :math:`\binom{n-1}{k} / 2^{n-1}`, both
-renormalised over sizes with both means. Both converge with coverage; only the full table
-guarantees efficiency (:ref:`theory-partial-samples`, :doc:`../guides/choosing_an_estimator`).
+:class:`~mllm_shap.RunManifest`. Aggregators follow the
+:class:`~mllm_shap.protocols.estimand.EstimandAggregator` protocol
+(:mod:`mllm_shap.estimation.estimands`). On partial samples they use per-size means:
+:ref:`theory-partial-samples`.
 
 Choosing an estimand
 --------------------

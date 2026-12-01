@@ -1,2 +1,2 @@
-hello world -> (0.5, 0.5)
-goodbye world -> (0.5, 0.5)
+Cancel my old phone plan today -> (0.1667, 0.1667, 0.1667, 0.1667, 0.1667, 0.1667)
+Cancel my plan -> (0.3333, 0.3333, 0.3333)

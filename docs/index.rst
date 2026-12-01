@@ -1,19 +1,18 @@
 mllm-shap
 =========
 
-Shapley-value attributions for conversational language models. ``mllm-shap``
-separates *what you measure* (the estimand: Shapley or Banzhaf), *how you sample
-coalitions* (the estimator) and *how you score outputs* (the value function), and
-archives every run so it can be reproduced and re-analysed.
+Shapley-value attributions for conversational language models. ``mllm-shap`` separates
+what you measure (estimand: Shapley or Banzhaf), how you sample coalitions (estimator) and
+how you score outputs (value function), and archives every run for reanalysis.
 
 What an explanation shows
 -------------------------
 
-Ask a model a question, then see which part of the input decided the answer: a
-region of a photo, a spoken word or a typed word. Each part is removed in turn and
-the answer re-scored, and the credit adds up to the answer's total change.
+Which photo region, spoken word or typed word (:doc:`guides/visualization`) decided a
+model's answer? Parts are removed, the answer re-scored; credit adds up to the total
+change.
 
-.. grid:: 1 1 3 3
+.. grid:: 1 1 2 2
    :gutter: 2
 
    .. grid-item-card:: Where in the picture?
@@ -21,24 +20,16 @@ the answer re-scored, and the credit adds up to the answer's total change.
       :link: guides/image_backends
       :link-type: doc
 
-      "Is there a dog in this picture?" Qwen2.5-VL-3B says yes. Two of 36 cells,
-      holding a walker and a small dog, carry most of that answer.
+      "Is there a dog in this picture?" Qwen2.5-VL-3B says yes. Two of 36 cells, a
+      walker and a small dog, carry most of it.
 
    .. grid-item-card:: Which spoken word?
-      :img-top: _static/notebook_figures/audio_question_constant.png
+      :img-top: _static/notebook_figures/audio_question_affiliated.png
       :link: guides/audio_backends
       :link-type: doc
 
-      Asked aloud whether the speed of sound varies with frequency "at constant
-      temperature", Qwen2-Audio-7B says no; the word "constant" drives it.
-
-   .. grid-item-card:: Which typed word?
-      :img-top: _static/notebook_figures/viz_tokens_text.png
-      :link: guides/visualization
-      :link-type: doc
-
-      A refund request: "yes", "no." and "laptop" push the model's answer, "opened
-      it." pulls against it.
+      "Is Aldi's affiliated with Trader Joe's?" Qwen2-Audio-7B says yes; the spoken
+      word "affiliated" carries it.
 
 Start here
 ----------
@@ -50,57 +41,56 @@ Start here
       :link: guides/getting_started
       :link-type: doc
 
-      Install ``mllm-shap`` and explain a first prompt, then check that the values
-      add up.
+      Install, explain a first prompt, check the values add up.
 
    .. grid-item-card:: How a run works
       :link: guides/pipeline
       :link-type: doc
 
-      The stages of an explanation run, its counters, archives and hooks.
+      Stages of a run, counters, archives and hooks.
 
    .. grid-item-card:: Theory
       :link: theory/shapley_values
       :link-type: doc
 
-      Shapley axioms, cooperative games, estimands, and when they diverge.
+      Cooperative games, Shapley axioms, estimands and when they diverge.
 
    .. grid-item-card:: Applications
       :link: guides/applications
       :link-type: doc
 
-      Business, compliance, and LLM operations use cases for attribution.
+      Business, compliance and operations use cases.
 
    .. grid-item-card:: API reference
       :link: api
       :link-type: doc
 
-      Typed public modules, protocols, and re-exported symbols.
+      Public modules, protocols and re-exported symbols.
 
    .. grid-item-card:: Examples
       :link: examples
       :link-type: doc
 
-      Runnable Jupyter notebooks with end-to-end walkthroughs (estimands,
-      masking, runtime, exact and approximate estimation).
+      Runnable notebooks, end to end: estimands, masking, runtime, exact and
+      approximate estimation.
 
    .. grid-item-card:: Citing
       :link: citing
       :link-type: doc
 
-      How to cite ``mllm-shap`` and the methods behind it.
+      Citing ``mllm-shap`` and its methods.
 
    .. grid-item-card:: Contributing
       :link: contributing
       :link-type: doc
 
-      Development setup, quality gates and pull request conventions.
+      Setup, quality gates, pull requests.
 
    .. grid-item-card:: Knowledge vault
       :link: https://github.com/Pawlo77/MLLM-SHAP/blob/main/knowledge/mllm-shap.md
 
-      Architecture, design decisions, known issues and papers, kept as an
-      Obsidian vault in the repository.
+      Architecture, decisions, known issues and papers: an Obsidian vault in the
+      repository.
 
 How it compares
 ---------------
@@ -192,10 +182,7 @@ Quick install
 
    pip install mllm-shap
 
-Requires Python 3.12 or newer. See :doc:`guides/getting_started` for a full
-walkthrough.
-
-Optional extras:
+Python 3.12 or newer; walkthrough: :doc:`guides/getting_started`. Optional extras:
 
 .. code-block:: bash
 
@@ -211,7 +198,7 @@ Optional extras:
    pip install "mllm-shap[audio-semantic]" # SpeechBERTScore encoder and recognizer
    pip install "mllm-shap[image]"          # image players and fills
 
-See :doc:`guides/extending` for the full extras and entry-point matrix.
+Extras and entry points: :doc:`guides/extending`.
 
 .. toctree::
    :hidden:

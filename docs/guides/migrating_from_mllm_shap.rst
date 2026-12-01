@@ -2,14 +2,13 @@ Coming from legacy MLLM-Shap
 ============================
 
 ``mllm-shap`` replaces the `legacy MLLM-Shap <https://github.com/Pawlo77/MLLM-Shap-legacy>`_
-research code: same algorithms, new configuration, result types and some defaults.
-Below: explainers, utilities, changed behaviour.
+research code: same algorithms; new configuration, result types and some defaults.
 
 Explainers to estimators
 ------------------------
 
-Legacy MLLM-Shap had one class per estimator and sampling variant. Here the estimator
-is a name in ``explanation.estimator`` and the variant lives in the budget keys:
+Legacy classes per estimator and variant map to ``explanation.estimator`` plus budget
+keys:
 
 .. list-table::
    :header-rows: 1
@@ -40,14 +39,14 @@ is a name in ``explanation.estimator`` and the variant lives in the budget keys:
      - ``neyman_cc``
      - ``fraction < 1.0``
 
-The estimand is its own key, ``explanation.estimand`` (``shapley`` or ``banzhaf``),
-and every result carries the label (:doc:`estimands`).
+The estimand is its own key, ``explanation.estimand`` (``shapley`` or ``banzhaf``), and
+every result carries it (:doc:`estimands`).
 
 Utilities to value functions
 ----------------------------
 
-Legacy experiments named their utilities U1 to U4 (not the use cases of
-:doc:`value_functions`). Their ``explanation.value_fn`` settings:
+Legacy experiments named their utilities U1 to U4 (unrelated to the use cases of
+:doc:`value_functions`):
 
 .. list-table::
    :header-rows: 1
@@ -72,22 +71,22 @@ Legacy experiments named their utilities U1 to U4 (not the use cases of
      - None: ``embedding_euclidean`` was removed in 0.7 because it depends on vector
        scale and answer length; use ``embedding_cosine``
 
-Since 0.7 ``embedding_cosine`` defaults to a sentence encoder; ``model_states`` keeps
-the legacy pooled states of the explained model.
+Since 0.7 ``embedding_cosine`` defaults to a sentence encoder; ``model_states`` keeps the
+legacy pooled states of the explained model.
 
 Behaviour that changed
 ----------------------
 
-- ``tfidf_cosine`` fits IDF weights once on all outputs of the run instead of per
-  comparison, so scores compare across coalitions.
-- Results report ``base_value`` and ``grand_value``, so you can check that values sum
-  to their difference. Axiom tests enforce it; nothing checks it at run time. Exact
-  results match ``PreciseShapExplainer`` on additive games.
+- ``tfidf_cosine`` fits IDF once on all of a run's outputs, not per comparison, so scores
+  compare across coalitions.
+- Results report ``base_value`` and ``grand_value``; values should sum to their difference.
+  Axiom tests enforce it; runs do not check it. Exact results match
+  ``PreciseShapExplainer`` on additive games.
 - Archives keep the base generation and every coalition output;
-  :meth:`~mllm_shap.ExplainRunner.reanalyze` recomputes attributions with another
-  value function or normalizer without model calls.
-- :meth:`~mllm_shap.masking.codec.MaskCodec.hash_mask` uses BLAKE2b, so hashes are
-  process-independent and not comparable with legacy ones.
+  :meth:`~mllm_shap.ExplainRunner.reanalyze` recomputes attributions with another value
+  function or normalizer without model calls.
+- :meth:`~mllm_shap.masking.codec.MaskCodec.hash_mask` uses BLAKE2b: hashes are
+  process-independent and differ from legacy ones.
 - Model, generation and explanation settings live in one validated
-  :class:`~mllm_shap.ExplainConfig` (:doc:`config`), not in keyword arguments and
-  model config objects.
+  :class:`~mllm_shap.ExplainConfig` (:doc:`config`), not keyword arguments and model
+  config objects.

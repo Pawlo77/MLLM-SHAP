@@ -1,9 +1,9 @@
 Masking views
 =============
 
-A partitioner splits a conversation into players; an absence policy renders the prompt
-a coalition sees. Both run here on "Cancel my old phone plan today", then message
-players and config. The snippets share one snapshot.
+A partitioner splits a conversation into players; an absence policy renders the prompt a
+coalition sees. Both run on "Cancel my old phone plan today", then message players and
+config. The snippets share one snapshot.
 
 Partition tokens
 ----------------
@@ -21,15 +21,15 @@ Partition tokens
 
 .. guide-result:: masking_partition
 
-Six words, six players, :math:`2^6 = 64` coalitions. Ids come from the snapshot id and
-token position, so they are stable and follow mask-bit order in the manifest.
+Six words, six players, :math:`2^6 = 64` coalitions. Ids come from snapshot id and token
+position: stable, in mask-bit order in the manifest.
 
 Absence policies
 ----------------
 
 A :class:`~mllm_shap.CoalitionMask` marks present players;
-:class:`~mllm_shap.masking.MaskBuilder` renders the prompt the backend gets. The
-coalition {Cancel, phone, plan} under three policies:
+:class:`~mllm_shap.masking.MaskBuilder` renders the prompt for the backend. Coalition
+{Cancel, phone, plan} under three policies:
 
 .. code-block:: python
 
@@ -44,8 +44,8 @@ coalition {Cancel, phone, plan} under three policies:
 
 .. guide-result:: masking_absence_policies
 
-``infill`` asks a masked language model for each absent word (extra ``infill``,
-default ``roberta-base``):
+``infill`` asks a masked language model for each absent word (extra ``infill``, default
+``roberta-base``):
 
 .. code-block:: python
 
@@ -59,7 +59,7 @@ default ``roberta-base``):
    Cancel your cell phone plan .
 
 Recorded with mllm-shap 0.11.1 and transformers 5.24.1; the docs build has no model
-weights, so it does not re-run this snippet.
+weights to re-run it.
 
 .. list-table::
    :header-rows: 1
@@ -83,19 +83,19 @@ weights, so it does not re-run this snippet.
        removal stays on-manifold
      - ``model`` (``roberta-base``), ``revision``, ``image_fill``
 
-Policies edit only the partitioner's spans (``PlayerSet.spans``) and never
-re-tokenise; other text and whitespace stay. Audio players (:doc:`alignment`) are cut
-by ``delete`` and silenced by the others; image fills: :doc:`image_backends`. Effect on
-the model: :doc:`../theory/masking`.
+Policies edit only the partitioner's spans (``PlayerSet.spans``) and never re-tokenise;
+other text and whitespace stay. ``delete`` cuts audio players (:doc:`alignment`), the
+others silence them; image fills: :doc:`image_backends`. Trade-offs:
+:doc:`../theory/masking`.
 
 Message players
 ---------------
 
 ``players: messages`` (:class:`~mllm_shap.masking.MessagePartitioner`) makes each
 non-empty message a player labelled ``"<role>[/<speaker>] <n>: "`` plus its first 30
-characters (``n`` counts from 1). ``delete`` empties an absent message; ``pad`` and
-``neutral`` replace its text. Option ``roles`` (default: all) keeps other roles, such
-as the system prompt, always present; ``players: tokens`` takes it too:
+characters (``n`` from 1). ``delete`` empties an absent message; ``pad`` and ``neutral``
+replace its text. Option ``roles`` (default: all) keeps other roles, such as the system
+prompt, always present; ``players: tokens`` takes it too:
 
 .. code-block:: python
 
@@ -135,8 +135,8 @@ as the system prompt, always present; ``players: tokens`` takes it too:
 Resolve plugins from config
 ---------------------------
 
-Built-ins include the ``tokens``, ``sentences`` and ``messages`` partitions (audio and
-image ones: :doc:`alignment`, :doc:`image_backends`) and the four policies above.
+Built-ins: the ``tokens``, ``sentences`` and ``messages`` partitions (audio and image:
+:doc:`alignment`, :doc:`image_backends`) and the four policies above.
 :class:`~mllm_shap.ExplainRunner` resolves them from ``explanation.players`` and
 ``explanation.absence_policy``:
 

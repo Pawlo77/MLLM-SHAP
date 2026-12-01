@@ -1,8 +1,7 @@
 Getting started
 ===============
 
-Install the package, aggregate a toy game, explain a short prompt and check the two
-numbers every Shapley explanation is checked against.
+Install, aggregate a toy game, explain a short prompt and check that the values add up.
 
 Installation
 ------------
@@ -24,8 +23,8 @@ From a clone (development uses `uv <https://docs.astral.sh/uv/>`_):
 Your first aggregation
 ----------------------
 
-A coalition mask says which players are present; the payoff :math:`v(S)` scores
-that coalition. Estimand aggregators turn masks and payoffs into attributions. On a
+A coalition mask says which players are present; the payoff :math:`v(S)` scores that
+coalition. Estimand aggregators turn masks and payoffs into attributions. On a
 three-player majority game Shapley and Banzhaf disagree:
 
 .. code-block:: python
@@ -55,9 +54,9 @@ Why they differ: :doc:`estimands`.
 Explain a short prompt
 ----------------------
 
-Build a :class:`~mllm_shap.ConversationSnapshot`, validate an
-:class:`~mllm_shap.ExplainConfig` and call :class:`~mllm_shap.ExplainRunner`. The
-``mock`` backend needs no model, GPU or extra:
+Build a :class:`~mllm_shap.ConversationSnapshot` and an :class:`~mllm_shap.ExplainConfig`,
+then call :class:`~mllm_shap.ExplainRunner`. The ``mock`` backend needs no model, GPU or
+extra:
 
 .. code-block:: python
 
@@ -73,7 +72,7 @@ Build a :class:`~mllm_shap.ConversationSnapshot`, validate an
    )
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="refund my order"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    config = ExplainConfig.model_validate({
        "backend": {"kind": "mock", "model_id": "stub"},
@@ -98,20 +97,20 @@ Build a :class:`~mllm_shap.ConversationSnapshot`, validate an
 
 .. guide-result:: getting_started_explain
 
-Each token of ``"refund my order"`` is a player. ``base_value`` is the payoff of the
-fully masked prompt, ``grand_value`` of the full prompt, and Shapley values split the
-difference. With the default ``identity`` normalizer this efficiency check holds for
-every exact run; verify it first when an attribution looks wrong.
+Each of the six words is a player. ``base_value`` scores the fully masked prompt,
+``grand_value`` the full prompt; Shapley values split the difference. With the default
+``identity`` normalizer this holds for every exact run; check it first when an
+attribution looks wrong.
 
-Without ``archive.path: ""`` the run is archived under ``./runs/{run_id}``, and a
-re-run raises :exc:`~mllm_shap.errors.ArchiveExistsError` unless ``on_exists`` is
-``overwrite`` (:doc:`config`).
+Without ``archive.path: ""`` the run is archived under ``./runs/{run_id}``; a re-run
+raises :exc:`~mllm_shap.errors.ArchiveExistsError` unless ``on_exists`` is ``overwrite``
+(:doc:`config`).
 
 Label results for archives
 --------------------------
 
-Each run carries a :class:`~mllm_shap.RunManifest` with the estimand, estimator,
-value function and players. It round-trips through JSON:
+Each run carries a :class:`~mllm_shap.RunManifest` with estimand, estimator, value
+function and players. It round-trips through JSON:
 
 .. code-block:: python
 
@@ -128,10 +127,10 @@ value function and players. It round-trips through JSON:
 Which estimator?
 ----------------
 
-``exact`` scores all :math:`2^n` coalitions, so it suits short prompts only. For longer
-inputs pick ``leverage``, ``proxy`` (extra ``proxy``), ``kernel_banzhaf``, ``mc``,
-``complementary`` or ``neyman_cc`` with ``budget.per_player`` a few times the player
-count. Decision table: :doc:`choosing_an_estimator`; code: :doc:`approximation`.
+``exact`` scores all :math:`2^n` coalitions: short prompts only. For longer inputs pick
+``leverage``, ``proxy`` (extra ``proxy``), ``kernel_banzhaf``, ``mc``, ``complementary``
+or ``neyman_cc`` with ``budget.per_player`` a few times the player count. Decision table:
+:doc:`choosing_an_estimator`; code: :doc:`approximation`.
 
 Next: :doc:`pipeline` (inside a run), :doc:`cli`, :doc:`config`, :doc:`backends`,
 logging (:doc:`runtime`) and the notebooks in :doc:`../examples`.

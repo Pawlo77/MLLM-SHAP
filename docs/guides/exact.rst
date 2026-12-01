@@ -1,10 +1,10 @@
 Using the exact estimator
 =========================
 
-:class:`~mllm_shap.estimation.exact.ExactEstimator` lazily enumerates all
-:math:`2^n` coalitions and hands attribution to the run's estimand. Cost: :math:`2^n`
-backend calls, 64 for six words; the base generation doubles as the grand coalition.
-Below: direct use, bitmask iteration, the budget guard, plugins, a pipeline run.
+:class:`~mllm_shap.estimation.exact.ExactEstimator` lazily enumerates all :math:`2^n`
+coalitions and leaves aggregation to the run's estimand. Cost: :math:`2^n` backend calls,
+64 for six words, minus the grand coalition taken from the base generation. Below: direct
+use, bitmask iteration, the budget guard, plugins, a pipeline run.
 
 Quick start
 -----------
@@ -61,7 +61,7 @@ Quick start
 Bitmask iteration
 -----------------
 
-For many players, iterate packed integers and decode on demand:
+For many players, iterate packed integers and decode as needed:
 
 .. code-block:: python
 
@@ -78,7 +78,7 @@ For many players, iterate packed integers and decode on demand:
 Budget requirement
 ------------------
 
-Exact enumeration needs ``budget_fraction=1.0``:
+It needs ``budget_fraction=1.0``:
 
 .. code-block:: python
 
@@ -100,7 +100,7 @@ Exact enumeration needs ``budget_fraction=1.0``:
 Plugin resolution
 -----------------
 
-The pipeline builds it through the registry, passing a
+The pipeline builds it through the registry with a
 :class:`~mllm_shap.plugins.context.PluginContext`:
 
 .. code-block:: python
@@ -126,8 +126,7 @@ The pipeline builds it through the registry, passing a
 Inside the pipeline
 -------------------
 
-In a run, the hot store serves the grand coalition :math:`N` from the base
-generation:
+In a run the hot store serves the grand coalition :math:`N` from the base generation:
 
 .. code-block:: python
 
@@ -141,7 +140,7 @@ generation:
    )
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="is it in stock"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    config = ExplainConfig.model_validate({
        "backend": {"kind": "mock", "model_id": "stub"},

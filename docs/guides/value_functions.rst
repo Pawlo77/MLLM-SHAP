@@ -1,15 +1,15 @@
 Using value functions
 =====================
 
-A value function scores a coalition's output against the base generation
-:math:`y_N` (the full prompt's output) and returns the payoff :math:`v(S)`.
-``explanation.value_fn`` names it. Below: each family, faithfulness checks,
-normalizers, and last how to choose. Every built-in declares its contract:
+A value function scores a coalition's output against the base generation :math:`y_N`
+(the full prompt's output): the payoff :math:`v(S)`. ``explanation.value_fn`` names it.
+Below: each family, faithfulness checks, normalizers, how to choose. Each built-in
+declares its contract:
 
 .. value-table::
 
 Cost is work per coalition beyond generation; teacher-forced functions generate no
-coalition answers. A function the backend cannot serve fails with
+coalition answers. A function the backend cannot serve raises
 :exc:`~mllm_shap.errors.ConfigError` before any generation.
 
 TF-IDF cosine
@@ -35,8 +35,8 @@ TF-IDF cosine
 
 .. guide-result:: value_tfidf
 
-:meth:`~mllm_shap.value.tfidf.TfIdfCosineValue.fit` runs once on all outputs of the
-run (on reanalysis, of the archive), so every coalition shares the IDF weights.
+:meth:`~mllm_shap.value.tfidf.TfIdfCosineValue.fit` runs once on all of the run's (or
+archive's) outputs, so coalitions share the IDF weights.
 
 Embedding similarity
 --------------------
@@ -55,10 +55,10 @@ Embedding similarity
 
 .. guide-result:: value_embedding
 
-The default ``encoder``, sentence-transformers ``all-MiniLM-L6-v2`` (extra
-``semantic``), embeds both answers' text, so any backend works and ``reanalyze``
-matches ``explain``. ``encoder: model_states`` uses the explained model's pooled
-states, ``static`` or ``contextual`` per ``explanation.embedding_mode``:
+The default ``encoder``, sentence-transformers ``all-MiniLM-L6-v2`` (extra ``semantic``),
+embeds both answers' text, so any backend works and ``reanalyze`` matches ``explain``.
+``encoder: model_states`` uses the explained model's pooled states, ``static`` or
+``contextual`` per ``explanation.embedding_mode``:
 
 .. code-block:: yaml
 
@@ -68,13 +68,12 @@ states, ``static`` or ``contextual`` per ``explanation.embedding_mode``:
      plugin_options:
        embedding_cosine: {encoder: model_states}
 
-Without similarity training, pooled states rank answer pairs poorly; hence the
-default. Only ``transformers`` has them: the mean of the output tokens' input
-embeddings (``static``) or last hidden state (``contextual``). Other backends would
-give meaningless 8-dimensional hash vectors, so the run fails with
-:exc:`~mllm_shap.errors.ConfigError` unless ``allow_hash_embeddings`` is set (tests
-only). Archives store text only, so ``reanalyze`` in ``model_states`` mode scores hash
-vectors and differs from ``explain``.
+Pooled states, untrained for similarity, rank answer pairs poorly; hence the default.
+Only ``transformers`` has them: the mean of the output tokens' input embeddings
+(``static``) or last hidden state (``contextual``). Other backends would give meaningless
+8-dimensional hash vectors, so the run raises :exc:`~mllm_shap.errors.ConfigError` unless
+``allow_hash_embeddings`` is set (tests only). Archives store text only, so ``reanalyze``
+in ``model_states`` mode scores hash vectors and differs from ``explain``.
 
 Self-confidence: ``self_logprob``
 ---------------------------------
@@ -91,24 +90,24 @@ Self-confidence: ``self_logprob``
 
 :math:`v(S)` is the mean log probability of the tokens generated for :math:`S`, in
 :math:`(-\infty, 0]`; empty output scores 0. It ignores :math:`y_N`, so a confident
-unrelated answer scores high; ``tf_logprob`` measures fidelity. The alias ``logprob``
-warns for one minor version. Backends without
-:class:`~mllm_shap.protocols.backend.SupportsLogprobs` (``mock``, ``lmstudio``) fail
-with :exc:`~mllm_shap.errors.ConfigError`; a record without logprobs raises
-:exc:`~mllm_shap.errors.LogprobsUnavailableError`; ``reanalyze`` refuses archives
-without them (:doc:`backends`).
+unrelated answer scores high; ``tf_logprob`` measures fidelity. The alias ``logprob`` warns
+for one minor version. Backends without
+:class:`~mllm_shap.protocols.backend.SupportsLogprobs` (``mock``, ``lmstudio``) raise
+:exc:`~mllm_shap.errors.ConfigError`; a record without logprobs raises
+:exc:`~mllm_shap.errors.LogprobsUnavailableError`; ``reanalyze`` refuses archives without
+them (:doc:`backends`).
 
 Teacher-forced scores
 ---------------------
 
-These score a fixed continuation under each coalition prompt with one forward pass:
+One forward pass scores a fixed continuation under each coalition prompt:
 
 - ``tf_logprob``: :math:`v(S) = \frac1\ell\sum_t \log p(y_{N,t} \mid y_{N,<t}, x_S)`,
   the target of Captum, ContextCite and TextGenSHAP. ``reduce: sum`` drops
   :math:`1/\ell`.
-- ``tf_jsd``: :math:`v(S) = -\sum_t \mathrm{JSD}(P_N \Vert P_S)` over the next-token
-  distributions along :math:`y_N`, so :math:`v(N) = 0`. ``top_k`` (default 20) keeps
-  that many candidates per position and buckets the rest.
+- ``tf_jsd``: :math:`v(S) = -\sum_t \mathrm{JSD}(P_N \Vert P_S)` over next-token
+  distributions along :math:`y_N`, so :math:`v(N) = 0`. ``top_k`` (default 20) candidates
+  per position are kept, the rest bucketed.
 - ``contrastive``: :math:`v(S) = \log p(t \mid x_S) - \log p(f \mid x_S)` for options
   ``target`` and ``foil``, such as ``" I can't"`` against ``" Sure"``.
 - ``label_margin``: :math:`v(S) = \log p(t \mid x_S) - \log \sum_{l \ne t} p(l \mid x_S)`
@@ -122,10 +121,10 @@ These score a fixed continuation under each coalition prompt with one forward pa
      plugin_options:
        contrastive: {target: " I can't", foil: " Sure"}
 
-They need :class:`~mllm_shap.protocols.backend.SupportsTeacherForcing`
-(``transformers`` with text or audio, ``mock``). Scores are archived, so ``reanalyze``
-reproduces ``explain``. :meth:`~mllm_shap.ExplainRunner.rescore` scores an archive of
-another value function from its masks, with forward passes only:
+They need :class:`~mllm_shap.protocols.backend.SupportsTeacherForcing` (``transformers``
+with text or audio, ``mock``). Scores are archived, so ``reanalyze`` reproduces
+``explain``. :meth:`~mllm_shap.ExplainRunner.rescore` scores another value function's
+archive from its masks, with forward passes only:
 
 .. code-block:: python
 
@@ -138,7 +137,7 @@ another value function from its masks, with forward passes only:
    )
 
    snapshot = ConversationSnapshot.from_turns(
-       (Turn((Message(role=Role.USER, text="alpha beta gamma"),)),)
+       (Turn((Message(role=Role.USER, text="Cancel my old phone plan today"),)),)
    )
 
    def config(value_fn: str, archive: str = "") -> ExplainConfig:
@@ -166,17 +165,16 @@ another value function from its masks, with forward passes only:
 Semantic scores from encoders
 -----------------------------
 
-- ``bertscore``: BERTScore F1 of greedy token matching against :math:`y_N`
-  (``encoder``, ``layer``, optional ``baseline``), batched per instance. The best
-  text-only stand-in for log probability.
-- ``nli_logodds``: :math:`v(S) = \log\frac{p}{1-p}`, with :math:`p` the geometric
-  mean of both entailment directions. Catches negation that similarity misses.
-  ``question`` is prepended to both answers.
-- ``semascore``: per aligned transcript segment, cosine of contextual word vectors
-  times one minus character error, weighted by closeness to ``reference``.
+- ``bertscore``: BERTScore F1 of greedy token matching against :math:`y_N` (``encoder``,
+  ``layer``, optional ``baseline``), batched per instance; the best text-only stand-in
+  for log probability.
+- ``nli_logodds``: :math:`v(S) = \log\frac{p}{1-p}`, :math:`p` the geometric mean of
+  both entailment directions; catches negation that similarity misses. ``question`` is
+  prepended to both answers.
+- ``semascore``: per aligned transcript segment, cosine of contextual word vectors times
+  one minus character error, weighted by closeness to ``reference``.
 
-Encoders load lazily (extra ``semantic``) and go into the manifest. Here a toy encoder
-stands in:
+Encoders load lazily (extra ``semantic``) and are recorded in the manifest. A toy encoder:
 
 .. code-block:: python
 
@@ -198,10 +196,10 @@ stands in:
 Spoken answers
 --------------
 
-``speech_bertscore`` matches WavLM frames of the two answers' audio greedily by
-cosine (precision), so recordings need not align (extra ``audio-semantic``).
-``transcribed`` transcribes both answers with a fixed recognizer and scores the text
-with a wrapped value function, ignoring how they sound:
+``speech_bertscore`` matches WavLM frames of both answers' audio greedily by cosine
+(precision), so recordings need not align (extra ``audio-semantic``). ``transcribed``
+transcribes both answers with a fixed recognizer and scores the text with a wrapped value
+function, ignoring how they sound:
 
 .. code-block:: yaml
 
@@ -210,42 +208,41 @@ with a wrapped value function, ignoring how they sound:
      plugin_options:
        transcribed: {value_fn: bertscore, recognizer: openai/whisper-base}
 
-Both read ``GenerationRecord.audio_path``, which only a custom backend sets so far.
+Both read ``GenerationRecord.audio_path``, so far set only by custom backends.
 
 Judge reference
 ---------------
 
-``judge_grade`` asks a judge (any backend, options ``backend`` and ``model_id``) how
-well an answer keeps :math:`y_N`'s meaning, 1 to 5, and returns the
-probability-weighted grade, which rarely ties. It reads digit probabilities under
-teacher forcing, else averages ``samples`` generations. One call per distinct answer;
-above ``max_coalitions`` (2000) answers it refuses unless ``allow_large_judge``. Use
-it on a subset to check cheaper functions.
+``judge_grade`` asks a judge (any backend; options ``backend``, ``model_id``) how well an
+answer keeps :math:`y_N`'s meaning, 1 to 5, and returns the probability-weighted grade,
+which rarely ties. It reads digit probabilities under teacher forcing, else averages
+``samples`` generations. One call per distinct answer; above ``max_coalitions`` (2000)
+answers it refuses unless ``allow_large_judge``. Use it on a subset to check cheaper
+functions.
 
 Word error rate and faithfulness
 --------------------------------
 
-``reference_wer`` scores correctness against option ``reference``: the exact
-transcript earns 1, ignoring case and punctuation.
-:func:`~mllm_shap.value.wer.word_error_rate` is the bare metric.
+``reference_wer`` scores correctness against option ``reference``: the exact transcript
+earns 1, ignoring case and punctuation. :func:`~mllm_shap.value.wer.word_error_rate` is
+the bare metric.
 
-:func:`~mllm_shap.deletion_curve` removes the top ``k`` players at once, for each
-``k``, and rescores the rest; a lower :attr:`~mllm_shap.DeletionCurve.area` means the
-value falls sooner. Use another value function than the explanation's, or the check
-is circular. ``backend=`` reuses the explained run's model:
+:func:`~mllm_shap.deletion_curve` removes the top ``k`` players at once, for each ``k``,
+and rescores the rest; a lower :attr:`~mllm_shap.DeletionCurve.area` means the value
+falls sooner. Use another value function than the explanation's, or the check is
+circular. ``backend=`` reuses the explained run's model:
 
 .. code-block:: python
 
    curve = await deletion_curve(wer_config, snapshot, output.result.values)
    print(curve.removed, curve.values, round(curve.area, 3))
 
-:func:`~mllm_shap.compute_removal_metrics` takes a payoff function instead. On an
-additive game over "Cancel my old phone plan today", the true ranking drops the value
-at once and the reversed one holds it:
+:func:`~mllm_shap.compute_removal_metrics` takes a payoff function instead. On an additive
+game over "Cancel my old phone plan today", the true ranking drops the value at once, the
+reversed one holds it:
 
 .. code-block:: python
 
-   import matplotlib.pyplot as plt
    import numpy as np
 
    from mllm_shap import compute_removal_metrics
@@ -256,14 +253,27 @@ at once and the reversed one holds it:
    def game(present):
        return float(weights @ np.asarray(present, dtype=float))
 
-   fig, ax = plt.subplots(figsize=(5.5, 3))
-   for label, ranking in (("true ranking", weights), ("reversed ranking", -weights)):
-       metrics = compute_removal_metrics(ranking, game)
-       ax.plot(metrics.ks, metrics.deletion_values, marker="o", label=label)
+   curves = {
+       label: compute_removal_metrics(ranking, game)
+       for label, ranking in (("true ranking", weights), ("reversed ranking", -weights))
+   }
+   for label, metrics in curves.items():
        print(f"{label}: deletion area {metrics.deletion_area:.2f}")
-   ax.set_xlabel("top-k players removed")
-   ax.set_ylabel("v(S) of the rest")
-   ax.legend()
+
+.. guide-result:: value_deletion_areas
+
+.. dropdown:: Code for this figure
+
+   .. code-block:: python
+
+      import matplotlib.pyplot as plt
+
+      fig, ax = plt.subplots(figsize=(5.5, 3))
+      for label, metrics in curves.items():
+          ax.plot(metrics.ks, metrics.deletion_values, marker="o", label=label)
+      ax.set_xlabel("top-k players removed")
+      ax.set_ylabel("v(S) of the rest")
+      ax.legend()
 
 .. guide-result:: value_deletion_curve
    :figure:
@@ -272,19 +282,17 @@ at once and the reversed one holds it:
          removals.
    :caption: Deletion curves of an additive game, weights drawn with seed 1 (mllm-shap 0.11.1)
 
-:func:`~mllm_shap.removal_metrics` is the model version
-(:class:`~mllm_shap.RemovalMetrics`): deletion and insertion curves,
-comprehensiveness, sufficiency, normalised ``aopc``, win rate against size-matched
-random sets and, with ``threshold``, the smallest flip and restore sets.
-``explained_with`` flags a circular check. Notebook:
+:func:`~mllm_shap.removal_metrics` is the model version (:class:`~mllm_shap.RemovalMetrics`):
+deletion and insertion curves, comprehensiveness, sufficiency, normalised ``aopc``, win
+rate against size-matched random sets and, with ``threshold``, the smallest flip and
+restore sets. ``explained_with`` flags a circular check. Notebook:
 :doc:`../notebooks/faithfulness_and_interactions`.
 
 Normalizers
 -----------
 
-Normalizers rescale attributions for display and leave payoffs alone, so
-``base_value`` and ``grand_value`` compare across them. Efficiency holds only for
-``identity``.
+Normalizers rescale attributions for display and leave payoffs alone, so ``base_value``
+and ``grand_value`` compare across them. Values add up only under ``identity``.
 
 .. code-block:: python
 
@@ -296,9 +304,8 @@ Normalizers rescale attributions for display and leave payoffs alone, so
 
 .. guide-result:: value_normalizer
 
-Keys: ``identity``, ``abs_sum``, ``power_shift``, ``min_max``. Theory:
-:doc:`../theory/value_functions`; every function and normalizer on one archive:
-:doc:`../notebooks/archive_reanalyze`.
+Keys and transforms: :doc:`../theory/value_functions`; every function and normalizer on
+one archive: :doc:`../notebooks/archive_reanalyze`.
 
 Choosing a value function
 -------------------------
@@ -347,6 +354,6 @@ By what the backend returns and what the answer looks like:
      - Expected grade of a judge model; never at dataset scale
 
 Baselines: ``tfidf_cosine`` (shared rare words, as TokenSHAP), ``embedding_cosine``,
-``reference_wer``, ``self_logprob``. A cheaper function whose attributions correlate
-above 0.9 with a costlier one can replace it; test that on your data with
-``reanalyze`` and ``rescore``.
+``reference_wer``, ``self_logprob``. A cheaper function whose attributions correlate above
+0.9 with a costlier one can replace it; test that on your data with ``reanalyze`` and
+``rescore``.

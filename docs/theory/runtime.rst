@@ -1,21 +1,20 @@
 Runtime core
 ============
 
-The runtime layer executes coalition evaluations: archive, dedup registry, hot store and
-scheduler, then failures and progress.
+The runtime layer runs coalition evaluations: archive, dedup registry, hot store,
+scheduler, failures and progress.
 
 Run archive
 -----------
 
-:class:`~mllm_shap.runtime.archive.RunArchive` writes a
+:class:`~mllm_shap.runtime.archive.RunArchive` writes one
 :class:`~mllm_shap.runtime.archive.CoalitionRecord` (packed mask, timing, cache-hit flag) per
-coalition to ``archive.sqlite``, with the text beside it, so
-:meth:`~mllm_shap.runtime.archive.RunArchive.history_lazy` streams rows without loading all
-generations. The directory also holds ``manifest.json`` (:class:`~mllm_shap.RunManifest`)
-and the base generation. ``reanalyze`` recomputes payoffs from the stored generations.
+coalition to ``archive.sqlite`` with the text beside it;
+:meth:`~mllm_shap.runtime.archive.RunArchive.history_lazy` streams rows lazily. The directory also holds ``manifest.json`` (:class:`~mllm_shap.RunManifest`)
+and the base generation; ``reanalyze`` rescores the stored generations.
 :meth:`~mllm_shap.runtime.archive.RunArchive.open` refuses an existing archive unless
-``on_exists`` is ``"overwrite"``; :meth:`~mllm_shap.runtime.archive.RunArchive.load` reads one
-and checks its schema version.
+``on_exists`` is ``"overwrite"``; :meth:`~mllm_shap.runtime.archive.RunArchive.load` checks
+the schema version.
 
 Coalition deduplication
 -----------------------
@@ -29,10 +28,10 @@ packed mask, absence policy, model id and generation settings with SHA-256.
 Hot store
 ---------
 
-:class:`~mllm_shap.runtime.store.HotResultStore`, an LRU from coalition key to text,
-buffers a run's outputs in :class:`~mllm_shap.ExplainRunner` until scored. Its :math:`2^n`
-capacity prevents early eviction; memory grows only with coalitions evaluated. The grand
-coalition is seeded from the base generation.
+:class:`~mllm_shap.runtime.store.HotResultStore`, an LRU from coalition key to text, holds
+a run's outputs until scored. Capacity :math:`2^n` prevents early eviction; memory grows
+with coalitions evaluated. The base
+generation seeds the grand coalition.
 
 Scheduling
 ----------
@@ -40,24 +39,24 @@ Scheduling
 :class:`~mllm_shap.runtime.scheduler.InferenceScheduler` checks the hot store, then the dedup
 registry, then takes a ``max_inflight`` slot and calls the backend.
 :class:`~mllm_shap.runtime.scheduler.SchedulerMetrics` counts ``requested``, ``executed``,
-``deduplicated``, ``cache_hits`` and ``kv_cache_hits``. Example: ``exact`` on "Cancel my old
-phone plan today" (``mock`` backend) reports 64 requested, 63 executed and 1 cache hit, the
-grand coalition.
+``deduplicated``, ``cache_hits`` and ``kv_cache_hits``. ``exact`` on "Cancel my old phone
+plan today" (``mock`` backend) reports 64 requested, 63 executed and 1 cache hit (the grand
+coalition).
 
 Failure semantics
 ~~~~~~~~~~~~~~~~~
 
 The first backend exception ends the run. The scheduler cancels pending jobs, collects
-simultaneous failures (so none is reported as "never retrieved") and re-raises the first.
-No metrics or attributions are returned; the archive keeps completed outputs.
+simultaneous failures (none is reported as "never retrieved") and re-raises the first. No
+metrics or attributions come back; the archive keeps completed outputs.
 
 Progress callbacks
 ~~~~~~~~~~~~~~~~~~
 
 A :class:`~mllm_shap.runtime.progress.CoalitionProgress` passed to
 :class:`~mllm_shap.runtime.scheduler.InferenceScheduler` or :class:`~mllm_shap.ExplainRunner`
-gets synchronous ``on_coalitions_planned`` and ``on_coalition_finished`` calls; the default
-:class:`~mllm_shap.runtime.progress.NullCoalitionProgress` costs almost nothing.
+gets synchronous ``on_coalitions_planned`` and ``on_coalition_finished`` calls. The default,
+:class:`~mllm_shap.runtime.progress.NullCoalitionProgress`, costs almost nothing.
 
 See also
 --------

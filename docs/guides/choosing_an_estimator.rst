@@ -1,9 +1,9 @@
 Choosing an estimator
 =====================
 
-Each requested coalition costs one model generation; cache hits are free. Pick the
-estimator, then its budget; the table at the end is the reference. Code: :doc:`approximation`;
-formulas: :doc:`../theory/approximation` and :doc:`../theory/regression_estimators`.
+Each requested coalition costs one generation; cache hits are free. Pick the estimator,
+then its budget; the closing table is the reference. Code: :doc:`approximation`; formulas:
+:doc:`../theory/approximation`, :doc:`../theory/regression_estimators`.
 
 Picking an estimator
 --------------------
@@ -17,48 +17,49 @@ Picking an estimator
 
    Illustrative, condensed from :ref:`the decision table <which-to-choose>`.
 
-``base_value`` and ``grand_value`` are evaluated exactly. With ``identity``
-normalization the values sum to ``grand_value - base_value`` under ``leverage`` and on
-the full table; otherwise the gap shrinks as the budget grows. Errors against budget:
-:doc:`estimator_benchmark`; adapting them to your prompts:
-:ref:`theory-choosing-a-budget`.
+``base_value`` and ``grand_value`` are always exact. With ``identity`` normalization the
+values sum to ``grand_value - base_value`` under ``leverage`` and on the full table;
+elsewhere the gap shrinks as the budget grows. Error against budget:
+:doc:`estimator_benchmark`; for your prompts: :ref:`theory-choosing-a-budget`.
 
 What a budget costs
 -------------------
 
-``budget.fraction`` scales the :math:`2^n` coalitions of the full table. The snippet
-plots what each estimator requests at 10 %:
+``budget.fraction`` scales the :math:`2^n` coalitions of the full table. What each
+estimator requests at 10 %:
 
-.. code-block:: python
+.. dropdown:: Code for this figure
 
-   import matplotlib.pyplot as plt
+   .. code-block:: python
 
-   from mllm_shap import (
-       ComplementaryEstimator,
-       ExactEstimator,
-       MonteCarloEstimator,
-       NeymanEstimator,
-       PlayerSet,
-   )
+      import matplotlib.pyplot as plt
 
-   sizes = range(4, 15)
-   estimators = {  # label: (estimator, budget.fraction, marker)
-       "exact (full table)": (ExactEstimator(), 1.0, "o"),
-       "complementary, leverage, kernel_banzhaf, proxy": (ComplementaryEstimator(), 0.1, "s"),
-       "mc": (MonteCarloEstimator(), 0.1, "."),
-       "neyman_cc, phase one": (NeymanEstimator(), 0.1, "^"),
-   }
-   figure, axis = plt.subplots(figsize=(6.5, 3.5), layout="constrained")
-   for label, (estimator, fraction, marker) in estimators.items():
-       counts = [
-           sum(1 for _ in estimator.sample_masks(
-               PlayerSet(player_ids=tuple(f"p{i}" for i in range(n))), fraction, False, 0
-           ))
-           for n in sizes
-       ]
-       axis.plot(sizes, counts, marker=marker, label=label)
-   axis.set(yscale="log", xlabel="players n", ylabel="coalitions requested")
-   axis.legend(fontsize="small")
+      from mllm_shap import (
+          ComplementaryEstimator,
+          ExactEstimator,
+          MonteCarloEstimator,
+          NeymanEstimator,
+          PlayerSet,
+      )
+
+      sizes = range(4, 15)
+      estimators = {  # label: (estimator, budget.fraction, marker)
+          "exact (full table)": (ExactEstimator(), 1.0, "o"),
+          "complementary, leverage, kernel_banzhaf, proxy": (ComplementaryEstimator(), 0.1, "s"),
+          "mc": (MonteCarloEstimator(), 0.1, "."),
+          "neyman_cc, phase one": (NeymanEstimator(), 0.1, "^"),
+      }
+      figure, axis = plt.subplots(figsize=(6.5, 3.5), layout="constrained")
+      for label, (estimator, fraction, marker) in estimators.items():
+          counts = [
+              sum(1 for _ in estimator.sample_masks(
+                  PlayerSet(player_ids=tuple(f"p{i}" for i in range(n))), fraction, False, 0
+              ))
+              for n in sizes
+          ]
+          axis.plot(sizes, counts, marker=marker, label=label)
+      axis.set(yscale="log", xlabel="players n", ylabel="coalitions requested")
+      axis.legend(fontsize="small")
 
 .. guide-result:: choosing_budget_counts
    :figure:
@@ -67,20 +68,19 @@ plots what each estimator requests at 10 %:
          exact grows as 2 to the n; mc stays at a tenth of it; the paired estimators
          follow mc above their 2n + 2 floor; neyman_cc phase one grows more slowly.
 
-Up to :math:`n = 7` the paired estimators sit on their :math:`2n + 2` floor, which
-keeps every singleton pair, and they round odd counts down to whole pairs; ``mc``'s
-floor is 2. ``neyman_cc`` shows phase one; the runner adds phase two up to the same
-budget. ``output.metrics.executed`` counts the backend calls left after deduplication
-and the base generation.
+Up to :math:`n = 7` the paired estimators sit on their :math:`2n + 2` floor (every
+singleton pair) and round odd counts down to whole pairs; ``mc``'s floor is 2. ``neyman_cc``
+shows phase one; the runner adds phase two up to the same budget.
+``output.metrics.executed`` counts backend calls left after deduplication and the base
+generation.
 
-Past about 25 players any fraction of :math:`2^n` is more coalitions than a backend
-can serve. Set the count instead (one budget key per run):
+Past about 25 players any fraction of :math:`2^n` is too many. Set a count instead (one
+budget key per run):
 
 - ``budget.evaluations: 2000``: 2000 coalitions, empty and grand included.
 - ``budget.per_player: 4``: :math:`\lceil 4n \rceil` coalitions.
 
-Floors and the :math:`2^n` ceiling still apply; ``exact`` accepts only
-``fraction: 1.0``.
+Floors and the :math:`2^n` ceiling still apply; ``exact`` takes only ``fraction: 1.0``.
 
 .. code-block:: yaml
 
@@ -89,37 +89,33 @@ Floors and the :math:`2^n` ceiling still apply; ``exact`` accepts only
      budget:
        per_player: 4
 
-A run that plans more than :math:`2^{\text{max\_players}}` coalitions
-(``explanation.max_players``, default 24), so any full-table run on more players,
-raises :exc:`~mllm_shap.errors.ConfigError` before any model call. Lower the budget,
-coarsen the players or raise the limit.
+A run planning more than :math:`2^{\text{max\_players}}` coalitions
+(``explanation.max_players``, default 24), such as a full table on more players, raises
+:exc:`~mllm_shap.errors.ConfigError` before any model call. Lower the budget, coarsen the
+players or raise the limit.
 
 Standard errors
 ---------------
 
-``explanation.stderr: true`` adds a standard error per value (``stderr`` in the
-JSON); ``value ± 1.96 * stderr`` is a 95% interval (1.96: the normal 97.5%
-quantile). Only ``mc`` (size-strata variance, finite-population correction) and
-``exact`` (zero) have one. On the test suite's reference games, ``mc`` intervals
-covered the exact value in 92 to 97% of seeds at 10 to 25% budget. It needs
-``efficiency: none`` and the ``identity`` normalizer; ``reanalyze`` recomputes it.
-``permutation`` has none: the prefixes of one ordering are correlated, and the same
-formula covered only 60 to 82%.
+``explanation.stderr: true`` adds a standard error per value (``stderr`` in the JSON);
+``value ± 1.96 * stderr`` is a 95% interval. Only ``mc`` and ``exact`` (zero) have one. On
+the reference games ``mc`` intervals covered the exact value in 92 to 97% of seeds at 10
+to 25% budget. Needs ``efficiency: none`` and the ``identity`` normalizer; ``reanalyze``
+recomputes it. Formula and why ``permutation`` has none: :ref:`theory-standard-errors`.
 
 Stopping early
 --------------
 
-``budget.stop`` ends sampling early; the budget stays the cap. Every
-``check_every`` coalitions (default 16), after ``min_evaluations`` (default
-:math:`2(n + 1)`), it stops when:
+``budget.stop`` ends sampling early; the budget stays the cap. Every ``check_every``
+coalitions (default 16), after ``min_evaluations`` (default :math:`2(n + 1)`), it stops when
 
-- every 95% interval is at most ``max_ci_width`` wide (``mc`` only);
-- or the ``top_k_stable`` largest players match the previous check (``mc``,
+- every 95% interval is at most ``max_ci_width`` wide (``mc`` only), or
+- the ``top_k_stable`` largest players match the previous check (``mc``,
   ``permutation``).
 
-On the reference games it saved only 0 to 7% of evaluations at equal error; use it
-to reach a target width. :doc:`../notebooks/estimators_semivalues_uncertainty` runs it, the
-standard errors and the budget planner on a toy game.
+It saves few evaluations; use it to reach a target width (:doc:`../theory/uncertainty`).
+:doc:`../notebooks/estimators_semivalues_uncertainty` runs it, standard errors and the
+budget planner on a toy game.
 
 .. code-block:: yaml
 
@@ -131,11 +127,11 @@ Pairwise interactions
 ---------------------
 
 :func:`~mllm_shap.explain_interactions` (extra ``interactions``) returns the order-2
-``k-SII`` matrix via ``shapiq``; a positive entry means two players are worth more
-together than apart. It scores all :math:`2^n` coalitions, so keep inputs short; an
-archive or the ``replay`` backend serves repeats without the model. ``index`` picks
-other indices such as ``FSII`` (Faith-SHAP). The result has player ids, their words
-in ``labels`` and ``top(k)`` for the largest pairs.
+``k-SII`` matrix via ``shapiq``; a positive entry means two players are worth more together
+than apart. It scores all :math:`2^n` coalitions: keep inputs short; an archive or the
+``replay`` backend serves repeats. ``index`` picks others such as
+``FSII`` (Faith-SHAP). The result has player ids, their words in ``labels`` and ``top(k)``
+for the largest pairs.
 
 .. _which-to-choose:
 
@@ -144,11 +140,10 @@ Which to choose
 
 1. Count players: ``len(TokenPartitioner().partition(snapshot).player_ids)``.
 2. If :math:`2^n` generations are affordable, use ``exact``.
-3. Otherwise start with ``proxy`` or ``leverage`` (``kernel_banzhaf`` for Banzhaf)
-   at ``per_player: 8`` and run two seeds.
-4. Raise the budget while the top players still change between seeds.
-5. Record estimator and budget with the results; the run manifest does
-   (:doc:`pipeline`).
+3. Else start with ``proxy`` or ``leverage`` (``kernel_banzhaf`` for Banzhaf) at
+   ``per_player: 8`` with two seeds.
+4. Raise the budget while the top players change between seeds.
+5. Report estimator and budget; the run manifest records both (:doc:`pipeline`).
 
 .. list-table::
    :header-rows: 1

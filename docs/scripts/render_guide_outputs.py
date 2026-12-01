@@ -1,9 +1,9 @@
 """Execute guide snippets and write their output for the ``guide-result`` directive.
 
 A ``.. code-block:: python`` in ``docs/guides`` or ``docs/theory`` followed by
-``.. guide-result:: <id>`` runs; snippets of a page share one namespace, in order,
-inside a temporary directory. Output goes to ``_static/guide_outputs/<id>.txt``;
-``:figure:`` directives get the opened figures as ``<id>.png``.
+``.. guide-result:: <id>`` (also after a ``dropdown`` hiding the code) runs; snippets of
+a page share one namespace, in order, in a temporary directory. Output goes to
+``_static/guide_outputs/<id>.txt``; ``:figure:`` saves opened figures as ``<id>.png``.
 
 Usage::
 
@@ -122,7 +122,8 @@ def scan_page(page: Path) -> PageScan:
         cursor = _skip_blank(lines, after)
         while cursor < len(lines):
             result = _GUIDE_RESULT.match(lines[cursor])
-            if result is None or len(result.group("indent")) != indent:
+            # An outer guide-result keeps a figure visible after a dropdown of code.
+            if result is None or len(result.group("indent")) > indent:
                 break
             attached.add(cursor)
             options, end = _directive_options(lines, cursor + 1)
