@@ -79,7 +79,8 @@ correction). Strata are independent:
    \operatorname{Var}(\hat\phi_i) = \sum_l q_l^2 \bigl(\operatorname{Var}\bar v^{+}_{i,l} + \operatorname{Var}\bar v^{-}_{i,l}\bigr).
 
 A side with one observation uses the pooled payoff variance. Enumerated strata add no
-error, so a full table gives zero.
+error, so a full table gives zero. A player with no stratum observed on both sides has
+value 0 and error ``inf``: no estimate, so no interval and no early stop.
 
 Coverage of :math:`\hat\phi_i \pm 1.96\,\widehat{\mathrm{se}}_i` (1.96: the 97.5% normal
 quantile), 2,000 seeds on the test suite's seven reference games, 25% budget unless

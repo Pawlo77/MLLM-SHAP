@@ -99,7 +99,7 @@ Standard errors
 ---------------
 
 ``explanation.stderr: true`` adds a standard error per value (``stderr`` in the JSON);
-``value ± 1.96 * stderr`` is a 95% interval. Only ``mc`` and ``exact`` (zero) have one. On
+``value ± 1.96 * stderr`` is a 95% interval. Only ``mc`` and ``exact`` (zero) have one; ``inf`` marks a player ``mc`` never observed. On
 the reference games ``mc`` intervals covered the exact value in 92 to 97% of seeds at 10
 to 25% budget. Needs ``efficiency: none`` and the ``identity`` normalizer; ``reanalyze``
 recomputes it. Formula and why ``permutation`` has none: :ref:`theory-standard-errors`.
