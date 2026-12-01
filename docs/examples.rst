@@ -174,10 +174,10 @@ open the ``.ipynb`` on GitHub or browse the full catalog in
      - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/audio_questions_transformers.ipynb>`__
 
    * - :doc:`notebooks/image_explain_transformers`
-     - Qwen2.5-VL-3B looks at six coloured squares through the ``transformers``
-       backend; ``image_grid`` cells explain its answer and ``image_boxes`` with
-       ``label_margin`` explain a yes-no question.
-     - ``[transformers]``, ``[image]``
+     - Qwen2.5-VL-3B answers yes-no questions about six real photos; ``image_grid``
+       and ``image_boxes`` with ``label_margin`` show which regions carry each
+       answer (an OPEN sign, umbrellas, a cat's face against "dog").
+     - ``[transformers]``, ``[image]``, ``[viz]``
      - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/image_explain_transformers.ipynb>`__
 
 .. toctree::
