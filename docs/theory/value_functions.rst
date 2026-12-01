@@ -114,7 +114,7 @@ Normalizers run after aggregation.
      - divide by the sum of absolute values
      - 0.145, 0.199, 0.264, 0.184, −0.025, 0.183
    * - ``power_shift``
-     - shift to non-negative, raise to ``power`` (default 1), scale to sum 1
+     - shift to non-negative, raise to option ``power`` (default 1), scale to sum 1
      - same as ``min_max`` at power 1
    * - ``min_max``
      - scale to :math:`[0, 1]`, then to sum 1

@@ -83,10 +83,10 @@ Column :math:`j = n` comes only from :math:`(N, \emptyset)`, sampled once: each 
 :math:`(v(N) - v(\emptyset))/n`. Masks pair with complements by value, in any order.
 
 An empty cell (:math:`M_{i,j} = 0`) contributes zero and biases small budgets. So after
-:math:`(N, \emptyset)` and the singleton pairs, for each size :math:`2 \le \ell \le n/2`
-the sampler splits the players into blocks of :math:`\ell` and draws their pairs: every
-player sits on both sides at that size. This costs about :math:`n \ln n` pairs; below
-that, random pairs follow and a warning names the empty sizes.
+:math:`(N, \emptyset)` and the singleton pairs, the sampler covers each size
+:math:`2 \le \ell \le n/2`. It splits the players into blocks of :math:`\ell` and draws
+their pairs, so every player sits on both sides at that size. This costs about
+:math:`n \ln n` pairs; below that, random pairs follow and a warning names the empty sizes.
 
 Neyman allocation
 -----------------

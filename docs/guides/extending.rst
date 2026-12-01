@@ -2,8 +2,7 @@ Extending mllm-shap
 ===================
 
 Every stage of a run is a plugin looked up by name in a :class:`~mllm_shap.PluginRegistry`.
-Below: extras, one plugin of each common kind, testing, publishing. The snippets share one
-namespace.
+The snippets share one namespace.
 
 Optional extras
 ---------------

@@ -2,7 +2,7 @@ Audio input
 ===========
 
 Which spoken words decided an audio model's answer? Each word is a player; silencing it
-and re-scoring the answer measures its weight. Below: two examples, then each
+and re-scoring the answer measures its weight. Two examples come first, then each
 backend's audio support and cost.
 
 .. figure:: /_static/notebook_figures/audio_question_constant.png

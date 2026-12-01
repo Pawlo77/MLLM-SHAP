@@ -2,7 +2,6 @@ Visualization
 =============
 
 Renderer plugins turn :class:`~mllm_shap.ExplainRunOutput` attributions into figures.
-Below: renderers, then words, messages, spoken words, image regions and notebook HTML.
 
 Renderers
 ---------

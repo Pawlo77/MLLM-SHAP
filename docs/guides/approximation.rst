@@ -179,7 +179,7 @@ In :class:`~mllm_shap.ExplainConfig`:
 
 Phase one size: ``neyman.initial_num_samples``, else ``neyman.initial_fraction``, else a
 default from the player count. If phase one takes the whole budget, Neyman aggregates it
-alone: up to :math:`2n + 2` masks it scores what complementary scores, above that its
+alone. Up to :math:`2n + 2` masks it scores what complementary scores; above that its
 error is often close (``examples/estimator_comparison.ipynb`` shows a game where it is
 larger). Every key: :doc:`config`.
 

@@ -1,7 +1,8 @@
 Estimator benchmark
 ===================
 
-Every built-in estimator against exact values on five ten-player games, 50 seeds each.
+Six estimators (``mc``, ``complementary``, ``neyman_cc``, ``leverage``,
+``kernel_banzhaf``, ``proxy``) against exact values on five ten-player games, 50 seeds each.
 ``examples/estimator_comparison.ipynb`` (:doc:`../examples`) regenerates the figure and
 tables.
 
@@ -43,9 +44,11 @@ Results
 
 .. figure:: /_static/notebook_figures/estimator_benchmark.png
    :alt: Small multiples against the budget alpha from 2 to 32 on a log axis. Top row
-         Shapley, bottom row Banzhaf. Relative l2 error falls and top-5 overlap rises
-         for every estimator; the Shapley efficiency gap of mc and neyman_cc falls
-         towards zero while leverage stays at zero.
+         Shapley, bottom row Banzhaf. Relative l2 error mostly falls and top-5 overlap
+         mostly rises; at alpha 4 top-5 dips for mc (both rows), complementary and
+         neyman_cc. The
+         Shapley efficiency gap of mc and neyman_cc falls towards zero while leverage
+         stays at zero.
    :width: 100%
 
    Mean over five games and 50 seeds; band: error ± spread; dotted line: the

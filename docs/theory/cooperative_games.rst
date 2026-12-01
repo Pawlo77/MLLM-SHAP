@@ -1,8 +1,7 @@
 Cooperative games
 =================
 
-A cooperative game pays every group of players. Below: the game, marginal contributions,
-``mllm-shap`` types. :doc:`shapley_values` splits the payoff;
+A cooperative game pays every group of players. :doc:`shapley_values` splits the payoff;
 :doc:`estimands` compares other splits.
 
 Players, coalitions and payoffs

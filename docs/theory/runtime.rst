@@ -10,8 +10,9 @@ Run archive
 :class:`~mllm_shap.runtime.archive.RunArchive` writes one
 :class:`~mllm_shap.runtime.archive.CoalitionRecord` (packed mask, timing, cache-hit flag) per
 coalition to ``archive.sqlite`` with the text beside it;
-:meth:`~mllm_shap.runtime.archive.RunArchive.history_lazy` streams rows lazily. The directory also holds ``manifest.json`` (:class:`~mllm_shap.RunManifest`)
-and the base generation; ``reanalyze`` rescores the stored generations.
+:meth:`~mllm_shap.runtime.archive.RunArchive.history_lazy` streams rows lazily. The
+directory also holds ``manifest.json`` (:class:`~mllm_shap.RunManifest`) and the base
+generation; ``reanalyze`` rescores the stored generations.
 :meth:`~mllm_shap.runtime.archive.RunArchive.open` refuses an existing archive unless
 ``on_exists`` is ``"overwrite"``; :meth:`~mllm_shap.runtime.archive.RunArchive.load` checks
 the schema version.
@@ -30,8 +31,7 @@ Hot store
 
 :class:`~mllm_shap.runtime.store.HotResultStore`, an LRU from coalition key to text, holds
 a run's outputs until scored. Capacity :math:`2^n` prevents early eviction; memory grows
-with coalitions evaluated. The base
-generation seeds the grand coalition.
+with coalitions evaluated. The base generation seeds the grand coalition.
 
 Scheduling
 ----------

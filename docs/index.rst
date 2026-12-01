@@ -8,8 +8,8 @@ how you score outputs (value function), and archives every run for reanalysis.
 What an explanation shows
 -------------------------
 
-Which photo region, spoken word or typed word decided a model's answer? Parts are removed, the answer re-scored; credit adds up to the total
-change.
+Which photo region, spoken word or typed word decided a model's answer? Parts are removed,
+the answer re-scored; credit adds up to the total change.
 
 .. grid:: 1 1 3 3
    :gutter: 2

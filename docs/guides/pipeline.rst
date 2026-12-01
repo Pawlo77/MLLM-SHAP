@@ -1,8 +1,7 @@
 How a run works
 ===============
 
-:class:`~mllm_shap.ExplainRunner` runs eight stages from snapshot to attributions. Below:
-stages, run output, archives, hooks, backend reuse.
+:class:`~mllm_shap.ExplainRunner` runs eight stages from snapshot to attributions.
 
 Quick start
 -----------

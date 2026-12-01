@@ -3,8 +3,8 @@ Using estimand aggregators
 
 Estimand aggregators (:mod:`mllm_shap.estimation.estimands`) turn coalition masks and
 payoffs :math:`v(S)` into attributions. Each run records the estimand, so Banzhaf output
-is never reported as Shapley. Below: coalition weights, the run label, semivalues.
-:doc:`getting_started` shows Shapley and Banzhaf disagreeing on a majority game.
+is never reported as Shapley. :doc:`getting_started` shows Shapley and Banzhaf disagreeing
+on a majority game.
 
 Coalition weights
 -----------------

@@ -2,8 +2,7 @@ Image input
 ===========
 
 Which photo regions decided a vision model's answer? Each region is a player; greying it
-out and re-scoring measures its weight. Below: examples, backends, players, fills,
-metrics.
+out and re-scoring measures its weight. Two examples come first.
 
 .. figure:: /_static/notebook_figures/image_shop_open.png
    :alt: A coin shop front; the cell over the small red OPEN sign in the door is

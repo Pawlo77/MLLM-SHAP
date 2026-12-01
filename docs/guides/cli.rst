@@ -3,7 +3,6 @@ Command line
 
 The ``mllm-shap`` command explains prompts without Python, from the
 :class:`~mllm_shap.ExplainRunner` YAML configuration (:doc:`config`) and a JSON snapshot.
-Below: commands, snapshot format, ``explain``, ``reanalyze``, ``plugins``.
 
 .. code-block:: bash
 

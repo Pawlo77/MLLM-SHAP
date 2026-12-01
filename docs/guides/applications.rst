@@ -64,8 +64,8 @@ Use cases
 Model risk management
 ---------------------
 
-Banking supervisors (OCC SR 11-7 and related guidance) expect institutions to validate
-models, document assumptions and monitor drift. Explainability does not replace
+Supervisors expect banks to validate models, document assumptions and monitor drift
+(Federal Reserve SR 11-7, OCC 2011-12). Explainability does not replace
 validation, yet many NLP deployments must produce it. ``mllm-shap`` offers versioned
 :class:`~mllm_shap.ExplainConfig` files, an explicit estimand in every result and stages
 you can validate one by one (estimators sample, estimands weight, value functions score).

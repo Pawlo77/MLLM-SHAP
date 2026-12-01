@@ -3,7 +3,7 @@ Generative backends
 
 A backend answers the base prompt and every coalition prompt; the rest of a run is the
 same for all. Each implements :class:`~mllm_shap.protocols.backend.GenerativeBackend`;
-``backend.kind`` picks one. Below: built-ins, what they return, their settings.
+``backend.kind`` picks one.
 
 Built-in backends
 -----------------

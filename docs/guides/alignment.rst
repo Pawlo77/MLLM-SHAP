@@ -3,8 +3,7 @@ Audio alignment
 
 :class:`~mllm_shap.alignment.SpectrogramGuidedAligner` cuts speech into one
 :class:`~mllm_shap.alignment.AudioSegment` per transcript token, cutting at the quietest,
-steadiest point between words since explanations mask segments. Below: use, method, audio
-players.
+steadiest point between words since explanations mask segments.
 
 Install
 -------

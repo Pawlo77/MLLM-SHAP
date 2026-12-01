@@ -93,7 +93,7 @@ weight is :math:`\binom{n-1}{k}\,w(k, n)`. Each aggregator with default options:
          0.31 at size 0; weighted Banzhaf peaking at sizes 2 and 3.
 
 ``mllm-shap`` 0.11.1. Shapley weighs sizes evenly, Banzhaf favours half-size coalitions,
-the semivalue defaults small ones.
+the semivalue defaults favour small ones.
 
 When Shapley and Banzhaf diverge
 --------------------------------

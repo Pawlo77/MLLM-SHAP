@@ -3,8 +3,7 @@ Using the exact estimator
 
 :class:`~mllm_shap.estimation.exact.ExactEstimator` lazily enumerates all :math:`2^n`
 coalitions and leaves aggregation to the run's estimand. Cost: :math:`2^n` backend calls,
-64 for six words, minus the grand coalition taken from the base generation. Below: direct
-use, bitmask iteration, the budget guard, plugins, a pipeline run.
+64 for six words, minus the grand coalition taken from the base generation.
 
 Quick start
 -----------

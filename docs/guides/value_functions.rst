@@ -3,8 +3,7 @@ Using value functions
 
 A value function scores a coalition's output against the base generation :math:`y_N`
 (the full prompt's output): the payoff :math:`v(S)`. ``explanation.value_fn`` names it.
-Below: each family, faithfulness checks, normalizers, how to choose. Each built-in
-declares its contract:
+Each built-in declares its contract:
 
 .. value-table::
 
@@ -72,7 +71,7 @@ Pooled states, untrained for similarity, rank answer pairs poorly; hence the def
 Only ``transformers`` has them: the mean of the output tokens' input embeddings
 (``static``) or last hidden state (``contextual``). Other backends would give meaningless
 8-dimensional hash vectors, so the run raises :exc:`~mllm_shap.errors.ConfigError` unless
-``allow_hash_embeddings`` is set (tests only). Archives store text only, so ``reanalyze``
+``plugin_options.embedding_cosine.allow_hash_embeddings`` is set (tests only). Archives store text only, so ``reanalyze``
 in ``model_states`` mode scores hash vectors and differs from ``explain``.
 
 Self-confidence: ``self_logprob``

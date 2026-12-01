@@ -74,7 +74,8 @@ Notebooks
      - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/exact_estimation.ipynb>`__
 
    * - :doc:`notebooks/estimator_comparison`
-     - Every estimator against exact Shapley and Banzhaf on five games, budgets
+     - ``mc``, ``complementary``, ``neyman_cc``, ``leverage``, ``kernel_banzhaf`` and
+       ``proxy`` against exact Shapley and Banzhaf on five games, budgets
        ``2n`` to ``32n``
      - ``[viz]``, ``[proxy]``
      - `GitHub <https://github.com/Pawlo77/MLLM-SHAP/blob/main/examples/estimator_comparison.ipynb>`__

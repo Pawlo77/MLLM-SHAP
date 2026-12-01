@@ -18,7 +18,8 @@ Picking an estimator
    Illustrative, condensed from :ref:`the decision table <which-to-choose>`.
 
 ``base_value`` and ``grand_value`` are always exact. With ``identity`` normalization the
-values sum to ``grand_value - base_value`` under ``leverage`` and on the full table;
+values sum to ``grand_value - base_value`` under ``leverage``, on the full table and with
+``efficiency: additive``;
 elsewhere the gap shrinks as the budget grows. Error against budget:
 :doc:`estimator_benchmark`; for your prompts: :ref:`theory-choosing-a-budget`.
 
@@ -195,7 +196,8 @@ Which to choose
      - ``lime``
      - ``per_player: 8`` or more
      - Weighted ridge on random subsets with the reference kernel; coefficients, not
-       Shapley values; ignores the estimand and needs ``efficiency: none``
+       Shapley values; ignores the estimand and needs ``efficiency: none``; options
+       ``kernel_width`` (25) and ``alpha`` (ridge, 1)
    * - A baseline any attribution method must beat
      - ``loo``
      - ``budget.evaluations: n + 2`` past ``max_players``

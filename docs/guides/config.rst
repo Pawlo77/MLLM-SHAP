@@ -136,9 +136,9 @@ key naming no plugin of the run, an unknown option or a wrong type raises
          threshold: 0.5
 
 Options per plugin: absence policies in :doc:`masking`, value functions in
-:doc:`value_functions`, semivalues in :doc:`estimands`, estimators in
-:doc:`choosing_an_estimator`, audio and image players in :doc:`alignment` and
-:doc:`image_backends`. ``backend.options`` (``replay``, ``lmstudio``, ``transformers``):
+:doc:`value_functions`, normalizers in :doc:`../theory/value_functions`, semivalues in
+:doc:`estimands`, estimators in :doc:`choosing_an_estimator`, audio and image players in
+:doc:`alignment` and :doc:`image_backends`. ``backend.options`` (``replay``, ``lmstudio``, ``transformers``):
 :doc:`backends`.
 
 Archive path and re-runs
@@ -146,7 +146,7 @@ Archive path and re-runs
 
 ``explanation.archive.path`` is a template. ``{run_id}`` is the first 16 characters of the
 snapshot id plus a 12-character digest of the configuration (archive settings excluded)
-and model id, so a new estimator, policy, value function, seed or model gets a new
+and model id. A new estimator, policy, value function, seed or model thus gets a new
 directory. Re-running the same config on the same snapshot raises
 :exc:`~mllm_shap.errors.ArchiveExistsError` under ``on_exists: error`` (default);
 ``overwrite`` replaces the archive. ``path: ""`` skips archiving.

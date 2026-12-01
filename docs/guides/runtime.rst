@@ -111,8 +111,8 @@ earlier); re-run ``explain`` to rebuild them. The manifest records:
 
 :meth:`~mllm_shap.ExplainRunner.reanalyze` (:doc:`pipeline`) reproduces ``explain`` with
 the same value function. It raises :exc:`~mllm_shap.errors.ArchiveIncompleteError` for a
-failed run's archive, one missing the grand or empty coalition or full-budget rows, or one
-whose manifest :class:`~mllm_shap.ExplainRunner` did not write.
+failed run's archive, one missing the grand or empty coalition, a full-budget archive
+missing rows, or one whose manifest :class:`~mllm_shap.ExplainRunner` did not write.
 
 Coalition dedup keys
 --------------------

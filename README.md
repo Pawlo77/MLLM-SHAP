@@ -41,7 +41,7 @@ The core needs Python 3.12+, no PyTorch; development uses [uv](https://docs.astr
 
 - Shapley and Banzhaf are separate aggregators; every result and archive records which one ran. `base_value` and `grand_value` let you check `sum(values) == v(N) - v(empty)`.
 - One validated config, a run id derived from it, an archive of every generation: rescore with another value function, no model needed.
-- Partitions, absence policies, estimators, value functions, backends and renderers are entry-point plugins. Built-in estimators: exact, Monte Carlo, complementary, Neyman, Leverage SHAP, Kernel Banzhaf, ProxySHAP.
+- Partitions, absence policies, estimators, value functions, backends and renderers are entry-point plugins. Built-in estimators: exact, Monte Carlo, permutation, complementary, Neyman, Leverage SHAP, Kernel Banzhaf, ProxySHAP, LIME, leave-one-out.
 
 ## Quickstart
 

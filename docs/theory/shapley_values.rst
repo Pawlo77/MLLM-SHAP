@@ -2,8 +2,7 @@ Shapley values and axioms
 =========================
 
 The Shapley value splits :math:`v(N) - v(\emptyset)` among the players of a cooperative game
-(:doc:`cooperative_games`). Below: definition, the four axioms that make it unique, SHAP and
-when to use it.
+(:doc:`cooperative_games`).
 
 Definition
 ----------
@@ -130,9 +129,13 @@ SHAP
 ----
 
 Lundberg & Lee (2017) treat features as players and :math:`v(S)` as the model output when
-only :math:`S` is observed. Under local accuracy (attributions sum to the change from a
-baseline) and missingness (absent features get zero), the Shapley value is the unique
-additive explanation, called SHAP.
+only :math:`S` is observed. Three properties make the Shapley value the unique additive
+explanation, called SHAP:
+
+- local accuracy: attributions sum to the change from a baseline;
+- missingness: absent features get zero;
+- consistency: if the model changes so a feature's marginal contributions never shrink,
+  its attribution does not shrink.
 
 SHAP names a family of methods; the estimand is what a run targets. Averaging sampled
 marginals uniformly targets the Banzhaf index. Averaging within each coalition size, then
