@@ -37,4 +37,5 @@ What each notebook demonstrates, and the extras it needs: [docs gallery](https:/
 - `audio_alignment.ipynb`
 - `mock_audio_backend.ipynb`
 - `audio_explain_transformers.ipynb`
+- `audio_questions_transformers.ipynb`
 - `image_explain_transformers.ipynb`
