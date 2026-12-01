@@ -8,7 +8,7 @@
 import dataclasses
 import logging
 import time
-from collections.abc import Iterator, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from typing import cast
 
 from ..domain.coalition import CoalitionMask
@@ -666,6 +666,7 @@ class ExplainOrchestrator:
         mask: CoalitionMask,
         draw: int = 0,
     ) -> str:
+        kwargs = self._context.config.backend.options.get("processor_kwargs")
         return build_coalition_key(
             snapshot_id=self._context.snapshot.snapshot_id,
             player_ids=player_set.player_ids,
@@ -675,6 +676,7 @@ class ExplainOrchestrator:
             generation=self._context.config.generation,
             draw=draw,
             policy_options=mask_builder.policy_options,
+            processor_kwargs=kwargs if isinstance(kwargs, Mapping) else None,
         )
 
     async def _generate_records(

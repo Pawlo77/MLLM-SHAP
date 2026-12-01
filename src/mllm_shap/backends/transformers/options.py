@@ -48,7 +48,8 @@ class TransformersOptions(BaseModel):
 
     processor_kwargs: dict[str, Any] = Field(default_factory=dict)
     """Extra arguments of the processor call for audio and image prompts, such as
-    ``max_pixels``; recorded in the manifest with the rest of the config."""
+    ``max_pixels``; recorded in the manifest and, when set, hashed into the coalition
+    keys, so archives written with other values do not replay."""
 
 
 def parse_transformers_options(options: Mapping[str, object]) -> TransformersOptions:
