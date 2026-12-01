@@ -1,1 +1,1 @@
-('demo-snap:0:0:0', 'demo-snap:0:0:1', 'demo-snap:0:0:2')
+6 players: demo-snap:0:0:0 ... demo-snap:0:0:5

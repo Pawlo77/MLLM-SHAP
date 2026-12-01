@@ -2,15 +2,14 @@ Coming from legacy MLLM-Shap
 ============================
 
 ``mllm-shap`` replaces the `legacy MLLM-Shap <https://github.com/Pawlo77/MLLM-Shap-legacy>`_
-research code. The algorithms are the same family; the configuration, the result
-types and a few defaults differ. This page maps the old names to the new ones.
+research code: same algorithms, new configuration, result types and some defaults.
+Below: explainers, utilities, changed behaviour.
 
 Explainers to estimators
 ------------------------
 
-legacy MLLM-Shap had one explainer class per estimator and sampling variant. In
-``mllm-shap`` the estimator is a name in ``explanation.estimator`` and the variant
-is expressed with the budget keys:
+Legacy MLLM-Shap had one class per estimator and sampling variant. Here the estimator
+is a name in ``explanation.estimator`` and the variant lives in the budget keys:
 
 .. list-table::
    :header-rows: 1
@@ -41,14 +40,14 @@ is expressed with the budget keys:
      - ``neyman_cc``
      - ``fraction < 1.0``
 
-The estimand is a separate key: ``explanation.estimand`` is ``shapley`` or
-``banzhaf`` and every result carries the label (:doc:`estimands`).
+The estimand is its own key, ``explanation.estimand`` (``shapley`` or ``banzhaf``),
+and every result carries the label (:doc:`estimands`).
 
 Utilities to value functions
 ----------------------------
 
-The legacy MLLM-Shap experiments named their utilities U1 to U4. The corresponding
-``explanation.value_fn`` settings:
+Legacy experiments named their utilities U1 to U4 (not the use cases of
+:doc:`value_functions`). Their ``explanation.value_fn`` settings:
 
 .. list-table::
    :header-rows: 1
@@ -73,26 +72,22 @@ The legacy MLLM-Shap experiments named their utilities U1 to U4. The correspondi
      - None: ``embedding_euclidean`` was removed in 0.7 because it depends on vector
        scale and answer length; use ``embedding_cosine``
 
-Since 0.7 ``embedding_cosine`` embeds the answers with a sentence encoder by
-default; ``model_states`` keeps the legacy pooled states of the explained model.
+Since 0.7 ``embedding_cosine`` defaults to a sentence encoder; ``model_states`` keeps
+the legacy pooled states of the explained model.
 
 Behaviour that changed
 ----------------------
 
-- **Frozen TF-IDF.** ``tfidf_cosine`` fits its IDF weights once on all outputs of
-  the run and scores every coalition with them, instead of refitting per
-  comparison. Scores are therefore comparable across coalitions of one run.
-- **Efficiency is verifiable.** Results report ``base_value`` and ``grand_value``
-  (the empty and grand coalitions), so you can check that the values sum to their
-  difference; the axiom tests enforce it. Nothing checks it at run time. Exact results match ``PreciseShapExplainer`` on additive
-  games.
-- **Archives store generations.** A run archive keeps the base generation and
-  every coalition output; :meth:`~mllm_shap.ExplainRunner.reanalyze` recomputes
-  payoffs and attributions with another value function or normalizer without new
-  model calls.
-- **Mask hashes are process-independent.**
-  :meth:`~mllm_shap.masking.codec.MaskCodec.hash_mask` uses BLAKE2b, so hashes
-  written by legacy MLLM-Shap are not comparable with the ones ``mllm-shap`` produces.
-- **One configuration object.** Model, generation and explanation settings live in
-  one validated :class:`~mllm_shap.ExplainConfig` (:doc:`config`) instead of
-  separate keyword arguments and model config objects.
+- ``tfidf_cosine`` fits IDF weights once on all outputs of the run instead of per
+  comparison, so scores compare across coalitions.
+- Results report ``base_value`` and ``grand_value``, so you can check that values sum
+  to their difference. Axiom tests enforce it; nothing checks it at run time. Exact
+  results match ``PreciseShapExplainer`` on additive games.
+- Archives keep the base generation and every coalition output;
+  :meth:`~mllm_shap.ExplainRunner.reanalyze` recomputes attributions with another
+  value function or normalizer without model calls.
+- :meth:`~mllm_shap.masking.codec.MaskCodec.hash_mask` uses BLAKE2b, so hashes are
+  process-independent and not comparable with legacy ones.
+- Model, generation and explanation settings live in one validated
+  :class:`~mllm_shap.ExplainConfig` (:doc:`config`), not in keyword arguments and
+  model config objects.
