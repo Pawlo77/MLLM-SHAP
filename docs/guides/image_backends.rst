@@ -1,6 +1,36 @@
 Image input
 ===========
 
+Ask a vision language model about a photo and see which regions decided its answer.
+Each region is a player; painting it grey and re-scoring the answer measures how
+much it mattered, so you can check that an answer rests on the right evidence.
+
+.. figure:: /_static/notebook_figures/image_shop_open.png
+   :alt: A coin shop front; the cell over the small red OPEN sign in the door is
+         shaded red.
+
+   "Is the shop open?" Qwen2.5-VL-3B says yes, and the credit sits on the small
+   OPEN sign in the door, not on the neon lettering or the window display.
+
+.. figure:: /_static/notebook_figures/image_rain.png
+   :alt: A crowded street with umbrellas; the cells over the umbrellas are shaded red.
+
+   "Is it raining?" No raindrops are visible; the answer comes from the umbrellas.
+
+.. figure:: /_static/notebook_figures/image_cat_not_dog.png
+   :alt: A cat lying on a couch; the cells over its face are shaded blue.
+
+   "Is there a dog in this picture?" The model says no; the cat's face is the
+   evidence against (blue).
+
+Values are log-odds of "Yes" against "No" (``value_fn: label_margin``) over a 6 by
+6 grid. Notebook, with named boxes and opposite questions on one photo:
+:doc:`/notebooks/image_explain_transformers`; the heatmap and other views:
+:doc:`visualization`.
+
+Backends
+--------
+
 A message can carry :class:`~mllm_shap.ImagePart` content (a file path or encoded
 bytes) next to its text. Image players cover pixel regions; absent ones are painted
 with a fill, and the backend decides what the model sees. Images need the ``image``

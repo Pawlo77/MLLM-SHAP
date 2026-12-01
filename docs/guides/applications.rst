@@ -10,6 +10,24 @@ as the numeric scores.
 Theory background: :doc:`../theory/shapley_values`, :doc:`../theory/estimands`.
 Hands-on usage: :doc:`getting_started`, :doc:`estimands`.
 
+What the evidence looks like
+----------------------------
+
+Two questions a review team asks, answered on real models:
+
+- *Did the model answer for the right reason?* A vision model says a shop is open;
+  the explanation shows the answer rests on the small OPEN sign in the door
+  (:doc:`image_backends`).
+- *Why did the assistant disagree with the reference?* A voice model answers a
+  spoken question with "no" where the reference says "yes"; one spoken word,
+  "constant", drives that answer (:doc:`audio_backends`).
+
+.. figure:: /_static/notebook_figures/image_shop_open.png
+   :alt: A coin shop front with the cell over the OPEN sign shaded red.
+   :width: 70%
+
+   Grounding check: the credit for "the shop is open" sits on the OPEN sign.
+
 Regulated and high-stakes decisions
 -----------------------------------
 

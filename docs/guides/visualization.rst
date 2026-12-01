@@ -101,11 +101,12 @@ For audio players (``players: sgpa_segments``, :doc:`alignment`),
 :func:`~mllm_shap.viz.plot_audio_segments` colours each word's stretch of audio by
 its value over the waveform and its energy.
 
-.. figure:: /_static/notebook_figures/viz_audio.png
-   :alt: Waveform of a spoken sentence with word segments coloured by value.
+.. figure:: /_static/notebook_figures/audio_question_affiliated.png
+   :alt: Waveform of a spoken question with word segments coloured by value;
+         "affiliated" is strong red.
 
-   "curiosity" and "I" shape the model's reading of the speaker's mood most;
-   "at" counts slightly against it.
+   Qwen2-Audio-7B hears "Is Aldi's affiliated with Trader Joe's?" and answers yes;
+   "affiliated" carries most of it (:doc:`../notebooks/audio_questions_transformers`).
 
 With the ``sgpa_segments`` option ``text_roles: [user]`` the words of typed user
 messages are players too, so typed and spoken words share one run and one colour
@@ -116,7 +117,26 @@ each audio message, shaded on the same scale as the text.
    :alt: A typed question and a spoken answer, words shaded on one colour scale,
          with the spoken answer's waveform below.
 
-   Typed and spoken words of one explanation.
+   Typed and spoken words of one explanation (a text model reading the masked
+   transcript, to show the layout).
+
+Image regions
+-------------
+
+For image players (``players: image_grid`` or ``image_boxes``, :doc:`image_backends`),
+:func:`~mllm_shap.viz.plot_image_players` shades each cell or box over the picture.
+Opacity grows with the value's size, so regions near zero leave the photo as it is.
+
+.. figure:: /_static/notebook_figures/image_tongue.png
+   :alt: A boxer dog with its tongue out; the cells over the tongue are shaded red.
+
+   "Is the dog's tongue sticking out?" Qwen2.5-VL-3B says yes, and the credit sits
+   on the tongue, not on the rest of the dog
+   (:doc:`../notebooks/image_explain_transformers`).
+
+:func:`~mllm_shap.viz.plot_conversation` draws a picture strip below each message
+that holds an image, on the same scale as the words, so a run with
+``question: true`` shows whether the answer came from the photo or the question.
 
 Jupyter HTML
 ------------

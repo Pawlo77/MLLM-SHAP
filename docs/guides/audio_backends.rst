@@ -1,6 +1,33 @@
 Audio input
 ===========
 
+Ask an audio language model a question out loud and see which spoken words decided
+its answer. Each word of the recording is a player; silencing it and re-scoring the
+answer measures how much it mattered.
+
+.. figure:: /_static/notebook_figures/audio_question_constant.png
+   :alt: Waveform of a spoken question with one segment per word; the word
+         "constant" is shaded strong blue.
+
+   Qwen2-Audio-7B hears "Does the speed of sound vary with changes in frequency at
+   constant temperature?" and answers no (the reference answer is yes). The spoken
+   word "constant" alone pulls the answer toward "No" (blue), so the disagreement
+   traces back to one phrase.
+
+.. figure:: /_static/notebook_figures/audio_question_affiliated.png
+   :alt: Waveform of a spoken question; the word "affiliated" is shaded strong red.
+
+   "Is Aldi's affiliated with Trader Joe's?": the stretch of audio that says
+   "affiliated" carries the "Yes" (red).
+
+Values are log-odds of "Yes" against "No" (``value_fn: label_margin``) and add up to
+the gap between the full and the silenced recording. Notebook:
+:doc:`/notebooks/audio_questions_transformers`; typed and spoken words on one colour
+scale and other views: :doc:`visualization`.
+
+Backends
+--------
+
 A message can carry :class:`~mllm_shap.AudioPart` content next to its text. With
 ``players: sgpa_segments`` (:doc:`alignment`) the absence policies cut or silence
 the samples of absent words, and the backend decides what the model hears.
