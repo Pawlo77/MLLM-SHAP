@@ -279,7 +279,7 @@ reversed one holds it:
    :alt: Two deletion curves over six players. The true ranking falls from 3.9 to
          near 0 after two removals; the reversed ranking stays near 4 until four
          removals.
-   :caption: Deletion curves of an additive game, weights drawn with seed 1 (mllm-shap 0.11.1)
+   :caption: Deletion curves of an additive game, weights drawn with seed 1
 
 :func:`~mllm_shap.removal_metrics` is the model version (:class:`~mllm_shap.RemovalMetrics`):
 deletion and insertion curves, comprehensiveness, sufficiency, normalised ``aopc``, win

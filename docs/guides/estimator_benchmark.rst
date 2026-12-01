@@ -53,7 +53,7 @@ Results
 
    Mean over five games and 50 seeds; band: error ± spread; dotted line: the
    :math:`2n + 2` floor. No Banzhaf gap panel. ``examples/estimator_comparison.ipynb``,
-   mllm-shap 0.11.1, seeds 0 to 49.
+   mllm-shap 0.11.3, seeds 0 to 49.
 
 Shapley
 -------

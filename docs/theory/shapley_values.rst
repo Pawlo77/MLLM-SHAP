@@ -102,7 +102,7 @@ approach it as the budget grows. The running example, exact, ``mock`` backend,
    :alt: Waterfall chart. Six bars for the words of the prompt stack up from zero; five rise
          and "plan" dips slightly. Their sum equals the grey bar v(N) minus v(empty), 0.765.
 
-Mock backend, seed 42, ``mllm-shap`` 0.11.1. The six values stack to :math:`v(N) -
+Mock backend, seed 42. The six values stack to :math:`v(N) -
 v(\emptyset) = 0.765`; "plan" lowers the payoff.
 
 Symmetry

@@ -188,7 +188,7 @@ Neyman's second phase:
    :alt: Bars of coalitions drawn per size. mc and complementary cover sizes 0 to 10;
          neyman_cc skips sizes 4 to 6.
 
-Seed 42, ``mllm-shap`` 0.11.1. All three take every one-word and nine-word coalition.
+Seed 42. All three take every one-word and nine-word coalition.
 ``neyman_cc`` spends phase one on sizes 2, 3, 7 and 8, so here it never sees sizes 4 to 6.
 
 .. _theory-choosing-a-budget:
