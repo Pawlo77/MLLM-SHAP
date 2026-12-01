@@ -37,6 +37,17 @@ def test_a_full_table_has_no_standard_error() -> None:
     assert exact == [0.0] * 6
 
 
+def test_a_player_with_no_observed_stratum_has_no_finite_interval() -> None:
+    """Its value is a placeholder 0, so a standard error of 0 claimed certainty."""
+    # Player 0 is in every coalition: no stratum ever sees it absent.
+    masks = [(True, False, False), (True, True, False), (True, True, True)]
+    errors = marginal_standard_errors(
+        masks, [0.0, 1.0, 3.0], ShapleyAggregator().coalition_weight
+    )
+    assert errors[0] == float("inf")
+    assert np.isfinite(errors[1:]).all()
+
+
 def test_errors_shrink_as_the_budget_grows() -> None:
     game = reference_games(8)[1]
     small, large = [], []
