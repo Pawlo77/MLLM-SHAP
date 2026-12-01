@@ -8,6 +8,19 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+.. _release-0-11-2:
+
+0.11.2 (2026-12-01)
+-------------------
+
+Fixed
+~~~~~
+
+- ``mc`` standard errors are ``inf`` for a player with no coalition-size stratum observed
+  on both sides. Its value is a placeholder 0, yet its error was 0: the interval claimed
+  an exact value and ``max_ci_width`` could stop early. The CLI writes ``Infinity`` in
+  JSON.
+
 Fixed
 ~~~~~
 
