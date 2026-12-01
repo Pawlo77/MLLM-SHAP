@@ -8,6 +8,13 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+Changed
+~~~~~~~
+
+- The ``transformers`` backend's ``processor_kwargs`` (``max_pixels``, say) are hashed
+  into the coalition keys when set, so runs with other processor settings no longer
+  share cached or archived generations. Runs without them keep their keys.
+
 Fixed
 ~~~~~
 

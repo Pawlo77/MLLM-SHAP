@@ -248,3 +248,22 @@ def test_in_order_content_extends_the_key() -> None:
         generation=GenerationConfig(content_order="in_order"), **args
     )
     assert legacy != in_order
+
+
+def test_processor_kwargs_extend_the_key_only_when_set() -> None:
+    """No processor kwargs keep the golden key; each value gives its own key."""
+    snapshot = GOLDEN_SNAPSHOTS["text"]
+    players = TokenPartitioner().partition(snapshot)
+    args = {
+        "snapshot_id": snapshot.snapshot_id,
+        "player_ids": players.player_ids,
+        "mask_present": tuple(i % 2 == 0 for i in range(players.num_players)),
+        "absence_policy": "delete",
+        "model_id": "org/model",
+        "generation": GenerationConfig(),
+    }
+    golden = "9ff88b02c27950013e194873644729b95312c0b66490efa93b26b7b24b98a335"
+    assert build_coalition_key(**args, processor_kwargs={}) == golden
+    small = build_coalition_key(**args, processor_kwargs={"max_pixels": 50_176})
+    large = build_coalition_key(**args, processor_kwargs={"max_pixels": 200_704})
+    assert len({golden, small, large}) == 3

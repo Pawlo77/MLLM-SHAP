@@ -328,6 +328,24 @@ def test_policy_options_reach_the_archived_coalition_keys(tmp_path: Path) -> Non
     assert keys("custom", {"pad": {"placeholder": "<x>"}}).isdisjoint(default)
 
 
+def test_processor_kwargs_reach_the_archived_coalition_keys(tmp_path: Path) -> None:
+    """Set processor kwargs get their own keys; empty ones keep the default keys."""
+
+    def keys(name: str, kwargs: dict[str, object] | None) -> set[str]:
+        payload = _e2e_config(str(tmp_path / name)).model_dump(mode="python")
+        if kwargs is not None:
+            payload["backend"]["options"] = {"processor_kwargs": kwargs}
+        ExplainRunner(ExplainConfig.model_validate(payload)).explain_sync(
+            _three_token_snapshot()
+        )
+        with RunArchive.load(tmp_path / name) as archive:
+            return {record.coalition_key for record in archive.history_lazy()}
+
+    default = keys("default", None)
+    assert keys("empty", {}) == default
+    assert keys("set", {"max_pixels": 50_176}).isdisjoint(default)
+
+
 def test_text_players_export_no_media_part() -> None:
     labels = (
         ExplainRunner(_e2e_config())
