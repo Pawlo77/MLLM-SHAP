@@ -96,7 +96,8 @@ class ExplainResult:
 
     stderr: tuple[float, ...] | None = None
     """Standard error per value, when requested; ``value +- 1.96 * stderr`` is a 95%
-    interval."""
+    interval. ``inf`` marks a player no stratum was observed for (value 0, no
+    estimate)."""
 
 
 @dataclass(frozen=True, slots=True)

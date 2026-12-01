@@ -2,6 +2,7 @@
 
 import importlib.util
 import json
+import os
 import shutil
 import subprocess
 from collections.abc import Mapping
@@ -49,6 +50,7 @@ def git(cwd: Path, *args: str) -> None:
         cwd=cwd,
         check=True,
         capture_output=True,
+        env={k: v for k, v in os.environ.items() if not k.startswith("GIT_")},
     )
 
 

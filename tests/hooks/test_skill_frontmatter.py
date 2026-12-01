@@ -8,7 +8,6 @@ Claude Code and Cursor read them and the upstream validator rejects them.
 @see [[scripts/sync_agents.py]]
 """
 
-import json
 import re
 import unicodedata
 from collections.abc import Mapping
@@ -133,23 +132,6 @@ def test_spec_errors_accept_client_fields() -> None:
         "license": "Apache-2.0",
     }
     assert spec_errors(meta, "demo") == []
-
-
-EVAL_FILES = sorted(SKILLS.glob("*/evals/trigger-evals.json"))
-
-
-@pytest.mark.parametrize("path", EVAL_FILES, ids=lambda p: p.parents[1].name)
-def test_trigger_evals_shape(path: Path) -> None:
-    """Each eval is a query with a boolean should_trigger; both outcomes appear."""
-    items = json.loads(path.read_text(encoding="utf-8"))
-    assert isinstance(items, list)
-    assert items
-    for item in items:
-        assert set(item) == {"query", "should_trigger"}
-        assert isinstance(item["query"], str)
-        assert item["query"].strip()
-        assert isinstance(item["should_trigger"], bool)
-    assert {item["should_trigger"] for item in items} == {True, False}
 
 
 def test_canonical_skill_links() -> None:

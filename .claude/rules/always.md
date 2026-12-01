@@ -6,46 +6,66 @@ Budgets (`scripts/check_brevity.py`): nested AGENTS.md ≤ 60 lines; docs page �
 
 Notebooks: markdown cell ≤ 150 words, code cell ≤ 40 lines, ≤ 900 markdown words per notebook; read a notebook with `jupyter nbconvert --to script --stdout`, never the raw file.
 
-<!-- Generated from .agents/rules/brevity.mdc by scripts/sync_rules.py; do not edit. -->
+<!-- Generated from .agents/rules/communication.mdc by scripts/sync_rules.py; do not edit. -->
 
-# Brevity
+# Communication
 
-Every line is read again by people and agents. Write the fewest lines that keep the meaning.
+## Replies
 
-- Code: comments say why, never restate the next line. One-line docstrings; add `Args`/`Returns` only for a parameter that name and type do not explain. Functions ≤ 50 statements; module docstring ≤ 12 lines.
-- Reuse before writing: a block that appears twice becomes a helper or a fixture.
-- One home per fact. Link (`[[note]]`, path) instead of restating it in another file.
-- Reference material as tables or lists, not paragraphs. No "Overview", "Introduction" or "Summary" sections. No sentence over 35 words.
-- Delete obsolete code and text; do not deprecate, archive or keep it "for history" (git has it).
-- Budgets (`scripts/check_brevity.py`, run by `make vault-check`; `--list` prints them all): root AGENTS.md ≤ 500 words and 80 lines; README ≤ 900 words; skill ≤ 100 lines and 500 words; rule ≤ 60 lines and 400 words; agent ≤ 40 lines; command ≤ 15 lines. This repository's own: `brevity-local.mdc`.
-- A file at or over budget must not grow: cut or split before adding. Files already over budget when the rule came in are capped at that size (`existing` in `[tool.agent-kit.brevity]`).
-- Reports and PR bodies: findings first; no recap of the task or of code you only read.
+- Answer the question. No acknowledgements, no narration of steps, tools or subagents.
+- Report outcomes, decisions, caveats and questions; details on request. Findings first, no recap of the task.
+- Name exact files, commands, run ids and links so every claim can be checked.
+
+## Writing
+
+Replies, docs, notes, plans, PRs, commits and comments:
+
+- Short, plain, readable in one pass. Lists, tables and diagrams over paragraphs; no paragraph over five lines, no sentence over 35 words.
+- No AI tells (not-X-but-Y, forced triads, hype, stock phrases, bold-label lists, closers, emoji).
+- One home per fact: link a path or note instead of restating it. No new markdown files unless asked.
+
+## Delegation and tokens
+
+- Complex work goes to a subagent that keeps the detail; the main thread keeps the plan, decisions and questions. Simple fan-out stays in the main thread.
+- Batch independent reads, edits and commands into one turn of parallel calls. Read each file once and whole; write each file in one edit; quote only the lines that matter. Read a notebook as a script (`jupyter nbconvert --to script --stdout`).
+- Before hand-off, a subagent reviews the work with skill `review` (Claude Code and Codex: agent `reviewer`); fix and repeat until a round finds nothing. Stop and ask when a round undoes what an earlier one asked for. Reviewers read and reason without running `make check`; run it once, after the last round.
+
+## Push back and ask
+
+- Say so when a request contradicts an earlier decision, a finding or the code, or when a better option exists; recommend, then let the user decide.
+- Never guess: list unknowns as questions.
+
+## Approvals
+
+Free: reading, searching, local checks, local git except commits and what the settings deny, reading a remote host over `ssh`. Ask first, unless the user allowed it in this conversation:
+
+- `git commit`, `git push`, tags, releases, publishing, opening or merging a PR (skill `ship` counts as allowed);
+- cluster jobs (`sbatch`, `srun`, `salloc`, `scancel`); with `AGENT_KIT_CLUSTER=allow` in the session environment they need no approval (the tool's own allow list still applies).
 
 <!-- Generated from .agents/rules/git-commits.mdc by scripts/sync_rules.py; do not edit. -->
 
 # Git commits and pull requests
 
-- Commits, pushes and PRs happen inside skill `ship` (it classifies the branch and merges routine changes itself); outside it, never without the user's explicit permission.
-- One logical change per commit, with its tests and docs: never one commit per file, step or tool run, and no WIP commits; a pull request usually has one to four. When a change spans unrelated concerns, propose a numbered commit plan.
+Approval: rule `communication`. Delivery steps: skill `ship`.
+
+- One logical change per commit, with its tests and docs; no commit per file or step, no WIP commits; a pull request usually has one to four.
 - Message: `type: summary` (`feat`, `fix`, `docs`, `test`, `refactor`, `chore`, `ci`, `build`, `perf`), imperative, no period, ≤ 72 characters; an optional body says what changed and why.
-- Before committing: the exit criteria in `AGENTS.md`, then `git status`, `git diff` and `git log -5`; stage only that commit's files.
-- No AI attribution (`Co-Authored-By: Claude`, `Generated with …`) anywhere; `scripts/strip_watermarks.py` and `pr-title.yaml` enforce it.
-- Never `--no-verify`, amend or force-push; push a feature branch, never `main`; never draft or WIP PRs (the shell guard denies them).
-- After pushing, run `uv run python scripts/pr_follow.py` until it exits 0 (desktop app: `ccd_pr` `get_status` while checks run). It lists red checks, a stale branch, open threads and every comment (Codecov, Copilot): fix red checks in new commits, merge `origin/main` when behind, fix or answer each comment; never hand off on red.
-- PRs open ready for review, titled in commit style, with the body of `.github/pull_request_template.md`.
-- After `gh pr create`: `gh pr edit <n> --add-assignee Pawlo77 --add-label <label>`, with `bug` for `fix`, `documentation` for `docs` and `enhancement` otherwise.
+- Before committing: the exit criteria in `AGENTS.md`, then `git status` and `git diff`; stage only that commit's files.
+- No AI attribution (`Co-Authored-By: Claude`, `Generated with …`) anywhere.
+- Never `--no-verify`, amend or force-push; never push `main`; no draft or WIP PRs.
+- After pushing, run `uv run python scripts/pr_follow.py` until it exits 0; never hand off on red.
+- PR body: `.github/pull_request_template.md`. After `gh pr create`: `gh pr edit <n> --add-assignee Pawlo77 --add-label <label>`, with `bug` for `fix`, `documentation` for `docs` and `enhancement` otherwise.
 
 <!-- Generated from .agents/rules/minimal-diff.mdc by scripts/sync_rules.py; do not edit. -->
 
 # Minimal diff
 
 - Read the surrounding code first; match its naming, types and patterns.
-- Solve the requested task only; no drive-by refactors.
+- Solve the requested task only; no drive-by refactors. When porting, bring over only the slice the task needs.
 - Reuse existing functions before adding abstractions; no one-line helpers; no handling for impossible cases.
-- New behaviour needs tests first (`tdd.mdc`); no tests of the obvious.
-- No new markdown files unless requested.
+- The shortest plain version a reader follows in one pass: flat control flow, descriptive names, one style across the repository.
+- No dead code in what you touch: delete what nothing calls, including code only its own tests call, and those tests.
 - If two approaches work, pick the simpler one that matches the repository.
-- When porting from another repository, bring over only the slice the task needs.
 
 <!-- Generated from .agents/rules/package-boundaries.mdc by scripts/sync_rules.py; do not edit. -->
 

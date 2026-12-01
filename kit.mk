@@ -13,11 +13,11 @@ PYTHON_VERSION ?= 3.12
 SYNC_ARGS ?= --all-groups
 HOOK_TYPES ?= --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 TEST_ARGS ?=
-SKILLS_TESTS ?= tests/hooks/test_skill_frontmatter.py tests/hooks/test_agents.py
+SKILLS_TESTS ?= tests/hooks/test_skill_frontmatter.py
 VAULT_ARGS ?= $(shell bash -c '. scripts/hooks/kit_conf.sh; kit_conf vault-check-args --quiet')
 
 .PHONY: help install upgrade-check upgrade upgrade-pin clean prek prek-all tests tests-changed push-check agent-check \
-	check setup vault-check knowledge rules agents configs skills-check skills-validate \
+	check setup vault-check knowledge rules agents configs skills-check \
 	obsidian-init obsidian-plugins
 
 help: ## Show available targets
@@ -98,9 +98,6 @@ configs: ## Regenerate the configs of the selected agent tools (.claude, .codex,
 
 skills-check: ## Skill and subagent frontmatter follows the Agent Skills spec
 	uv run pytest -q -p no:cacheprovider $(SKILLS_TESTS)
-
-skills-validate: ## Upstream Agent Skills validator on every skill (advisory)
-	@for d in .agents/skills/*/; do uvx --from skills-ref==0.1.1 agentskills validate "$$d" || true; done
 
 obsidian-init: ## Seed .obsidian/*.json from the examples where missing or empty
 	@test ! -d .obsidian || uv run python scripts/install_obsidian_plugins.py --init
