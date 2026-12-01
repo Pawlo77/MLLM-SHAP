@@ -8,7 +8,7 @@ paths:
 # CI
 
 The workflows of this repository, their triggers and the required checks:
-`ci-workflows.mdc`. Settings and branch protection: `.agents/skills/ci/reference.md`.
+`ci-workflows.mdc`; settings and branch protection: `.agents/skills/ci/reference.md` (each when it exists).
 
 ## Conventions
 

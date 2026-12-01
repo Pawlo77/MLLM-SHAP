@@ -1,0 +1,38 @@
+---
+description: How agents reply, write, delegate, save tokens, push back and ask for approval
+alwaysApply: true
+---
+
+# Communication
+
+## Replies
+
+- Answer the question. No acknowledgements, no narration of steps, tools or subagents.
+- Report outcomes, decisions, caveats and questions; details on request. Findings first, no recap of the task.
+- Name exact files, commands, run ids and links so every claim can be checked.
+
+## Writing
+
+Replies, docs, notes, plans, PRs, commits and comments:
+
+- Short, plain, readable in one pass. Lists, tables and diagrams over paragraphs; no paragraph over five lines, no sentence over 35 words.
+- No AI tells (not-X-but-Y, forced triads, hype, stock phrases, bold-label lists, closers, emoji).
+- One home per fact: link a path or note instead of restating it. No new markdown files unless asked.
+
+## Delegation and tokens
+
+- Complex work goes to a subagent that keeps the detail; the main thread keeps the plan, decisions and questions. Simple fan-out stays in the main thread.
+- Batch independent reads, edits and commands into one turn of parallel calls. Read each file once and whole; write each file in one edit; quote only the lines that matter. Read a notebook as a script (`jupyter nbconvert --to script --stdout`).
+- Before hand-off, a subagent reviews the work with skill `review` (Claude Code and Codex: agent `reviewer`); fix and repeat until a round finds nothing. Stop and ask when a round undoes what an earlier one asked for. Reviewers read and reason without running `make check`; run it once, after the last round.
+
+## Push back and ask
+
+- Say so when a request contradicts an earlier decision, a finding or the code, or when a better option exists; recommend, then let the user decide.
+- Never guess: list unknowns as questions.
+
+## Approvals
+
+Free: reading, searching, local checks, local git except commits and what the settings deny, reading a remote host over `ssh`. Ask first, unless the user allowed it in this conversation:
+
+- `git commit`, `git push`, tags, releases, publishing, opening or merging a PR (skill `ship` counts as allowed);
+- cluster jobs (`sbatch`, `srun`, `salloc`, `scancel`); with `AGENT_KIT_CLUSTER=allow` in the session environment they need no approval (the tool's own allow list still applies).
