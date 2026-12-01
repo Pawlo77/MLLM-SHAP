@@ -3,13 +3,16 @@
 Usage: ``python3 scripts/hooks/shell_guard.py "<command>"`` prints one JSON object
 ``{"permission": ..., "reason": ...}``; ``shell_guard.sh`` wraps it for Claude Code,
 Codex and Cursor. Denies skipped hooks, force pushes, amends, malformed commit messages
-and draft or WIP pull requests. Asks before cluster jobs (``sbatch``, ``scancel``, also
-over ``ssh``) and ``rsync``/``scp`` uploads.
+and draft or WIP pull requests. Asks before cluster jobs (``sbatch``, ``srun``,
+``salloc``, ``scancel``, also over ``ssh``; not when the session runs with
+``AGENT_KIT_CLUSTER=allow``), publishing (``uv publish``, ``twine upload``, ``gh release
+create``) and ``rsync``/``scp`` uploads.
 Projects extend the "ask" rules in ``pyproject.toml``, table
 ``[tool.agent-kit.shell-guard]``: ``ask-patterns`` (regexes) and ``ask-scripts``.
 """
 
 import json
+import os
 import re
 import shlex
 import sys
@@ -22,7 +25,8 @@ SEGMENT = re.compile(r"\s*(?:&&|\|\||;|\||\n)\s*")
 ENV_ASSIGN = re.compile(r"^(?:[A-Za-z_][A-Za-z0-9_]*=(?:\S+|\"[^\"]*\"|'[^']*')\s+)+")
 MINUS_M = re.compile(r"""(?:^|\s)-m\s+(?:'([^']*)'|"([^"]*)"|\$'((?:\\'|[^'])*)')""")
 HEREDOC = re.compile(r"""<<-?\s*['"]?(\w+)['"]?\n(.*?)\n\1\b""", re.DOTALL)
-CLUSTER_JOB = re.compile(r"(^|[\s;&|'\"(])(sbatch|scancel)\b")
+PUBLISH = re.compile(r"^(uv\s+publish|twine\s+upload|gh\s+release\s+create)\b")
+CLUSTER_JOB = re.compile(r"(^|[\s;&|'\"(])(sbatch|srun|salloc|scancel)\b")
 ASK_SCRIPTS: tuple[str, ...] = ()
 
 
@@ -51,6 +55,8 @@ WRAPPER = re.compile(
     r"^(?:[({]\s*|(?:env|command|time|nice|sudo|exec)\s+(?:-\S+\s+)*)+"
 )
 SUBSTITUTION = re.compile(r"\$\(([^()]*)\)|`([^`]*)`")
+UV_RUN = re.compile(r"^uv\s+(?:-\S+\s+)*run\s+")
+WORD = re.compile(r"""(?:[^\s'"]+|'[^']*'|"[^"]*")+""")
 SHELL_C = re.compile(r"^(?:bash|sh|zsh|dash)\s+(?:-\w+\s+)*-\w*c\w*\s+")
 VALUE_FLAGS = "mFCct"  # short options that take a value, ending a flag cluster
 GIT_CONFIG_ENV = re.compile(
@@ -187,17 +193,28 @@ def _uploads(part: str) -> bool:
 
 
 def _nested(command: str, part: str, depth: int) -> tuple[str, str] | None:
-    """Classify ``$(...)``, backtick and ``bash -c`` payloads; first non-allow wins."""
+    """Classify ``$(...)``, backtick, ``bash -c`` and ``uv run`` payloads.
+
+    The first non-allow wins. A ``uv run`` payload is each tail that starts at a
+    non-option word, since some uv options take a value; git and gh through ``uv run``
+    ask, because the tool's own git rules match only the bare command.
+    """
     payloads = [a or b for a, b in SUBSTITUTION.findall(command)]
+    tails: list[str] = []
+    if uv_run := UV_RUN.match(part):
+        rest = part[uv_run.end() :]
+        tails = [rest[m.start() :] for m in WORD.finditer(rest) if m[0][0] != "-"]
     if SHELL_C.match(part):
         try:
             payloads.append(shlex.split(part)[-1])
         except ValueError:
             return "ask", "Cannot parse this shell payload; confirm it is intended."
-    for payload in payloads:
+    for payload in payloads + tails:
         result = classify(payload, depth + 1)
         if result[0] != "allow":
             return result
+    if any(re.match(r"(git|gh)(\s|$)", tail) for tail in tails):
+        return "ask", "Run git and gh directly, not through uv run."
     return None
 
 
@@ -212,10 +229,10 @@ def classify(command: str, depth: int = 0) -> tuple[str, str]:
         decision = decision or _pr_decision(part) or _nested(part, part, depth)
         if decision:
             return decision
-        if CLUSTER_JOB.search(part):
+        if CLUSTER_JOB.search(part) and os.environ.get("AGENT_KIT_CLUSTER") != "allow":
             asks.append("submits or cancels cluster jobs")
         elif any(script in part for script in scripts) or any(
-            pattern.search(part) for pattern in patterns
+            pattern.search(part) for pattern in [PUBLISH, *patterns]
         ):
             asks.append("submits, deploys or publishes")
         elif _uploads(part):

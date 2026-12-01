@@ -46,7 +46,8 @@ jobs and their local commands: `local.md` in this folder, when it exists.
 ## Workflows and settings
 
 Workflow table and conventions: `.agents/rules/ci.mdc` and `ci-workflows.mdc`. Repository
-settings and branch protection (applied by the maintainer): [reference.md](reference.md).
+settings and branch protection (applied by the maintainer): `reference.md` in this folder,
+when it exists.
 
 Before pushing a workflow edit: `uvx zizmor --min-severity=medium .github/workflows`
 reports 0 findings (it also runs in prek).

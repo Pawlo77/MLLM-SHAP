@@ -1,14 +1,13 @@
 ---
-description: Smallest correct change; no drive-by refactors
+description: Smallest correct change, written for the humans who maintain it
 alwaysApply: true
 ---
 
 # Minimal diff
 
 - Read the surrounding code first; match its naming, types and patterns.
-- Solve the requested task only; no drive-by refactors.
+- Solve the requested task only; no drive-by refactors. When porting, bring over only the slice the task needs.
 - Reuse existing functions before adding abstractions; no one-line helpers; no handling for impossible cases.
-- New behaviour needs tests first (`tdd.mdc`); no tests of the obvious.
-- No new markdown files unless requested.
+- The shortest plain version a reader follows in one pass: flat control flow, descriptive names, one style across the repository.
+- No dead code in what you touch: delete what nothing calls, including code only its own tests call, and those tests.
 - If two approaches work, pick the simpler one that matches the repository.
-- When porting from another repository, bring over only the slice the task needs.
