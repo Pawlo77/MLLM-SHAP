@@ -46,32 +46,45 @@ ENV = {"ENABLE_STOP_REVIEW": "0", "CLAUDE_CODE_SUBAGENT_MODEL": "sonnet"}
 """Environment of every Claude Code session."""
 
 ALLOW = (
-    "Bash(make check*)",
-    "Bash(make tests*)",
-    "Bash(make prek*)",
-    "Bash(uv run pytest*)",
-    "Bash(uv run ruff*)",
-    "Bash(uv run mypy*)",
-    "Bash(uv run prek*)",
-    "Bash(uv run python .agents/skills/*)",
+    "Bash(make *)",
+    "Bash(uv run *)",
     "Bash(uv lock*)",
     "Bash(uv sync*)",
     "Bash(git status*)",
     "Bash(git diff*)",
     "Bash(git log*)",
-    "Bash(grep *)",
+    "Bash(git show*)",
     "Bash(git branch*)",
-    "Bash(git checkout -b *)",
-    "Bash(git switch -c *)",
-    "Bash(git add *)",
+    "Bash(git add*)",
+    "Bash(git fetch*)",
+    "Bash(git merge*)",
+    "Bash(git pull*)",
+    "Bash(git checkout*)",
+    "Bash(git switch*)",
+    "Bash(git stash*)",
+    "Bash(git worktree*)",
+    "Bash(git rev-parse*)",
+    "Bash(git remote*)",
+    "Bash(git ls-files*)",
+    "Bash(git blame*)",
+    "Bash(git reflog*)",
+    "Bash(git restore*)",
+    "Bash(git rm *)",
+    "Bash(git mv *)",
+    "Bash(git config --get*)",
+    "Bash(ssh *)",
+    "Bash(scp *)",
+    "Bash(rsync *)",
     "Bash(gh *)",
-    "Bash(gh pr view*)",
-    "Bash(gh pr diff*)",
-    "Bash(gh pr checks*)",
-    "Bash(git pull --ff-only*)",
-    "Bash(gh run list*)",
-    "Bash(gh run view*)",
-    "Bash(gh run watch*)",
+    "Bash(grep *)",
+    "Bash(rg *)",
+    "Bash(cat *)",
+    "Bash(head *)",
+    "Bash(tail *)",
+    "Bash(wc *)",
+    "Bash(find *)",
+    "Bash(jq *)",
+    "Bash(ls*)",
     "WebFetch(domain:api.semanticscholar.org)",
     "WebFetch(domain:export.arxiv.org)",
     "WebFetch(domain:arxiv.org)",
@@ -80,10 +93,11 @@ ALLOW = (
     "Read(**)",
     "Edit(src/**)",
     "Edit(tests/**)",
+    "Edit(docs/**)",
+    "Edit(knowledge/**)",
     "Edit(.agents/skills/**)",
     "Edit(.remember/**)",
     "Edit(plans/**)",
-    "Bash(make vault-check*)",
 )
 """Permission rules that are safe in every repository."""
 
@@ -104,10 +118,7 @@ AUTOPILOT = (
     "Bash(git tag v*)",
     "Bash(git tag -a v*)",
     "Bash(git push origin v*)",
-    "Bash(git switch main)",
-    "Bash(make upgrade*)",
     "Bash(uv lock --upgrade*)",
-    "Bash(uv run prek update*)",
 )
 """Added by ``delivery = "autopilot"``: skill ``ship`` commits, pushes and merges."""
 
@@ -142,6 +153,17 @@ DENY = (
     "Bash(gh api *DELETE*)",
     "Bash(gh repo delete*)",
     "Bash(gh * --force*)",
+    "Bash(git branch -D*)",
+    "Bash(git restore .)",
+    "Bash(git restore . *)",
+    "Bash(git checkout -- *)",
+    "Bash(git rm -f*)",
+    "Bash(git stash drop*)",
+    "Bash(git stash clear*)",
+    "Bash(git remote set-url*)",
+    "Bash(git worktree remove --force*)",
+    "Bash(find * -delete*)",
+    "Bash(find * -exec*)",
     "Bash(pip install*)",
     "Bash(pip3 install*)",
     "Bash(pre-commit*)",
@@ -159,6 +181,7 @@ CODEX_APPROVAL = (
     "uv publish",
     "any force push",
     "any push to main",
+    "cluster jobs (sbatch, srun, salloc, scancel) unless AGENT_KIT_CLUSTER=allow",
 )
 """Commands Codex must ask about, whatever the approval mode."""
 
@@ -207,7 +230,10 @@ def claude_settings(root: Path = ROOT) -> dict[str, Any]:
     if answer(root, "ponytail") == "false":
         del marketplaces["ponytail"]
         plugins.remove("ponytail@ponytail")
-    post = [_command(_claude("format_after_edit.sh"), 30, "Formatting with Ruff")]
+    post = [
+        _command(_claude("format_after_edit.sh"), 30, "Formatting with Ruff"),
+        _command(_claude("review_remind.sh"), POST_EDIT_TIMEOUT),
+    ]
     post += [
         _command(_claude(n), POST_EDIT_TIMEOUT) for n in cfg.get("post-edit-hooks", [])
     ]
@@ -257,14 +283,16 @@ def claude_settings(root: Path = ROOT) -> dict[str, Any]:
             "allow": _unique(allow),
             "deny": _unique([*DENY, *cfg.get("deny", [])]),
         },
-        "statusLine": {"type": "command", "command": _claude("statusline.sh")},
     }
 
 
 def codex_hooks(root: Path = ROOT) -> dict[str, Any]:
     """Return the content of ``.codex/hooks.json``."""
     cfg = _table(root)
-    post = [_command(_codex("format_after_edit.sh"), 30, "Formatting with Ruff")]
+    post = [
+        _command(_codex("format_after_edit.sh"), 30, "Formatting with Ruff"),
+        _command(_codex("review_remind.sh"), POST_EDIT_TIMEOUT),
+    ]
     post += [
         _command(_codex(n), POST_EDIT_TIMEOUT) for n in cfg.get("post-edit-hooks", [])
     ]
@@ -354,7 +382,7 @@ def codex_config(root: Path = ROOT) -> str:
         "always "
         "be asked\n"
         "# for explicitly, whatever the approval mode (AGENTS.md, "
-        ".agents/rules/git-commits.mdc):\n"
+        ".agents/rules/communication.mdc):\n"
         f"{wrapped}\n"
         'approval_policy = "on-request"\n'
     )

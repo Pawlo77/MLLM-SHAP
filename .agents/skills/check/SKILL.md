@@ -21,4 +21,4 @@ Run `uv run python scripts/pr_follow.py` until it exits 0 (rule `git-commits`, s
 
 ## Stop
 
-Do not commit, push or open a PR unless the user asked (`git-commits.mdc`).
+Do not commit, push or open a PR unless the user asked (rule `communication`).

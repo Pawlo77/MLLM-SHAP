@@ -25,12 +25,6 @@ emit_context() { # <event> <text> [short message]
   else jq -n --arg e "$1" --arg t "$2" --arg s "${3:-$2}" '{systemMessage: $s, hookSpecificOutput: {hookEventName: $e, additionalContext: $t}}'
   fi
 }
-emit_blocking() { # <text>
-  if is_cursor; then jq -n --arg t "Fix these before continuing:
-$1" '{additional_context: $t}'; exit 0
-  else printf '%s\n' "$1" >&2; exit 2
-  fi
-}
 emit_ask() { # <reason>: hand the decision to the user
   if is_cursor; then jq -n --arg r "$1" '{permission: "ask", user_message: $r, agent_message: $r}'
   else jq -n --arg r "$1" '{hookSpecificOutput: {hookEventName: "PreToolUse", permissionDecision: "ask", permissionDecisionReason: $r}}'
