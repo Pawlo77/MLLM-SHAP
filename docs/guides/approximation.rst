@@ -1,20 +1,19 @@
 Using approximate estimators
 ============================
 
-Approximate estimators sample coalitions under a budget and aggregate payoffs into
-attributions. Monte Carlo delegates to estimand plugins; complementary and Neyman
-estimators use complementary-contribution (CC) aggregation. Every
-estimator takes the same ``estimate_attributions(masks, payoffs, aggregator)``
-call; CC estimators accept the Shapley aggregator only. See
-:doc:`../theory/approximation` for what each estimator computes from a partial
-sample.
+Approximate estimators sample coalitions under a budget and aggregate the payoffs.
+Each sampler below runs on a toy game with a known answer; a plot then compares them.
+Theory: :doc:`../theory/approximation`.
+
+All take ``estimate_attributions(masks, payoffs, aggregator)``. Monte Carlo uses the
+estimand's aggregator; complementary and Neyman use complementary-contribution (CC)
+aggregation, Shapley only.
 
 A toy game with a known answer
 ------------------------------
 
-The snippets on this page share one five-player game: each player adds its weight,
-and players ``p0`` and ``p1`` earn a bonus of 2 when both are present. The exact
-Shapley values are the weights, plus half the bonus for ``p0`` and ``p1``:
+Five players add their weights; ``p0`` and ``p1`` together earn a bonus of 2. Exact
+Shapley values: the weights, plus half the bonus each for ``p0`` and ``p1``:
 
 .. code-block:: python
 
@@ -58,19 +57,18 @@ Monte Carlo
        include_minimal_masks=True,
        seed=42,
    ))
-   values = estimator.estimate_attributions(
+   mc_values = estimator.estimate_attributions(
        masks,
        [payoff(mask) for mask in masks],
        ShapleyAggregator(),
    )
    print("samples:", len(masks))
-   print("mc:", tuple(round(value, 4) for value in values))
+   print("mc:", tuple(round(value, 4) for value in mc_values))
 
 .. guide-result:: approximation_monte_carlo
 
-The same masks aggregated with :class:`~mllm_shap.BanzhafAggregator` give the
-Banzhaf estimate instead; Monte Carlo and ``proxy`` support both estimands,
-``kernel_banzhaf`` Banzhaf only.
+The same masks with :class:`~mllm_shap.BanzhafAggregator` give the Banzhaf estimate.
+``mc`` and ``proxy`` support both estimands, ``kernel_banzhaf`` Banzhaf only.
 
 Complementary pairs
 -------------------
@@ -87,20 +85,20 @@ Complementary pairs
    # The (N, empty) pair comes first, then the singleton pairs ({i}, N\{i}),
    # then pairs S, N\S. Order does not matter for aggregation: masks are
    # matched to their complements by value.
-   values = estimator.estimate_attributions(
+   cc_values = estimator.estimate_attributions(
        masks,
        [payoff(mask) for mask in masks],
        ShapleyAggregator(),
    )
    print("samples:", len(masks))
-   print("complementary:", tuple(round(value, 4) for value in values))
+   print("complementary:", tuple(round(value, 4) for value in cc_values))
 
 .. guide-result:: approximation_complementary
 
 Neyman two-phase sampling
 -------------------------
 
-Neyman allocation needs phase-one payoffs before drawing phase-two masks:
+Phase two is drawn from the phase-one payoffs:
 
 .. code-block:: python
 
@@ -117,19 +115,51 @@ Neyman allocation needs phase-one payoffs before drawing phase-two masks:
    phase_two = list(estimator.sample_allocation_masks())
    payoffs_two = [payoff(mask) for mask in phase_two]
 
-   values = estimator.estimate_attributions(
+   neyman_values = estimator.estimate_attributions(
        phase_one + phase_two,
        payoffs_one + payoffs_two,
        ShapleyAggregator(),
    )
    print("phase one:", len(phase_one), "phase two:", len(phase_two))
-   print("neyman:", tuple(round(value, 4) for value in values))
+   print("neyman:", tuple(round(value, 4) for value in neyman_values))
 
 .. guide-result:: approximation_neyman
 
-:class:`~mllm_shap.ExplainRunner` runs both phases for you when
-``explanation.estimator`` is ``neyman_cc``; the phase-one size comes from the
-``neyman`` config section.
+:class:`~mllm_shap.ExplainRunner` runs both phases for ``neyman_cc``; the ``neyman``
+config section sizes phase one.
+
+Comparing the estimates
+-----------------------
+
+.. code-block:: python
+
+   import matplotlib.pyplot as plt
+   import numpy as np
+
+   estimates = {
+       "exact": reference,
+       "mc": mc_values,
+       "complementary": cc_values,
+       "neyman": neyman_values,
+   }
+   positions = np.arange(len(player_set.player_ids))
+   figure, axis = plt.subplots(figsize=(6.5, 3), layout="constrained")
+   for offset, (label, values) in enumerate(estimates.items()):
+       axis.bar(positions + 0.2 * (offset - 1.5), values, width=0.2, label=label)
+   axis.axhline(0, color="black", linewidth=0.8)
+   axis.set(xticks=positions, xticklabels=player_set.player_ids, ylabel="Shapley value")
+   figure.legend(ncols=4, loc="outside upper center")
+
+.. guide-result:: approximation_comparison
+   :figure:
+   :caption: Toy game: exact values and the three estimates above
+   :alt: Grouped bars per player p0 to p4 for exact, mc, complementary and neyman.
+         mc and complementary get the sign of p4 wrong, complementary gives p1 far
+         less than its exact 1.5, and neyman stays closest to exact.
+
+At 16 of 32 coalitions ``mc`` and ``complementary`` flip the sign of ``p4``, and
+``complementary`` misses most of the bonus of ``p1``. ``neyman`` (24 coalitions) is
+closest.
 
 Configuration
 -------------
@@ -147,19 +177,17 @@ Set the estimator and budget in :class:`~mllm_shap.ExplainConfig`:
        initial_num_samples: 2
        use_standard_method: false
 
-Phase one is sized by ``neyman.initial_num_samples`` or, when that is unset,
-``neyman.initial_fraction``; with neither set a default based on the number of
-players is used. On small budgets phase one can use the whole allowance; the
-estimator then aggregates phase one alone; up to :math:`2 + 2n` masks it evaluates
-the same coalitions as complementary sampling, and above that its error is often
-close to it (``examples/estimator_comparison.ipynb`` shows a game where it is
-larger). :doc:`config` lists every key.
+Phase one size: ``neyman.initial_num_samples``, else ``neyman.initial_fraction``,
+else a default from the player count. If phase one takes the whole budget, Neyman
+aggregates it alone: up to :math:`2 + 2n` masks it scores what complementary scores,
+and above that its error is often close (``examples/estimator_comparison.ipynb``
+shows a game where it is larger). Every key: :doc:`config`.
 
 Plugin resolution
 -----------------
 
-Estimators are registered under the ``mllm_shap.estimators`` entry-point group;
-the names are the values ``explanation.estimator`` accepts:
+``explanation.estimator`` accepts the names registered under the
+``mllm_shap.estimators`` entry-point group:
 
 .. code-block:: python
 
@@ -176,11 +204,10 @@ Regression estimators and long prompts
 --------------------------------------
 
 ``leverage`` (Shapley), ``kernel_banzhaf`` (Banzhaf) and ``proxy`` (both; extra
-``mllm-shap[proxy]``) fit a regression to the masks and payoffs, so a budget of a
-few multiples of :math:`n` suffices (:doc:`../theory/regression_estimators`). Give
-them ``budget.per_player``. For prompts of many paragraphs, ``players: sentences``
-with ``explain_hierarchical`` attributes paragraphs first and only the sentences
-of the top ones afterwards:
+``mllm-shap[proxy]``) fit a regression, so a few multiples of :math:`n` coalitions suffice
+(:doc:`../theory/regression_estimators`); set ``budget.per_player``. For long
+prompts, ``players: sentences`` with ``explain_hierarchical`` scores paragraphs
+first, then the sentences of the top ones:
 
 .. code-block:: python
 
@@ -243,6 +270,5 @@ Choosing an estimator
      - Lowest error in :doc:`estimator_benchmark`
      - ``leverage`` is efficient at every budget; ``proxy`` needs scikit-learn
 
-:doc:`choosing_an_estimator` turns this into a decision table, and
-``examples/estimator_comparison.ipynb`` (on :doc:`../examples`) measures the error
-of each estimator against the exact values as the budget grows.
+:doc:`choosing_an_estimator` turns this into a flowchart and a decision table;
+:doc:`estimator_benchmark` plots the measured errors.
