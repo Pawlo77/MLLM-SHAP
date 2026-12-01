@@ -308,8 +308,8 @@ class ExplanationConfig(BaseModel):
             raise ConfigError(msg)
         if self.estimand in _SEMIVALUES and self.estimator not in _SEMIVALUE_ESTIMATORS:
             msg = (
-                f"estimand {self.estimand.value!r} needs estimator 'mc' or 'exact'; "
-                f"got {self.estimator!r}"
+                f"estimand {self.estimand.value!r} needs estimator 'exact', 'mc', "
+                f"'loo', 'lime' or 'permutation'; got {self.estimator!r}"
             )
             raise ConfigError(msg)
         if self.stderr and (

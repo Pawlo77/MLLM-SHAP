@@ -11,6 +11,9 @@ Unreleased
 Fixed
 ~~~~~
 
+- The error for a semivalue estimand with an unsupported estimator lists every estimator
+  it accepts (``exact``, ``mc``, ``loo``, ``lime``, ``permutation``), not only ``mc`` and
+  ``exact``.
 - ``plot_image_players`` shades each region with an opacity that grows with its
   value's size, so cells near zero no longer veil the picture, and names cells only
   when there are at most 12 players.
