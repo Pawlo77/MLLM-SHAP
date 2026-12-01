@@ -8,11 +8,10 @@ how you score outputs (value function), and archives every run for reanalysis.
 What an explanation shows
 -------------------------
 
-Which photo region, spoken word or typed word (:doc:`guides/visualization`) decided a
-model's answer? Parts are removed, the answer re-scored; credit adds up to the total
+Which photo region, spoken word or typed word decided a model's answer? Parts are removed, the answer re-scored; credit adds up to the total
 change.
 
-.. grid:: 1 1 2 2
+.. grid:: 1 1 3 3
    :gutter: 2
 
    .. grid-item-card:: Where in the picture?
@@ -24,12 +23,20 @@ change.
       walker and a small dog, carry most of it.
 
    .. grid-item-card:: Which spoken word?
-      :img-top: _static/notebook_figures/audio_question_affiliated.png
+      :img-top: _static/notebook_figures/audio_question_constant.png
       :link: guides/audio_backends
       :link-type: doc
 
-      "Is Aldi's affiliated with Trader Joe's?" Qwen2-Audio-7B says yes; the spoken
-      word "affiliated" carries it.
+      Does the speed of sound vary with frequency "at constant temperature"?
+      Qwen2-Audio-7B says no; "constant" drives it.
+
+   .. grid-item-card:: Which typed word?
+      :img-top: _static/notebook_figures/viz_tokens_text.png
+      :link: guides/visualization
+      :link-type: doc
+
+      A refund request: "yes", "no." and "laptop" push the answer; "opened it." pulls
+      against it.
 
 Start here
 ----------

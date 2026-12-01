@@ -2,8 +2,8 @@ Audio input
 ===========
 
 Which spoken words decided an audio model's answer? Each word is a player; silencing it
-and re-scoring the answer measures its weight. Below: an example (another on
-:doc:`/index`), then each backend's audio support and cost.
+and re-scoring the answer measures its weight. Below: two examples, then each
+backend's audio support and cost.
 
 .. figure:: /_static/notebook_figures/audio_question_constant.png
    :alt: Waveform of a spoken question with one segment per word; the word
@@ -12,6 +12,12 @@ and re-scoring the answer measures its weight. Below: an example (another on
    Qwen2-Audio-7B hears "Does the speed of sound vary with changes in frequency at
    constant temperature?" and says no (reference: yes). "Constant" alone pulls toward
    "No" (blue).
+
+.. figure:: /_static/notebook_figures/audio_question_affiliated.png
+   :alt: Waveform of a spoken question; the word "affiliated" is shaded strong red.
+
+   "Is Aldi's affiliated with Trader Joe's?": the word "affiliated" carries the "Yes"
+   (red).
 
 Values are log-odds of "Yes" against "No" (``label_margin``); they sum to the gap between
 the full and the silenced recording. Notebook: :doc:`/notebooks/audio_questions_transformers`;
