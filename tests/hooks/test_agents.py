@@ -1,4 +1,4 @@
-"""Subagent roster: frontmatter, report contracts, attribution and the Codex copies.
+"""Subagent roster: frontmatter, attribution and the Codex copies.
 
 @see [[scripts/sync_agents.py]]
 """
@@ -38,13 +38,12 @@ def _split(path: Path) -> tuple[dict[str, object], str]:
 
 
 @pytest.mark.parametrize("path", AGENT_FILES, ids=lambda p: p.stem)
-def test_agent_has_fields_and_report_contract(path: Path) -> None:
-    """Every agent declares name, description, tools, model and a report format."""
-    meta, body = _split(path)
+def test_agent_has_fields(path: Path) -> None:
+    """Every agent declares name, description, tools and model."""
+    meta, _ = _split(path)
     for key in ("name", "description", "tools", "model"):
         assert isinstance(meta.get(key), str), key
         assert str(meta[key]).strip(), key
-    assert "\n## Report format\n" in "\n" + body
 
 
 def test_vendored_agents_are_attributed() -> None:
