@@ -1,9 +1,10 @@
 Using the exact estimator
 =========================
 
-:class:`~mllm_shap.estimation.exact.ExactEstimator` lazily enumerates every
-coalition mask, including the empty and grand coalitions, and delegates
-attribution to a registered estimand plugin.
+:class:`~mllm_shap.estimation.exact.ExactEstimator` lazily enumerates all
+:math:`2^n` coalitions and hands attribution to the run's estimand. Cost: :math:`2^n`
+backend calls, 64 for six words; the base generation doubles as the grand coalition.
+Below: direct use, bitmask iteration, the budget guard, plugins, a pipeline run.
 
 Quick start
 -----------
@@ -60,8 +61,7 @@ Quick start
 Bitmask iteration
 -----------------
 
-For large player sets, iterate packed coalition integers and decode only when
-needed:
+For many players, iterate packed integers and decode on demand:
 
 .. code-block:: python
 
@@ -78,7 +78,7 @@ needed:
 Budget requirement
 ------------------
 
-Exact enumeration requires a full budget fraction:
+Exact enumeration needs ``budget_fraction=1.0``:
 
 .. code-block:: python
 
@@ -100,9 +100,8 @@ Exact enumeration requires a full budget fraction:
 Plugin resolution
 -----------------
 
-The pipeline builds the estimator through the plugin registry. Every plugin
-factory receives a :class:`~mllm_shap.plugins.context.PluginContext` holding the
-run configuration:
+The pipeline builds it through the registry, passing a
+:class:`~mllm_shap.plugins.context.PluginContext`:
 
 .. code-block:: python
 
@@ -127,10 +126,8 @@ run configuration:
 Inside the pipeline
 -------------------
 
-With ``estimator: exact`` the runner requests all :math:`2^n` coalitions. The
-grand coalition :math:`N` is the unmasked prompt, whose output the base
-generation already produced, so it is served from the hot store instead of a
-second backend call:
+In a run, the hot store serves the grand coalition :math:`N` from the base
+generation:
 
 .. code-block:: python
 
@@ -167,16 +164,5 @@ second backend call:
 
 .. guide-result:: exact_pipeline
 
-Notebook
---------
-
-See the runnable walkthrough in :doc:`../examples` —
-``examples/exact_estimation.ipynb``.
-
-Further reading
----------------
-
-- :doc:`estimands` — Shapley and Banzhaf aggregators
-- :doc:`config` — ``explanation.estimator`` key
-- Theory: :doc:`../theory/exact`
-- API: :doc:`../api/estimation`
+Notebook: :doc:`../notebooks/exact_estimation`. Estimands: :doc:`estimands`. Theory:
+:doc:`../theory/exact`. API: :doc:`../api/estimation`.

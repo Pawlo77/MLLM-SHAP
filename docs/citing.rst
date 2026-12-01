@@ -1,10 +1,10 @@
 Citing mllm-shap
 ================
 
-If you use ``mllm-shap`` in research, please cite the software. The repository's
-`CITATION.cff <https://github.com/Pawlo77/MLLM-SHAP/blob/main/CITATION.cff>`_ is
-the source of truth; GitHub's "Cite this repository" button renders it as APA or
-BibTeX.
+If you use ``mllm-shap`` in research, please cite the software and the methods your
+results rest on. The source of truth is
+`CITATION.cff <https://github.com/Pawlo77/MLLM-SHAP/blob/main/CITATION.cff>`_, which
+GitHub's "Cite this repository" button renders as APA or BibTeX.
 
 BibTeX
 ------
@@ -20,10 +20,10 @@ BibTeX
      note    = {Python package, version as used in your work}
    }
 
-Add the ``version`` field with the release you used
-(``python -c "import mllm_shap; print(mllm_shap.__version__)"``) and record the run
-manifest of each reported result, which pins the estimand, estimator, value
-function and model.
+Add ``version`` with your release
+(``python -c "import mllm_shap; print(mllm_shap.__version__)"``) and keep the run
+manifest of each reported result; it pins the estimand, estimator, value function and
+model.
 
 Citation File Format
 --------------------
@@ -34,8 +34,7 @@ Citation File Format
 Methods
 -------
 
-Please also cite the methods your results depend on. The theory pages list the
-original references:
+The theory pages list the original references:
 
 - Shapley value and axioms: :doc:`theory/shapley_values`
 - Banzhaf index and estimand choice: :doc:`theory/estimands`

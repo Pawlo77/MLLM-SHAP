@@ -19,7 +19,7 @@
 pip install mllm-shap
 ```
 
-Optional backends, estimators and visualization:
+Optional extras:
 
 ```bash
 pip install "mllm-shap[transformers]"   # Hugging Face text backend
@@ -35,13 +35,13 @@ pip install "mllm-shap[semantic]"       # sentence, BERTScore and NLI encoders
 pip install "mllm-shap[audio-semantic]" # SpeechBERTScore encoder and recognizer
 ```
 
-The core package does not install PyTorch. Python 3.12 or newer; [uv](https://docs.astral.sh/uv/) for development.
+The core needs Python 3.12 or newer and no PyTorch; development uses [uv](https://docs.astral.sh/uv/).
 
 ## Why mllm-shap
 
-- **Honest estimands.** Shapley and Banzhaf are separate, labelled aggregators; every result and archive records which one produced it, and results report `base_value` and `grand_value` so efficiency (`sum(values) == v(N) - v(empty)`) can be verified; axiom tests enforce it.
-- **Reproducible runs.** One validated configuration, a run id derived from it, and an archive of every model generation, so attributions can be recomputed with another value function without calling the model again.
-- **Pluggable everything.** Partitions, absence policies, estimators, value functions, backends and renderers are entry-point plugins; exact, Monte Carlo, complementary, Neyman, Leverage SHAP, Kernel Banzhaf and ProxySHAP estimators ship built in.
+- Shapley and Banzhaf are separate, labelled aggregators, and every result and archive records which one ran. Results report `base_value` and `grand_value`, so you can check efficiency: `sum(values) == v(N) - v(empty)`.
+- One validated configuration, a run id derived from it and an archive of every generation: attributions can be recomputed with another value function without the model.
+- Partitions, absence policies, estimators, value functions, backends and renderers are entry-point plugins. Exact, Monte Carlo, complementary, Neyman, Leverage SHAP, Kernel Banzhaf and ProxySHAP estimators ship built in.
 
 ## Quickstart
 
@@ -73,11 +73,11 @@ print(result.grand_value)  # v(N): payoff of the full prompt
 assert math.isclose(sum(result.values), result.grand_value - result.base_value)
 ```
 
-The `mock` backend needs no model; swap `backend.kind` for `transformers`, `lmstudio` or `api` to explain a real model. Runs are archived under `./runs/{run_id}`; running the same configuration twice raises `ArchiveExistsError` unless `explanation.archive.on_exists` is `overwrite` (or `archive.path` is `""`).
+The `mock` backend needs no model; set `backend.kind` to `transformers`, `lmstudio` or `api` for a real one. Runs are archived under `./runs/{run_id}`; a second identical run raises `ArchiveExistsError` unless `explanation.archive.on_exists` is `overwrite` or `archive.path` is `""`.
 
 ### Command line
 
-The same run without Python: write a snapshot as JSON, start from the commented config skeleton, and get the result as JSON (`--render token_bar --png out.png` also saves a chart).
+The same run without Python, JSON in and out (`--render token_bar --png out.png` also saves a chart):
 
 ```bash
 echo '{"turns": [{"messages": [{"role": "user", "text": "refund my order"}]}]}' > snapshot.json
@@ -91,7 +91,7 @@ See the [command-line guide](https://pawlo77.github.io/MLLM-SHAP/guides/cli.html
 
 ## Documentation
 
-Full documentation: **[pawlo77.github.io/MLLM-SHAP](https://pawlo77.github.io/MLLM-SHAP/)**
+[pawlo77.github.io/MLLM-SHAP](https://pawlo77.github.io/MLLM-SHAP/):
 
 - [Getting started](https://pawlo77.github.io/MLLM-SHAP/guides/getting_started.html)
 - [How a run works](https://pawlo77.github.io/MLLM-SHAP/guides/pipeline.html)
@@ -104,24 +104,13 @@ Full documentation: **[pawlo77.github.io/MLLM-SHAP](https://pawlo77.github.io/ML
 
 ## Examples, vault and development
 
-- Runnable notebooks: [`examples/`](examples/README.md), also embedded in the [docs](https://pawlo77.github.io/MLLM-SHAP/examples.html).
-- Architecture notes, decisions, known issues and papers: the Obsidian vault in [`knowledge/`](knowledge/mllm-shap.md).
-- Development setup, checks and pull requests: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Notebooks: [`examples/`](examples/README.md), also in the [docs](https://pawlo77.github.io/MLLM-SHAP/examples.html).
+- Architecture, decisions, known issues and papers: the Obsidian vault in [`knowledge/`](knowledge/mllm-shap.md).
+- Development and pull requests: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Citing
 
-If you use mllm-shap in research, please cite it ([`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button renders it as APA or BibTeX):
-
-```yaml
-cff-version: 1.2.0
-title: "mllm-shap: Shapley-value explainability for conversational language models"
-type: software
-authors:
-  - family-names: Pozorski
-    given-names: Paweł
-repository-code: "https://github.com/Pawlo77/MLLM-SHAP"
-license: Apache-2.0
-```
+If you use mllm-shap in research, please cite [`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button renders it as APA or BibTeX. BibTeX and method references: [Citing](https://pawlo77.github.io/MLLM-SHAP/citing.html).
 
 ## License
 

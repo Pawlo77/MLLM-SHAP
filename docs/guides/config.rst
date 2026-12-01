@@ -1,29 +1,28 @@
 Configuration
 =============
 
-``mllm-shap`` uses one :class:`~mllm_shap.ExplainConfig` schema with three
-top-level sections: ``backend`` (which model), ``generation`` (how it generates)
-and ``explanation`` (what is explained and how). Every section rejects unknown
-keys, so a typo fails validation instead of being ignored.
+One :class:`~mllm_shap.ExplainConfig` has three sections: ``backend`` (which
+model), ``generation`` (how it generates) and ``explanation`` (what is explained and
+how). This page gives a skeleton, loading and saving, the generated key reference,
+plugin options and the archive path. Unknown keys fail validation, so typos surface.
 
 YAML skeleton
 -------------
 
-A complete configuration. Only ``backend.kind`` and ``backend.model_id`` are
-required; every omitted key takes the default listed in the key reference below.
-The prefix cache (``kv_cache``) only affects the ``transformers`` backend and is
-off by default; ``max_players`` refuses, before any model call, runs whose budget
-plans more than :math:`2^{\text{max\_players}}` coalitions (``budget.fraction``
-times :math:`2^n` for :math:`n` players, so every full-table run on more than
-``max_players`` players). ``budget.evaluations`` replaces ``budget.fraction``
-with an absolute number of coalition evaluations and ``budget.per_player`` with
-a multiple of the player count (``per_player: 4`` plans :math:`\lceil 4n \rceil`);
-set one of the three, never two. ``budget.stop`` ends ``mc`` or ``permutation`` sampling early
-(see :doc:`choosing_an_estimator`). ``explanation.efficiency: additive`` shifts
-Shapley values so they sum to ``grand_value - base_value``;
-``explanation.hierarchical`` configures
-:meth:`~mllm_shap.ExplainRunner.explain_hierarchical` (needs
-``players: sentences``):
+Only ``backend.kind`` and ``backend.model_id`` are required; omitted keys take the
+defaults in the key reference. Less obvious keys:
+
+- ``budget``: set one of ``fraction`` (share of the :math:`2^n` coalitions),
+  ``evaluations`` (a count) or ``per_player`` (``4`` plans :math:`\lceil 4n \rceil`).
+  ``budget.stop`` ends ``mc`` or ``permutation`` early (:doc:`choosing_an_estimator`).
+- ``max_players``: refuses, before any model call, a budget above
+  :math:`2^{\text{max\_players}}` coalitions, which rules out a full table on more
+  players.
+- ``kv_cache``: ``transformers`` only, off by default (:doc:`backends`).
+- ``efficiency: additive`` shifts Shapley values to sum to ``grand_value -
+  base_value``.
+- ``hierarchical`` configures :meth:`~mllm_shap.ExplainRunner.explain_hierarchical`
+  (needs ``players: sentences``).
 
 .. code-block:: yaml
 
@@ -94,13 +93,13 @@ Load and save
 
 .. guide-result:: config_roundtrip
 
-In Python, build the same object with ``ExplainConfig.model_validate({...})``;
-configs are frozen, so derive variants with ``model_copy(update=...)``.
+In Python, ``ExplainConfig.model_validate({...})`` builds the same object. Configs
+are frozen; derive variants with ``model_copy(update=...)``.
 
 Key reference
 -------------
 
-Generated from the pydantic models, so it always matches the installed version.
+Generated from the pydantic models, so it matches the installed version.
 
 ``backend``
 ~~~~~~~~~~~
@@ -123,24 +122,14 @@ Generated from the pydantic models, so it always matches the installed version.
 Plugin options
 --------------
 
-``explanation.plugin_options`` passes settings to one plugin of the run. Key them
-by ``<group>/<name>`` (groups: ``estimators``, ``estimands``, ``value_fns``,
-``normalizers``, ``backends``, ``partitions``, ``absence_policies``,
-``renderers``) or by the bare plugin name when no other plugin of the run shares
-it. The registry hands them to the plugin as
-:attr:`PluginContext.options <mllm_shap.plugins.context.PluginContext.options>`;
-see :doc:`extending` for a plugin that reads them. Built-in plugins with options
-are ``absence_policies/pad`` (``placeholder``), ``absence_policies/neutral``
-(``fill_char``), ``absence_policies/infill`` (``model``, ``revision``),
-``normalizers/power_shift`` (``power``), ``estimands/beta_shapley`` (``alpha``,
-``beta``), ``estimands/weighted_banzhaf`` (``p``), ``estimators/permutation``
-(``antithetic``), ``estimators/lime`` (``kernel_width``, ``alpha``),
-``value_fns/contrastive`` (``target``, ``foil``) and ``value_fns/label_margin``
-(``target``, ``labels``); the others accept none. The ``replay`` backend reads
-``backend.options`` (``archives``, ``fallback``) and the ``transformers`` backend
-``backend.options.batch_size``; see :doc:`backends`. Before a run starts, a key naming no plugin of the run, an unknown option
-or a value of the wrong type raises :exc:`~mllm_shap.errors.ConfigError` naming
-the group, plugin and key.
+``explanation.plugin_options`` passes settings to one plugin of the run, keyed by
+``<group>/<name>`` or by the bare name when no other plugin of the run shares it.
+Groups: ``estimators``, ``estimands``, ``value_fns``, ``normalizers``, ``backends``,
+``partitions``, ``absence_policies``, ``renderers``. The plugin reads them as
+:attr:`PluginContext.options <mllm_shap.plugins.context.PluginContext.options>`
+(:doc:`extending`). Before a run starts, a key naming no plugin of the run, an unknown
+option or a wrongly typed value raises :exc:`~mllm_shap.errors.ConfigError` naming the
+group, plugin and key.
 
 .. code-block:: yaml
 
@@ -150,37 +139,22 @@ the group, plugin and key.
        value_fns/my_metric:
          threshold: 0.5
 
+Each plugin's options are listed where it is described: absence policies in
+:doc:`masking`, value functions in :doc:`value_functions`, semivalues in
+:doc:`estimands`, estimators in :doc:`choosing_an_estimator`, audio and image players
+in :doc:`alignment` and :doc:`image_backends`. ``backend.options`` (``replay``,
+``lmstudio``, ``transformers``): :doc:`backends`.
+
 Archive path and re-runs
 ------------------------
 
-``explanation.archive.path`` is a template; ``{run_id}`` expands to the first 16
+``explanation.archive.path`` is a template. ``{run_id}`` expands to the first 16
 characters of the snapshot id plus a 12-character digest of the configuration
-(archive settings excluded) and the backend model id. Changing the estimator,
-policy, value function, seed or model therefore writes to a new directory.
+(archive settings excluded) and model id, so changing the estimator, policy, value
+function, seed or model writes a new directory. A re-run of the same config on the
+same snapshot raises :exc:`~mllm_shap.errors.ArchiveExistsError` under ``on_exists:
+error`` (default); ``overwrite`` replaces the old archive. ``path: ""`` skips
+archiving.
 
-Re-running the same configuration on the same snapshot targets the same
-directory. With ``on_exists: error`` (the default) the run raises
-:exc:`~mllm_shap.errors.ArchiveExistsError` instead of appending to the old
-archive; ``on_exists: overwrite`` replaces it. Set ``path: ""`` to skip
-archiving entirely.
-
-Example configurations
-----------------------
-
-The repository ships one configuration per local backend in ``config/``
-(`dev_api.yaml
-<https://github.com/Pawlo77/MLLM-SHAP/blob/main/config/dev_api.yaml>`_,
-`dev_lmstudio.yaml
-<https://github.com/Pawlo77/MLLM-SHAP/blob/main/config/dev_lmstudio.yaml>`_,
-`dev_transformers.yaml
-<https://github.com/Pawlo77/MLLM-SHAP/blob/main/config/dev_transformers.yaml>`_);
-:doc:`backends` explains each backend's keys.
-
-Further reading
----------------
-
-- :doc:`pipeline` — what each section controls during a run
-- :doc:`choosing_an_estimator` — ``estimator`` and ``budget.fraction``
-- :doc:`masking` — ``players`` and ``absence_policy``
-- :doc:`runtime` — ``archive``, ``dedup`` and ``max_inflight``
-- :doc:`migrating_from_mllm_shap` — mapping from legacy MLLM-Shap settings
+One runnable file per backend sits in ``config/``: :doc:`backends`. Legacy settings:
+:doc:`migrating_from_mllm_shap`.

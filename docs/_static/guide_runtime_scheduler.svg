@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 250" width="900" height="250" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif" role="img" aria-labelledby="t">
+<title id="t">Path of one coalition job through the scheduler</title>
+<defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker>
+<marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#2f855a"/></marker>
+</defs>
+<rect x="0.5" y="0.5" width="899" height="249" rx="10" fill="#ffffff" stroke="#d2d6dc"/>
+<rect x="17" y="50" width="120" height="50" rx="7" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.5"/>
+<text x="77.0" y="71" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">coalition job</text>
+<text x="77.0" y="88" text-anchor="middle" font-size="12" fill="#2d3748">coalition key</text>
+<rect x="167" y="50" width="120" height="50" rx="7" fill="#fff4e0" stroke="#b7791f" stroke-width="1.5"/>
+<text x="227.0" y="71" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">hot store</text>
+<text x="227.0" y="88" text-anchor="middle" font-size="12" fill="#2d3748">holds the key?</text>
+<rect x="317" y="50" width="120" height="50" rx="7" fill="#fff4e0" stroke="#b7791f" stroke-width="1.5"/>
+<text x="377.0" y="71" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">dedup registry</text>
+<text x="377.0" y="88" text-anchor="middle" font-size="12" fill="#2d3748">key seen?</text>
+<rect x="467" y="50" width="140" height="50" rx="7" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.5"/>
+<text x="537.0" y="71" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">max_inflight slots</text>
+<text x="537.0" y="88" text-anchor="middle" font-size="12" fill="#2d3748">wait for a free slot</text>
+<rect x="637" y="50" width="110" height="50" rx="7" fill="#e8f0fb" stroke="#3b6fb6" stroke-width="1.5"/>
+<text x="692.0" y="71" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">backend call</text>
+<text x="692.0" y="88" text-anchor="middle" font-size="12" fill="#2d3748">executed</text>
+<line x1="137" y1="75" x2="165" y2="75" stroke="#4a5568" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="287" y1="75" x2="315" y2="75" stroke="#4a5568" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="437" y1="75" x2="465" y2="75" stroke="#4a5568" stroke-width="1.5" marker-end="url(#a)"/>
+<line x1="607" y1="75" x2="635" y2="75" stroke="#4a5568" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="301" y="68" text-anchor="middle" font-size="12" fill="#2d3748">no</text>
+<text x="451" y="68" text-anchor="middle" font-size="12" fill="#2d3748">no</text>
+<line x1="747" y1="75" x2="775" y2="75" stroke="#2f855a" stroke-width="1.5" marker-end="url(#g)"/>
+<path d="M777,58 V104 A53,8 0 0 0 883,104 V58" fill="#e6f4ea" stroke="#2f855a" stroke-width="1.5"/>
+<ellipse cx="830" cy="58" rx="53" ry="8" fill="#e6f4ea" stroke="#2f855a" stroke-width="1.5"/>
+<text x="830" y="84" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">archive</text>
+<text x="830" y="100" text-anchor="middle" font-size="11" fill="#2d3748">one row</text>
+<text x="692" y="128" text-anchor="middle" font-size="12" fill="#2d3748">output also kept</text>
+<text x="692" y="143" text-anchor="middle" font-size="12" fill="#2d3748">in the hot store</text>
+<line x1="227" y1="100" x2="227" y2="148" stroke="#4a5568" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="235" y="128" text-anchor="start" font-size="12" fill="#2d3748">yes</text>
+<line x1="377" y1="100" x2="377" y2="148" stroke="#4a5568" stroke-width="1.5" marker-end="url(#a)"/>
+<text x="385" y="128" text-anchor="start" font-size="12" fill="#2d3748">yes</text>
+<rect x="167" y="150" width="120" height="50" rx="7" fill="#f1f2f4" stroke="#718096" stroke-width="1.5"/>
+<text x="227.0" y="171" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">served from store</text>
+<text x="227.0" y="188" text-anchor="middle" font-size="12" fill="#2d3748">cache_hits</text>
+<rect x="317" y="150" width="120" height="50" rx="7" fill="#f1f2f4" stroke="#718096" stroke-width="1.5"/>
+<text x="377.0" y="171" text-anchor="middle" font-size="13" font-weight="600" fill="#1a202c">skipped, no row</text>
+<text x="377.0" y="188" text-anchor="middle" font-size="12" fill="#2d3748">deduplicated</text>
+<path d="M227,200 V228 H830 V115" fill="none" stroke="#2f855a" stroke-width="1.5" marker-end="url(#g)"/>
+<text x="560" y="221" text-anchor="middle" font-size="12" fill="#2d3748">row marked as a cache hit</text>
+</svg>

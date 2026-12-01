@@ -1,2 +1,3 @@
-PadPolicy: Who [MASK] you?
-NeutralPolicy: Who ___ you?
+delete  Cancel phone plan
+pad     Cancel [MASK] [MASK] phone plan [MASK]
+neutral Cancel __ ___ phone plan _____
