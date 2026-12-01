@@ -105,19 +105,85 @@ Start here
 How it compares
 ---------------
 
-``shap`` (``KernelExplainer``, ``PartitionExplainer``), ``captum``
-(``ShapleyValueSampling``) and TokenSHAP also estimate Shapley values for text.
-``mllm-shap`` differs in four ways:
+Latest PyPI releases, checked December 2026:
 
-- the estimand (Shapley or Banzhaf) is an explicit label on every result, separate
-  from the estimator (:doc:`theory/estimands`);
-- every run is archived and can be rescored without backend calls
-  (:meth:`~mllm_shap.ExplainRunner.reanalyze`, :doc:`guides/runtime`);
-- backends are plugins: mock, LM Studio, Hugging Face ``transformers`` and
-  OpenAI-compatible APIs (:doc:`guides/backends`);
-- sampling (Monte Carlo, complementary, Neyman) and regression estimators
-  (Leverage SHAP, Kernel Banzhaf, ProxySHAP) sit next to exact enumeration
-  (:doc:`theory/approximation`, :doc:`theory/regression_estimators`).
+.. list-table::
+   :header-rows: 1
+   :widths: 20 18 28 20 14
+
+   * - Package
+     - Inputs
+     - Methods
+     - Models
+     - Turns as players
+   * - ``mllm-shap``
+     - text, image, audio
+     - 10 estimators, 4 estimands, 14 value functions
+     - Hugging Face, LM Studio, OpenAI-compatible APIs
+     - built in
+   * - `shap <https://pypi.org/project/shap/>`__ 0.54.1
+     - text, image (captioning)
+     - Partition, Permutation, Exact
+     - Hugging Face, any callable
+     - no
+   * - `captum <https://pypi.org/project/captum/>`__ 0.9.0
+     - text, image regions
+     - 5 perturbation (3 Shapley), gradient
+     - Hugging Face, vLLM
+     - by hand (templates)
+   * - `inseq <https://pypi.org/project/inseq/>`__ 0.7.1
+     - text
+     - 4 perturbation, gradient
+     - Hugging Face
+     - no
+   * - `interpreto <https://pypi.org/project/interpreto/>`__ 0.5.2
+     - text
+     - 4 perturbation (1 Shapley), 7 gradient
+     - Hugging Face
+     - no
+   * - `icx360 <https://pypi.org/project/icx360/>`__ 0.1.0
+     - text
+     - MExGen, CELL, Token Highlighter
+     - Hugging Face, vLLM
+     - no
+   * - `context-cite <https://pypi.org/project/context-cite/>`__ 0.0.4
+     - text context
+     - sparse linear surrogate
+     - Hugging Face
+     - no
+   * - `TokenSHAP <https://pypi.org/project/TokenSHAP/>`__ 0.2.2
+     - text
+     - sampled with/without difference
+     - Hugging Face, Ollama
+     - no
+
+`lime <https://pypi.org/project/lime/>`__ 0.2.0.1 and
+`ferret-xai <https://pypi.org/project/ferret-xai/>`__ 0.4.2 explain classifiers only.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 78
+
+   * - Need
+     - ``mllm-shap``
+   * - Voice and vision
+     - Credits spoken words and image regions; the only package above that takes
+       audio (:doc:`guides/audio_backends`, :doc:`guides/image_backends`).
+   * - Chatbots
+     - A system prompt, a turn or a passage in its own message is a player
+       (:doc:`guides/masking`).
+   * - Closed models
+     - Needs only the model's answers, plus logprobs for some value functions
+       (:doc:`guides/backends`).
+   * - Audit trail
+     - Every run is archived; text value functions rescore it without model calls
+       (:meth:`~mllm_shap.ExplainRunner.reanalyze`).
+   * - Checkable numbers
+     - Results name their estimand (:doc:`theory/estimands`); ``exact`` and ``mc``
+       give standard errors (:doc:`guides/choosing_an_estimator`).
+   * - Cost control
+     - Exact, sampling and regression estimators behind one setting
+       (:doc:`theory/approximation`).
 
 Quick install
 -------------
