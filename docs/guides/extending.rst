@@ -1,17 +1,11 @@
 Extending mllm-shap
 ===================
 
-Every stage of a run is a plugin looked up by name in a
-:class:`~mllm_shap.PluginRegistry`: the partitioner, absence policy, estimator,
-estimand, value function, normalizer, backend and renderer. Third-party packages
-add plugins through entry points; scripts and tests register them directly. This
-page writes one plugin of each common kind and runs it. The snippets share one
-namespace.
+Every stage of a run is a plugin looked up by name in a :class:`~mllm_shap.PluginRegistry`.
+The snippets share one namespace.
 
 Optional extras
 ---------------
-
-Install only what your deployment needs:
 
 .. code-block:: bash
 
@@ -32,26 +26,23 @@ Install only what your deployment needs:
 How plugins are built
 ---------------------
 
-A plugin is registered as a **factory**: any callable that takes a
-:class:`~mllm_shap.plugins.context.PluginContext` and returns the plugin. A class
-whose ``__init__`` takes the context is the usual factory. The context carries
+A plugin is registered as a factory: a callable taking a
+:class:`~mllm_shap.plugins.context.PluginContext` and returning the plugin, usually a class
+whose ``__init__`` takes the context. The context carries:
 
-- ``config``: the validated :class:`~mllm_shap.ExplainConfig` of the run;
-- ``options``: ``explanation.plugin_options["<group>/<name>"]`` or
-  ``explanation.plugin_options["<name>"]``, empty when absent;
-  :meth:`~mllm_shap.plugins.context.PluginContext.option` reads one with a typed
-  default. A plugin class that sets ``options_model`` to a
-  :class:`~mllm_shap.protocols.plugin.PluginOptions` subclass gets its options
-  validated first (unknown keys and wrong types raise
-  :exc:`~mllm_shap.errors.ConfigError`); without it the options pass unchecked;
+- ``config``: the run's validated :class:`~mllm_shap.ExplainConfig`.
+- ``options``: ``explanation.plugin_options["<group>/<name>"]`` or ``["<name>"]``, else
+  empty. :meth:`~mllm_shap.plugins.context.PluginContext.option` reads one with a typed
+  default. With ``options_model`` set to a :class:`~mllm_shap.protocols.plugin.PluginOptions`
+  subclass, unknown keys and wrong types raise :exc:`~mllm_shap.errors.ConfigError`;
+  without it options pass unchecked.
 - ``registry``: the registry that built the plugin.
 
 A custom value function with options
 ------------------------------------
 
-This value function scores a coalition output by how much of the base
-generation's vocabulary it keeps, optionally ignoring short words. The threshold
-comes from ``plugin_options``:
+Share of the base generation's words a coalition output keeps, ignoring words shorter
+than option ``min_length``:
 
 .. code-block:: python
 
@@ -99,7 +90,7 @@ comes from ``plugin_options``:
    registry.register(PluginGroup.VALUE_FNS, "vocab_overlap", VocabularyOverlapValue)
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="where is my parcel"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    config = ExplainConfig.model_validate({
        "backend": {"kind": "mock", "model_id": "stub"},
@@ -116,19 +107,17 @@ comes from ``plugin_options``:
 
 .. guide-result:: extending_value_fn
 
-A value function satisfies :class:`~mllm_shap.protocols.value.ValueFunction`; add
-a ``fit(corpus)`` method
-(:class:`~mllm_shap.protocols.value.FittableValueFunction`) when it needs
-statistics over all outputs of the run before scoring, as ``tfidf_cosine`` does.
+It satisfies :class:`~mllm_shap.protocols.value.ValueFunction`. Add ``fit(corpus)``
+(:class:`~mllm_shap.protocols.value.FittableValueFunction`) to see all of a run's outputs
+before scoring, as ``tfidf_cosine`` does.
 
 A custom backend
 ----------------
 
-A backend needs a ``model_id`` property and an async ``generate(snapshot,
-generation)`` that returns an object with a ``text`` attribute.
-:func:`~mllm_shap.value.generation_records.generation_record_from_text` builds the
-record the built-in value functions expect. This one answers with the prompt's
-words in reverse order:
+A backend needs a ``model_id`` property and an async ``generate(snapshot, generation)``
+returning an object with ``text``.
+:func:`~mllm_shap.value.generation_records.generation_record_from_text` builds the record
+built-in value functions expect. This one answers with the prompt reversed:
 
 .. code-block:: python
 
@@ -161,19 +150,16 @@ words in reverse order:
 
 .. guide-result:: extending_backend
 
-Backends that hold clients or models may also implement ``async aclose()``
-(:class:`~mllm_shap.protocols.backend.SupportsAclose`); the runner calls it after
-each run. Settings only your backend understands belong under
-``backend.options``.
+A backend holding clients or models may implement ``async aclose()``
+(:class:`~mllm_shap.protocols.backend.SupportsAclose`); the runner calls it after each run.
+Backend settings go under ``backend.options``.
 
 A custom estimator
 ------------------
 
-An estimator chooses which coalitions to evaluate and turns their payoffs into
-attributions with the estimand aggregator of the run. This leave-one-out
-estimator evaluates the full prompt and every prompt with one player removed.
-Fed to the Shapley aggregator, the stratified estimate it gets from those pairs
-is exactly the occlusion score :math:`v(N) - v(N \setminus \{i\})`:
+An estimator picks coalitions and aggregates their payoffs with the run's estimand. This
+one scores the full prompt and each prompt missing one player, giving the occlusion score
+:math:`v(N) - v(N \setminus \{i\})`:
 
 .. code-block:: python
 
@@ -229,17 +215,16 @@ is exactly the occlusion score :math:`v(N) - v(N \setminus \{i\})`:
 
 .. guide-result:: extending_estimator
 
-The runner adds the empty coalition, so ``base_value`` is still reported; the
-leave-one-out values are not efficient. Estimators that need payoffs before
-drawing more coalitions implement the two-phase protocol
-:class:`~mllm_shap.protocols.estimator.TwoPhaseEstimator`, as ``neyman_cc`` does.
+The runner adds the empty coalition for ``base_value``: :math:`n + 2 = 8` coalitions for
+6 players. Leave-one-out values need not add up. An estimator that needs payoffs before
+drawing more implements :class:`~mllm_shap.protocols.estimator.TwoPhaseEstimator`, as
+``neyman_cc`` does.
 
 A custom partitioner
 --------------------
 
-A partitioner decides what a player is. This one makes every message one player,
-the shape of a retrieval-augmented prompt where each retrieved passage is a
-message:
+A partitioner decides what a player is; here each message, as for one retrieved passage
+per message:
 
 .. code-block:: python
 
@@ -279,17 +264,15 @@ message:
 .. guide-result:: extending_partitioner
 
 Register it under :attr:`PluginGroup.PARTITIONS
-<mllm_shap.plugins.groups.PluginGroup.PARTITIONS>`. Each
-:class:`~mllm_shap.domain.players.PlayerSpan` names the message (turns flattened)
-and the character range the player covers; the built-in absence policies delete,
-pad or blank exactly those ranges and keep all other text, so any partitioner
-works with ``delete``, ``pad`` and ``neutral``.
+<mllm_shap.plugins.groups.PluginGroup.PARTITIONS>`. A
+:class:`~mllm_shap.domain.players.PlayerSpan` names a message (turns flattened) and a
+character range. Absence policies edit exactly those ranges, so every partitioner works
+with every policy.
 
 Testing a plugin
 ----------------
 
-Test a plugin the way the pipeline uses it: register it, resolve it by name with
-a context, and assert on behaviour.
+Test a plugin as the pipeline uses it: register, resolve by name, check behaviour.
 
 .. code-block:: python
 
@@ -300,16 +283,15 @@ a context, and assert on behaviour.
 
 .. guide-result:: extending_test
 
-``resolve`` passes ``explanation.plugin_options["value_fns/<name>"]`` (or the bare
-``<name>`` key) as the context options, validated against ``options_model``, so the
-plugin above sees ``min_length: 4``.
+``resolve`` passes the plugin's ``plugin_options`` entry, validated against
+``options_model``: the plugin sees ``min_length: 4``.
 
 Publishing plugins
 ------------------
 
-Register plugins under ``project.entry-points`` in your package's
-``pyproject.toml``; :class:`~mllm_shap.ExplainRunner` loads entry points of every
-group when it builds its default registry:
+Declare plugins under ``project.entry-points`` in ``pyproject.toml``;
+:class:`~mllm_shap.ExplainRunner` loads every group's entry points into its default
+registry:
 
 .. code-block:: toml
 
@@ -325,9 +307,9 @@ group when it builds its default registry:
    * - ``mllm_shap.estimators``
      - Coalition sampling strategies (``exact``, ``mc``, …)
    * - ``mllm_shap.estimands``
-     - Payoff aggregation (``shapley``, ``banzhaf``)
+     - Payoff aggregation (``shapley``, ``banzhaf``, …)
    * - ``mllm_shap.value_fns``
-     - Coalition scoring utilities (``tfidf_cosine``, ``logprob``, …)
+     - Coalition scoring utilities (``tfidf_cosine``, ``self_logprob``, …)
    * - ``mllm_shap.normalizers``
      - Post-aggregation scaling (``identity``, ``min_max``, …)
    * - ``mllm_shap.partitions``
@@ -339,15 +321,8 @@ group when it builds its default registry:
    * - ``mllm_shap.renderers``
      - Attribution visualization (``token_text``, ``token_bar``)
 
-Names already registered are skipped, so a third-party plugin cannot silently
-replace a built-in one; call ``registry.register(..., replace=True)`` explicitly
-for that.
+Taken names are skipped, so a third-party plugin never silently replaces a built-in;
+``registry.register(..., replace=True)`` replaces on purpose.
 
-Further reading
----------------
-
-- :doc:`../api/plugins` — registry API and built-in groups
-- :doc:`../api/protocols` — the protocols each plugin kind satisfies
-- :doc:`config` — ``plugin_options`` and every other key
-- ``examples/plugins_extending.ipynb`` (embedded on :doc:`../examples`) — the
-  registry, ``plugin_options`` validation and a custom backend and value function
+API: :doc:`../api/plugins`, :doc:`../api/protocols`. Every config key:
+:doc:`config`. Notebook: :doc:`../notebooks/plugins_extending`.

@@ -1,19 +1,18 @@
 Getting started
 ===============
 
-This page gets you from zero to a first token attribution in a few minutes, and
-shows the two numbers every Shapley explanation is checked against.
+Install, aggregate a toy game, explain a short prompt and check that the values add up.
 
 Installation
 ------------
 
-Install from PyPI (Python 3.12 or newer):
+Python 3.12 or newer:
 
 .. code-block:: bash
 
    pip install mllm-shap
 
-From a local clone (development uses `uv <https://docs.astral.sh/uv/>`_):
+From a clone (development uses `uv <https://docs.astral.sh/uv/>`_):
 
 .. code-block:: bash
 
@@ -24,8 +23,9 @@ From a local clone (development uses `uv <https://docs.astral.sh/uv/>`_):
 Your first aggregation
 ----------------------
 
-The estimand aggregators take boolean **coalition masks** and aligned payoffs
-:math:`v(S)`. On a three-player majority game, Shapley and Banzhaf disagree:
+A coalition mask says which players are present; the payoff :math:`v(S)` scores that
+coalition. Estimand aggregators turn masks and payoffs into attributions. On a
+three-player majority game Shapley and Banzhaf disagree:
 
 .. code-block:: python
 
@@ -49,15 +49,14 @@ The estimand aggregators take boolean **coalition masks** and aligned payoffs
 
 .. guide-result:: getting_started_majority
 
-See :doc:`estimands` for why the two differ.
+Why they differ: :doc:`estimands`.
 
 Explain a short prompt
 ----------------------
 
-For end-to-end token attributions, build a
-:class:`~mllm_shap.ConversationSnapshot`, validate an
-:class:`~mllm_shap.ExplainConfig`, and call :class:`~mllm_shap.ExplainRunner`.
-The ``mock`` backend needs no model, GPU or optional extra:
+Build a :class:`~mllm_shap.ConversationSnapshot` and an :class:`~mllm_shap.ExplainConfig`,
+then call :class:`~mllm_shap.ExplainRunner`. The ``mock`` backend needs no model, GPU or
+extra:
 
 .. code-block:: python
 
@@ -73,7 +72,7 @@ The ``mock`` backend needs no model, GPU or optional extra:
    )
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="refund my order"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    config = ExplainConfig.model_validate({
        "backend": {"kind": "mock", "model_id": "stub"},
@@ -98,31 +97,20 @@ The ``mock`` backend needs no model, GPU or optional extra:
 
 .. guide-result:: getting_started_explain
 
-Each token of ``"refund my order"`` is a player. ``base_value`` is the payoff of
-the fully masked prompt and ``grand_value`` the payoff of the full prompt; Shapley
-values distribute the difference. With the default ``identity`` normalizer the
-check above holds for every exact run and is the first thing to verify when an
+Each of the six words is a player. ``base_value`` scores the fully masked prompt,
+``grand_value`` the full prompt; Shapley values split the difference. With the default
+``identity`` normalizer this holds for every exact run; check it first when an
 attribution looks wrong.
 
-Without ``archive.path: ""`` the run is archived under ``./runs/{run_id}``, and
-re-running the same configuration on the same snapshot raises
-:exc:`~mllm_shap.errors.ArchiveExistsError` unless
-``explanation.archive.on_exists`` is ``overwrite``. See :doc:`config`.
-
-Which estimator?
-----------------
-
-``exact`` scores all :math:`2^n` coalitions and is only practical for short
-prompts. For longer inputs pick ``leverage``, ``proxy``, ``kernel_banzhaf``, ``mc``,
-``complementary`` or ``neyman_cc`` and a ``budget.per_player`` of a few multiples of
-the player count (``proxy`` needs the ``[proxy]`` extra);
-:doc:`choosing_an_estimator` has the decision table and :doc:`approximation` the code.
+Without ``archive.path: ""`` the run is archived under ``./runs/{run_id}``; a re-run
+raises :exc:`~mllm_shap.errors.ArchiveExistsError` unless ``on_exists`` is ``overwrite``
+(:doc:`config`).
 
 Label results for archives
 --------------------------
 
-Every run carries a :class:`~mllm_shap.RunManifest` that records the estimand,
-estimator, value function and players. It round-trips through JSON:
+Each run carries a :class:`~mllm_shap.RunManifest` with estimand, estimator, value
+function and players. It round-trips through JSON:
 
 .. code-block:: python
 
@@ -136,22 +124,13 @@ estimator, value function and players. It round-trips through JSON:
 
 .. guide-result:: getting_started_manifest
 
-Logging
--------
+Which estimator?
+----------------
 
-Importing ``mllm_shap`` leaves your logging configuration alone. Call
-``mllm_shap.configure_logging(level="INFO")`` to see the pipeline's stage events
-(run start, base generation, scheduled coalitions and run duration) on stderr,
-``mllm_shap.configure_logging()`` to apply the ``[tool.logging]`` section of the
-nearest ``pyproject.toml`` (or pass a path), or set ``MLLM_SHAP_LOGGING_CONFIG``.
-:doc:`runtime` lists the events.
+``exact`` scores all :math:`2^n` coalitions: short prompts only. For longer inputs pick
+``leverage``, ``proxy`` (extra ``proxy``), ``kernel_banzhaf``, ``mc``, ``complementary``
+or ``neyman_cc`` with ``budget.per_player`` a few times the player count. Decision table:
+:doc:`choosing_an_estimator`; code: :doc:`approximation`.
 
-Next steps
-----------
-
-- :doc:`pipeline` — what happens inside a run, metrics and archives
-- :doc:`cli` — the same run from the command line, with JSON input and output
-- :doc:`config` — every configuration key
-- :doc:`choosing_an_estimator` — exact, sampling or regression estimators
-- :doc:`backends` — run against LM Studio, Hugging Face or an HTTP API
-- :doc:`../examples` — runnable notebooks
+Next: :doc:`pipeline` (inside a run), :doc:`cli`, :doc:`config`, :doc:`backends`,
+logging (:doc:`runtime`) and the notebooks in :doc:`../examples`.

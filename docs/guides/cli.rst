@@ -1,9 +1,8 @@
 Command line
 ============
 
-Installing ``mllm-shap`` adds an ``mllm-shap`` command for explaining prompts
-without writing Python. It reads the same YAML configuration as
-:class:`~mllm_shap.ExplainRunner` (see :doc:`config`) and a snapshot in JSON:
+The ``mllm-shap`` command explains prompts without Python, from the
+:class:`~mllm_shap.ExplainRunner` YAML configuration (:doc:`config`) and a JSON snapshot.
 
 .. code-block:: bash
 
@@ -16,27 +15,35 @@ without writing Python. It reads the same YAML configuration as
    mllm-shap plugins                            # registered plugins per group
    mllm-shap plan --players 20 --range 2 --target-error 0.1   # budget for an error
 
-Add ``--log-level info`` (``debug``, ``info``, ``warning`` or ``error``, any case)
-before the command to see the pipeline's stage events on stderr (see
-:doc:`runtime`). Exit codes: ``0`` success, ``2`` an invalid argument,
-configuration, snapshot or archive, or an input file that cannot be read, ``3``
-the backend is unavailable (a missing extra, an unreachable server or a refused
-connection). Any other error is a bug and propagates with its traceback.
+``--log-level info`` (``debug``, ``info``, ``warning``, ``error``, any case) before the
+command prints stage events on stderr (:doc:`runtime`).
 
-The snippets below call :func:`mllm_shap.cli.main` with the same arguments, which
-is what the command runs. They share one working directory.
+.. list-table::
+   :header-rows: 1
+   :widths: 10 90
+
+   * - Exit
+     - Meaning
+   * - ``0``
+     - Success
+   * - ``2``
+     - Invalid argument, configuration, snapshot or archive, or an unreadable input
+       file
+   * - ``3``
+     - Backend unavailable: missing extra, unreachable server, refused connection
+
+Any other error is a bug and shows its traceback. The snippets call
+:func:`mllm_shap.cli.main`, the command's entry point, in one working directory.
 
 Snapshot JSON
 -------------
 
-A snapshot file lists turns, each with ordered messages; roles are ``user``,
-``assistant`` and ``system``; each message is one text, with an optional
-single-line ``"speaker"`` name for conversations where several people share a
-role. The snapshot id is derived from the content (the speaker included), so the
-same file always maps to the same run; a snapshot built with its own id carries
-it as a top-level ``"snapshot_id"`` key.
+A snapshot lists turns of ordered messages, each with role ``user``, ``assistant`` or
+``system``, one text and an optional one-line ``"speaker"`` when people share a role. The
+id derives from the content (speaker included), so a file always maps to the same run;
+set one explicitly with a top-level ``"snapshot_id"``.
 :meth:`~mllm_shap.ConversationSnapshot.to_json` and
-:meth:`~mllm_shap.ConversationSnapshot.from_json` write and read this format:
+:meth:`~mllm_shap.ConversationSnapshot.from_json` write and read it:
 
 .. code-block:: python
 
@@ -58,9 +65,9 @@ it as a top-level ``"snapshot_id"`` key.
 
 .. guide-result:: cli_snapshot
 
-A message with audio, or with several parts, gives a ``"content"`` list instead of
-``"text"``. An audio part names a file with ``"path"`` (relative to the snapshot
-file) or carries base64 bytes in ``"data"``:
+A message with audio or several parts has a ``"content"`` list instead of ``"text"``. An
+audio part names a file in ``"path"`` (relative to the snapshot) or holds base64 bytes in
+``"data"``:
 
 .. code-block:: json
 
@@ -69,17 +76,15 @@ file) or carries base64 bytes in ``"data"``:
      {"type": "audio", "path": "voices_sp0307.wav", "sample_rate": 16000}
    ]}]}]}
 
-Audio needs a backend that hears it (:doc:`audio_backends`).
+Audio needs a backend that hears it: :doc:`audio_backends`.
 
 Explain
 -------
 
-``mllm-shap config --example`` prints a skeleton that runs as is with the mock
-backend; change ``backend`` to point at a real model. ``explain`` writes the
-result JSON to ``--out`` (or standard output). Its keys come in a fixed order:
-``values``, ``labels`` (one entry per player with its text, character span,
-speaker and display label),
-``base_value``, ``grand_value``, ``estimand``, ``metrics``, ``manifest`` and
+``mllm-shap config --example`` prints a skeleton that runs on the mock backend; point
+``backend`` at a real model. ``explain`` writes JSON to ``--out`` (or stdout), keys in
+fixed order: ``values``, ``labels`` (per player: text, character span, speaker, display
+label), ``base_value``, ``grand_value``, ``estimand``, ``metrics``, ``manifest``,
 ``perf``:
 
 .. code-block:: python
@@ -105,16 +110,15 @@ speaker and display label),
 
 .. guide-result:: cli_explain
 
-``--render token_text`` or ``--render token_bar`` together with ``--png`` also
-saves the chart of :doc:`visualization` (needs the ``viz`` extra).
+``--render token_text`` or ``token_bar`` with ``--png`` also saves a chart
+(:doc:`visualization`, extra ``viz``).
 
 Reanalyze
 ---------
 
-``reanalyze`` rescores an archived run without calling the model; edit
-``value_fn`` or ``normalizer`` in the configuration first. The archive path comes
-from ``explanation.archive.path`` (``./runs/{run_id}`` in the skeleton). A
-reanalyzed result has no snapshot, so its labels carry the player ids only:
+``reanalyze`` rescores an archived run without the model; edit ``value_fn`` or
+``normalizer`` first. The archive is at ``explanation.archive.path`` (``./runs/{run_id}``
+in the skeleton). Without a snapshot, labels carry player ids only:
 
 .. code-block:: python
 
@@ -136,22 +140,17 @@ reanalyzed result has no snapshot, so its labels carry the player ids only:
 
 .. guide-result:: cli_reanalyze
 
-Archives store generated text only, so embedding value functions
-(``embedding_cosine`` with ``encoder: model_states``) score hash embeddings of that text
-on reanalysis. The manifest's ``embedding_source`` says which embeddings the
-explain run scored: ``none`` when the value function read none, ``hash`` for the
-text-derived vectors and ``backend`` for model embeddings (the transformers
-backend; ``embedding_model`` names the model). Reanalyzing a ``backend`` run with
-an embedding value function logs a ``WARNING`` (shown with
-``--log-level warning``), because the values will differ from explain; add
-``--strict`` to refuse it with exit code ``2`` instead. A missing, unreadable or
-older manifest or database also exits with ``2``.
+Archives store text only, so ``embedding_cosine`` with ``encoder: model_states`` scores
+hash embeddings on reanalysis. The manifest's ``embedding_source`` says what the explain
+run scored: ``none``, ``hash`` (text-derived vectors) or ``backend`` (transformers
+embeddings, named by ``embedding_model``). Reanalyzing a ``backend`` run with an embedding
+value function logs a ``WARNING`` since values will differ; ``--strict`` exits with ``2``
+instead. A missing, unreadable or older manifest or database also exits with ``2``.
 
 Plugins
 -------
 
-``plugins`` lists every registered plugin, built-in and installed through entry
-points (see :doc:`extending`):
+``plugins`` lists every registered plugin, built-in or entry point (:doc:`extending`):
 
 .. code-block:: python
 
@@ -159,8 +158,4 @@ points (see :doc:`extending`):
 
 .. guide-result:: cli_plugins
 
-Notebook
---------
-
-``examples/cli.ipynb`` (also embedded on :doc:`../examples`) runs every
-subcommand in a temporary folder and shows each exit code with its message.
+Notebook: :doc:`../notebooks/cli` runs every subcommand with its exit code.

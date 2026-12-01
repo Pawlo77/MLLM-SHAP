@@ -1,9 +1,7 @@
 How a run works
 ===============
 
-:class:`~mllm_shap.ExplainRunner` wires partitioning, masking, generation, scoring
-and aggregation into one call. This page follows a run from the snapshot to the
-attributions and explains the counters, the archive and the hooks you can attach.
+:class:`~mllm_shap.ExplainRunner` runs eight stages from snapshot to attributions.
 
 Quick start
 -----------
@@ -20,7 +18,7 @@ Quick start
    )
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="hello world"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    config = ExplainConfig.model_validate({
        "backend": {"kind": "mock", "model_id": "stub"},
@@ -43,34 +41,32 @@ Quick start
 The eight stages
 ----------------
 
-1. **Partition.** The ``explanation.players`` plugin splits the snapshot into a
-   :class:`~mllm_shap.PlayerSet`; with ``tokens`` every whitespace token of every
-   message is one player.
-2. **Resolve plugins.** The registry builds the estimator, estimand aggregator,
-   value function, normalizer, absence policy and backend named in the config.
-3. **Base generation.** The backend answers the unmasked prompt once. This text is
-   the reference every coalition output is scored against, and it is the output
-   of the grand coalition :math:`N`.
-4. **Sample coalitions.** The estimator draws coalition masks for
-   the budget (``fraction``, ``evaluations`` or ``per_player``) and ``seed``. The runner adds the empty and the grand
-   coalition when the estimator did not draw them, so ``base_value`` and
-   ``grand_value`` are always known.
-5. **Render and key.** The absence policy turns each mask into a masked snapshot
-   (``delete``, ``pad`` or ``neutral``). Each coalition gets a deduplication key
-   and, for backends with a prefix cache, a prefix hash used to group jobs.
-6. **Generate.** :class:`~mllm_shap.runtime.InferenceScheduler` runs the coalition
-   prompts with at most ``max_inflight`` concurrent backend calls. The grand
-   coalition is served from the base generation; repeated coalitions are served
-   from the hot store or skipped by deduplication. Each output is appended to the
-   archive.
-7. **Score.** The value function compares every coalition output with the base
-   generation and returns the payoff :math:`v(S)`. Corpus-fitted value functions
-   (``tfidf_cosine``) are fitted once on all outputs of the run first. Two-phase
-   estimators (``neyman_cc``) see the phase-one payoffs here, draw their
-   phase-two coalitions, and stages 5 to 7 run again for those.
-8. **Aggregate.** The estimator turns masks and payoffs into attributions with
-   the estimand aggregator, the normalizer rescales them for display, and the run
-   returns an :class:`~mllm_shap.ExplainRunOutput`.
+.. figure:: /_static/guide_pipeline_stages.svg
+   :alt: Eight boxes in a row from Partition to Aggregate. Base generation, Generate
+         and Score write the base text, one row per coalition and the manifest to the
+         run archive below. A dashed arrow runs from Score back to Render for
+         neyman_cc.
+   :width: 100%
+
+   Illustrative. Stages of one run; the archive is a side branch. ``reanalyze``
+   reads the archive and starts again at stage 7.
+
+1. Partition: ``explanation.players`` splits the snapshot into a
+   :class:`~mllm_shap.PlayerSet`; ``tokens`` makes one player per whitespace token.
+2. Resolve: the registry builds every plugin the config names.
+3. Base generation: the backend answers the full prompt once: the grand coalition's
+   output, against which every other output is scored.
+4. Sample: the estimator draws masks for the budget and ``seed``; the runner adds the
+   empty and grand coalitions, so ``base_value`` and ``grand_value`` are always known.
+5. Render and key: the absence policy builds each masked prompt (:doc:`masking`); each
+   gets a dedup key and, for prefix-cache backends, a prefix hash.
+6. Generate: :class:`~mllm_shap.runtime.InferenceScheduler` runs at most ``max_inflight``
+   calls at once, serves repeats from the hot store and archives each output
+   (:doc:`runtime`).
+7. Score: the value function returns :math:`v(S)` per output; ``tfidf_cosine`` first fits
+   on all outputs. ``neyman_cc`` then draws phase-two coalitions and repeats stages 5 to 7.
+8. Aggregate: estimator and estimand turn payoffs into attributions, the normalizer
+   rescales them, and the run returns an :class:`~mllm_shap.ExplainRunOutput`.
 
 Run output
 ----------
@@ -91,12 +87,12 @@ Run output
    * - ``manifest``
      - :class:`~mllm_shap.RunManifest` written to the archive
    * - ``perf``
-     - :class:`~mllm_shap.runtime.metrics.PerfSummary` wall-clock split between
-       generation, scoring and aggregation, plus the model work of the run
-       (``forward_sequences``, ``prompt_tokens``, ``generated_tokens``,
-       ``device_seconds``) for backends that count it: ``mock`` and ``transformers``
+     - :class:`~mllm_shap.runtime.metrics.PerfSummary`: wall-clock split between
+       generation, scoring and aggregation, plus model work (``forward_sequences``,
+       ``prompt_tokens``, ``generated_tokens``, ``device_seconds``) for ``mock`` and
+       ``transformers``
 
-The scheduler counters answer "how many model calls did this cost":
+The counters give a run's model calls:
 
 .. list-table::
    :header-rows: 1
@@ -109,24 +105,21 @@ The scheduler counters answer "how many model calls did this cost":
    * - ``executed``
      - Jobs that called the backend
    * - ``deduplicated``
-     - Jobs skipped because an identical coalition key had already run
+     - Jobs skipped because the same coalition key already ran
    * - ``cache_hits``
-     - Jobs served from the in-memory hot store (the grand coalition is always
-       one of them)
+     - Jobs served from the in-memory hot store (always includes the grand coalition)
    * - ``kv_cache_hits``
-     - Backend generations that reused a cached prompt prefix (transformers
-       backend with ``kv_cache.enabled: true``; the cache is off by default)
+     - Generations that reused a cached prompt prefix (``transformers`` with
+       ``kv_cache.enabled: true``; off by default)
    * - ``kv_cache_reused_tokens``
-     - Prompt tokens those hits took from the cache instead of recomputing
+     - Prompt tokens those hits took from the cache
 
 Archives and reanalysis
 -----------------------
 
-With ``explanation.archive.path`` set (default ``./runs/{run_id}``) every run
-writes a directory holding ``manifest.json``, the base generation and the
-coalition outputs in ``archive.sqlite``. :meth:`~mllm_shap.ExplainRunner.reanalyze`
-reads such a directory and re-scores the stored outputs without calling the
-model, for example with a different normalizer:
+With ``explanation.archive.path`` set (default ``./runs/{run_id}``) a run writes an
+archive (:doc:`runtime`). :meth:`~mllm_shap.ExplainRunner.reanalyze` rescores it without
+the model, here with another normalizer:
 
 .. code-block:: python
 
@@ -159,62 +152,36 @@ model, for example with a different normalizer:
 
 .. guide-result:: pipeline_reanalyze
 
-``reanalyze`` re-aggregates with the archived estimator and raises
-:exc:`~mllm_shap.errors.ReanalyzeMismatchError` when the runner's estimator,
-absence policy or players differ from the archived run. See :doc:`runtime` for
-the archive format and the ``on_exists`` policy.
+It aggregates with the archived estimator and raises
+:exc:`~mllm_shap.errors.ReanalyzeMismatchError` when the runner's estimator, absence
+policy or players differ.
 
-Progress and telemetry
-----------------------
-
-Pass ``progress`` to receive coalition counts (for a progress bar) and
-``telemetry`` to time each stage. Both are optional and cost nothing when
-omitted:
-
-.. code-block:: python
-
-   from mllm_shap.runtime.telemetry import InMemoryObservabilitySink
-
-   class PrintProgress:
-       def on_coalitions_planned(self, total: int) -> None:
-           print(f"planned {total} coalitions")
-
-       def on_coalition_finished(self, done: int, total: int) -> None:
-           if done == total:
-               print(f"finished {done}/{total}")
-
-   sink = InMemoryObservabilitySink()
-   runner = ExplainRunner(config, telemetry=sink, progress=PrintProgress())
-   runner.explain_sync(snapshot)
-   print("stages:", sorted({span.name for span in sink.spans}))
-
-.. guide-result:: pipeline_progress
+Optional hooks: ``progress=`` receives coalition counts, ``telemetry=`` times each stage
+(:doc:`runtime`).
 
 ``explain`` and ``explain_sync``
 --------------------------------
 
 :meth:`~mllm_shap.ExplainRunner.explain` is a coroutine;
-:meth:`~mllm_shap.ExplainRunner.explain_sync` runs it on a fresh event loop. Inside
-an event loop that is already running (Jupyter notebooks, async web handlers)
-``explain_sync`` raises :exc:`RuntimeError`; await the coroutine there instead:
+:meth:`~mllm_shap.ExplainRunner.explain_sync` runs it on a fresh event loop and raises
+:exc:`RuntimeError` inside a running loop (Jupyter, async web handlers). Await it there:
 
 .. code-block:: python
 
-   output = await runner.explain(snapshot)
+   output = await ExplainRunner(config).explain(snapshot)
 
 Reusing a backend
 -----------------
 
-By default every ``explain`` call builds the backend named in ``config.backend``
-and closes it when the call ends. To keep one loaded model or HTTP client across
-many prompts, pass ``backend=`` to the runner and close it yourself:
+Each ``explain`` call builds and closes its backend. To keep one model or client across
+prompts, pass ``backend=`` and close it yourself:
 
 .. code-block:: python
 
    from mllm_shap.backends.mock import MockBackend
 
    runner = ExplainRunner(config, backend=MockBackend(model_id="stub"))
-   prompts = ("hello world", "goodbye world")
+   prompts = ("Cancel my old phone plan today", "Cancel my plan")
    for text in prompts:
        prompt = ConversationSnapshot.from_turns((
            Turn(messages=(Message(role=Role.USER, text=text),)),
@@ -224,16 +191,8 @@ many prompts, pass ``backend=`` to the runner and close it yourself:
 
 .. guide-result:: pipeline_reuse_backend
 
-In async code call ``await runner.aclose()`` when done; it closes the injected
-backend if it holds resources.
+In async code, ``await runner.aclose()`` closes an injected backend that holds
+resources. Model servers: :doc:`backends`; every key: :doc:`config`.
 
-The mock backend is deterministic and needs no GPU or optional extras; for model
-servers see :doc:`backends` and for every configuration key see :doc:`config`.
-
-Notebooks
----------
-
-``examples/explain_pipeline.ipynb`` walks through one run from the snapshot to
-the JSON result, with every estimator and estimand and the monitoring hooks;
-``examples/archive_reanalyze.ipynb`` covers archives and ``reanalyze`` (both
-embedded on :doc:`../examples`).
+Notebooks: :doc:`../notebooks/explain_pipeline` (one run from snapshot to JSON, every
+estimator, estimand and hook) and :doc:`../notebooks/archive_reanalyze`.

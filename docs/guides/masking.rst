@@ -1,10 +1,9 @@
 Masking views
 =============
 
-This guide partitions a conversation into token or message players, renders the
-prompt a coalition sees under each absence policy, and resolves both from
-configuration.
-The snippets share one snapshot.
+A partitioner splits a conversation into players; an absence policy renders the prompt a
+coalition sees. Both run on "Cancel my old phone plan today", then message players and
+config. The snippets share one snapshot.
 
 Partition tokens
 ----------------
@@ -14,81 +13,89 @@ Partition tokens
    from mllm_shap import ConversationSnapshot, Message, Role, Turn
    from mllm_shap.masking import TokenPartitioner
 
-   turn = Turn(messages=(Message(role=Role.USER, text="Who are you?"),))
+   turn = Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),))
    snapshot = ConversationSnapshot(turns=(turn,), snapshot_id="demo-snap")
 
    players = TokenPartitioner().partition(snapshot)
-   print(players.player_ids)
+   print(players.num_players, "players:", players.player_ids[0], "...", players.player_ids[-1])
 
 .. guide-result:: masking_partition
 
-Player ids are derived from the snapshot id and the token position, so they are
-stable across runs and appear in the run manifest in mask-bit order.
+Six words, six players, :math:`2^6 = 64` coalitions. Ids come from snapshot id and token
+position: stable, in mask-bit order in the manifest.
 
-Render a coalition
-------------------
+Absence policies
+----------------
 
-A :class:`~mllm_shap.CoalitionMask` marks which players are present. The
-:class:`~mllm_shap.masking.MaskBuilder` pairs it with the snapshot (a cheap view
-that shares the snapshot) and renders the prompt the backend receives:
+A :class:`~mllm_shap.CoalitionMask` marks present players;
+:class:`~mllm_shap.masking.MaskBuilder` renders the prompt for the backend. Coalition
+{Cancel, phone, plan} under three policies:
 
 .. code-block:: python
 
    from mllm_shap import CoalitionMask
-   from mllm_shap.masking import DeletePolicy, MaskBuilder
+   from mllm_shap.masking import DeletePolicy, MaskBuilder, NeutralPolicy, PadPolicy
 
-   mask = CoalitionMask.from_sequence((True, False, True))
-   builder = MaskBuilder(DeletePolicy())
-   view = builder.view(snapshot, players, mask)
-   rendered = builder.render(view)
-
-   print(rendered.turns[0].messages[0].text)
-
-.. guide-result:: masking_render_coalition
-
-Compare absence policies
-------------------------
-
-For audio players (``sgpa_segments``, :doc:`alignment`) the policies also edit the
-audio: ``delete`` cuts absent samples, ``pad`` and ``neutral`` silence them.
-
-``delete`` drops absent tokens, ``pad`` replaces each with a placeholder and
-``neutral`` with a width-matched filler; ``infill`` (extra ``infill``, options ``model``,
-default ``roberta-base``, and ``revision``) fills each absent word with a masked language model's top
-choice, the same text for the same coalition, so removal stays on-manifold. The same
-coalition under the other two:
-
-.. code-block:: python
-
-   from mllm_shap.masking import NeutralPolicy, PadPolicy
-
-   for policy in (PadPolicy(), NeutralPolicy()):
+   mask = CoalitionMask.from_sequence((True, False, False, True, True, False))
+   for policy in (DeletePolicy(), PadPolicy(), NeutralPolicy()):
        builder = MaskBuilder(policy)
        rendered = builder.render(builder.view(snapshot, players, mask))
-       print(f"{type(policy).__name__}: {rendered.turns[0].messages[0].text}")
+       print(f"{policy.name:8s}{rendered.turns[0].messages[0].text}")
 
 .. guide-result:: masking_absence_policies
 
-:doc:`../theory/masking` discusses how the choice affects what the model sees.
+``infill`` asks a masked language model for each absent word (extra ``infill``, default
+``roberta-base``):
 
-Absence policies read the player spans the partitioner returned
-(``PlayerSet.spans``) and never re-tokenise the prompt. Text outside every span is
-kept as is, and ``delete`` removes a player together with the whitespace that
-separated it from its neighbours (``"a b c"`` without ``b`` renders ``"a c"``).
-Rendered messages keep their original whitespace.
+.. code-block:: python
+
+   from mllm_shap.masking import InfillPolicy
+
+   builder = MaskBuilder(InfillPolicy())
+   print(builder.render(builder.view(snapshot, players, mask)).turns[0].messages[0].text)
+
+.. code-block:: text
+
+   Cancel your cell phone plan .
+
+Recorded with mllm-shap 0.11.1 and transformers 5.24.1; the docs build has no model
+weights to re-run it.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 14 52 34
+
+   * - Policy
+     - Absent word becomes
+     - Options
+   * - ``delete``
+     - Nothing; the separating whitespace goes too (``"a b c"`` without ``b`` is
+       ``"a c"``)
+     - none
+   * - ``pad``
+     - One placeholder per word
+     - ``placeholder`` (``[MASK]``), ``image_fill``
+   * - ``neutral``
+     - A filler of the same width
+     - ``fill_char`` (``_``), ``image_fill``
+   * - ``infill``
+     - The model's top word; the same coalition always renders the same text, so
+       removal stays on-manifold
+     - ``model`` (``roberta-base``), ``revision``, ``image_fill``
+
+Policies edit only the partitioner's spans (``PlayerSet.spans``) and never re-tokenise;
+other text and whitespace stay. ``delete`` cuts audio players (:doc:`alignment`), the
+others silence them; image fills: :doc:`image_backends`. Trade-offs:
+:doc:`../theory/masking`.
 
 Message players
 ---------------
 
-``explanation.players: messages``
-(:class:`~mllm_shap.masking.MessagePartitioner`) makes each non-empty message one
-player whose span is the whole message text. Its label reads
-``"<role>[/<speaker>] <n>: "`` plus the first 30 characters, with ``n`` the
-message's 1-based position. ``delete`` empties an absent message, ``pad`` and
-``neutral`` replace its text. The plugin option ``roles`` (default every role)
-keeps the messages of other roles, such as the system prompt, always present;
-``players: tokens`` takes the same option to explain only the words of the
-listed roles:
+``players: messages`` (:class:`~mllm_shap.masking.MessagePartitioner`) makes each
+non-empty message a player labelled ``"<role>[/<speaker>] <n>: "`` plus its first 30
+characters (``n`` from 1). ``delete`` empties an absent message; ``pad`` and ``neutral``
+replace its text. Option ``roles`` (default: all) keeps other roles, such as the system
+prompt, always present; ``players: tokens`` takes it too:
 
 .. code-block:: python
 
@@ -128,9 +135,10 @@ listed roles:
 Resolve plugins from config
 ---------------------------
 
-Built-in plugins register the ``tokens``, ``sentences`` and ``messages`` partitions and the ``delete`` / ``pad`` /
-``neutral`` absence policies. :class:`~mllm_shap.ExplainRunner` resolves them from
-``explanation.players`` and ``explanation.absence_policy``:
+Built-ins: the ``tokens``, ``sentences`` and ``messages`` partitions (audio and image:
+:doc:`alignment`, :doc:`image_backends`) and the four policies above.
+:class:`~mllm_shap.ExplainRunner` resolves them from ``explanation.players`` and
+``explanation.absence_policy``:
 
 .. code-block:: python
 
@@ -156,11 +164,5 @@ Built-in plugins register the ``tokens``, ``sentences`` and ``messages`` partiti
 
 .. guide-result:: masking_plugins
 
-See :doc:`config` for the full configuration schema and :doc:`extending` for
-registering your own partitioner or policy.
-
-Notebook
---------
-
-For a runnable walkthrough with stored outputs, see
-``examples/masking_views.ipynb`` (also embedded on :doc:`../examples`).
+Schema: :doc:`config`. Your own partitioner or policy: :doc:`extending`. Notebook:
+:doc:`../notebooks/masking_views`.

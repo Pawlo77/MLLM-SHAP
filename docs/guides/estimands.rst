@@ -1,17 +1,15 @@
 Using estimand aggregators
 ==========================
 
-The :mod:`mllm_shap.estimation.estimands` package provides **estimand aggregators**
-that turn coalition masks and payoffs :math:`v(S)` into per-player attributions.
-Each aggregator reports which estimand it implements, and every run records that
-label, so Banzhaf output is never reported as Shapley. The majority-game example
-in :doc:`getting_started` shows the two disagreeing on the same coalitions.
+Estimand aggregators (:mod:`mllm_shap.estimation.estimands`) turn coalition masks and
+payoffs :math:`v(S)` into attributions. Each run records the estimand, so Banzhaf output
+is never reported as Shapley. :doc:`getting_started` shows Shapley and Banzhaf disagreeing
+on a majority game.
 
 Coalition weights
 -----------------
 
-Inspect the weight each estimand gives a marginal contribution
-:math:`v(S \cup \{i\}) - v(S)` with :math:`|S| = k`:
+Weight of a marginal contribution :math:`v(S \cup \{i\}) - v(S)` with :math:`|S| = k`:
 
 .. code-block:: python
 
@@ -30,14 +28,14 @@ Inspect the weight each estimand gives a marginal contribution
 
 .. guide-result:: estimands_coalition_weights
 
-Shapley weights sum to one over all coalitions of each player, which is what makes
-the values efficient; Banzhaf weights are uniform.
+Shapley weights sum to one over each player's coalitions, so values add up. Banzhaf
+weights are uniform, :math:`1/2^{n-1}`.
 
 Choosing the estimand of a run
 ------------------------------
 
-``explanation.estimand`` selects the aggregator; the same coalitions and payoffs
-are used either way. The result and the manifest carry the label:
+``explanation.estimand`` picks the aggregator for the same coalitions and payoffs. Result
+and manifest carry the label:
 
 .. code-block:: python
 
@@ -51,7 +49,7 @@ are used either way. The result and the manifest carry the label:
    )
 
    snapshot = ConversationSnapshot.from_turns((
-       Turn(messages=(Message(role=Role.USER, text="cancel my old plan"),)),
+       Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
    ))
    for estimand in ("shapley", "banzhaf"):
        config = ExplainConfig.model_validate({
@@ -72,26 +70,18 @@ are used either way. The result and the manifest carry the label:
 
 .. guide-result:: estimands_run_label
 
-Wire values for JSON manifests use :data:`~mllm_shap.domain.estimands.EstimandWire`
-(``"shapley"`` | ``"banzhaf"`` | ``"beta_shapley"`` | ``"weighted_banzhaf"``).
+JSON manifests use :data:`~mllm_shap.domain.estimands.EstimandWire`: ``"shapley"``,
+``"banzhaf"``, ``"beta_shapley"`` or ``"weighted_banzhaf"``.
 
-Partial samples
----------------
-
-With a budget below the full table the aggregators see only part of the coalition
-table. Both are then estimated from the sampled coalitions stratified by size:
-the mean payoff with a player minus the mean without it, per size. Shapley
-weights the sizes equally, Banzhaf by their binomial probabilities, each
-renormalized over the sizes that have both means. Both converge as coverage
-grows, but efficiency holds exactly only on the full table (and for ``leverage``). :ref:`theory-partial-samples` gives the formulas and
-:doc:`choosing_an_estimator` the practical consequences.
+Below the full table both are estimated per coalition size:
+:ref:`theory-partial-samples`.
 
 Semivalues
 ----------
 
-``beta_shapley`` and ``weighted_banzhaf`` change only the weight of each coalition size
-(:doc:`../theory/estimands`). Set them like any estimand, with their options under
-``plugin_options``; they run with ``mc``, ``exact``, ``permutation``, ``lime`` or ``loo``:
+``beta_shapley`` and ``weighted_banzhaf`` change only the weight per coalition size
+(:doc:`../theory/estimands`). They run with ``mc``, ``exact``, ``permutation``, ``lime`` or
+``loo``; options go under ``plugin_options``:
 
 .. code-block:: yaml
 
@@ -101,20 +91,11 @@ Semivalues
      plugin_options:
        beta_shapley: {alpha: 4.0, beta: 1.0}     # alpha = beta = 1 is Shapley
 
-``weighted_banzhaf`` takes ``p`` (default 0.3; 0.5 is Banzhaf). Both read the same sampled
-coalitions as Shapley, so one archived run can be reanalyzed or replayed for another estimand
-only if the estimator matches; the notebook below compares them on a toy game.
+``weighted_banzhaf`` takes ``p`` (default 0.3; 0.5 is Banzhaf). Both read the coalitions
+Shapley reads, so an archived run can be reanalyzed or replayed for another estimand with
+the same estimator.
 
-Notebook
---------
-
-``examples/estimands_toy_game.ipynb`` (on :doc:`../examples`) walks through the
-majority and additive games step by step.
-
-Further reading
----------------
-
-- Theory: :doc:`../theory/shapley_values`, :doc:`../theory/estimands`
-- Cooperative games: :doc:`../theory/cooperative_games`
-- Notebooks: :doc:`../notebooks/estimators_semivalues_uncertainty`
-- API: :doc:`../api/estimation`
+Notebooks: :doc:`../notebooks/estimands_toy_game` (majority and additive games) and
+:doc:`../notebooks/estimators_semivalues_uncertainty`. Theory:
+:doc:`../theory/shapley_values`, :doc:`../theory/estimands`,
+:doc:`../theory/cooperative_games`. API: :doc:`../api/estimation`.

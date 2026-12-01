@@ -19,7 +19,7 @@
 pip install mllm-shap
 ```
 
-Optional backends, estimators and visualization:
+Optional extras:
 
 ```bash
 pip install "mllm-shap[transformers]"   # Hugging Face text backend
@@ -35,13 +35,13 @@ pip install "mllm-shap[semantic]"       # sentence, BERTScore and NLI encoders
 pip install "mllm-shap[audio-semantic]" # SpeechBERTScore encoder and recognizer
 ```
 
-The core package does not install PyTorch. Python 3.12 or newer; [uv](https://docs.astral.sh/uv/) for development.
+The core needs Python 3.12+, no PyTorch; development uses [uv](https://docs.astral.sh/uv/).
 
 ## Why mllm-shap
 
-- **Honest estimands.** Shapley and Banzhaf are separate, labelled aggregators; every result and archive records which one produced it, and results report `base_value` and `grand_value` so efficiency (`sum(values) == v(N) - v(empty)`) can be verified; axiom tests enforce it.
-- **Reproducible runs.** One validated configuration, a run id derived from it, and an archive of every model generation, so attributions can be recomputed with another value function without calling the model again.
-- **Pluggable everything.** Partitions, absence policies, estimators, value functions, backends and renderers are entry-point plugins; exact, Monte Carlo, complementary, Neyman, Leverage SHAP, Kernel Banzhaf and ProxySHAP estimators ship built in.
+- Shapley and Banzhaf are separate aggregators; every result and archive records which one ran. `base_value` and `grand_value` let you check `sum(values) == v(N) - v(empty)`.
+- One validated config, a run id derived from it, an archive of every generation: rescore with another value function, no model needed.
+- Partitions, absence policies, estimators, value functions, backends and renderers are entry-point plugins. Built-in estimators: exact, Monte Carlo, permutation, complementary, Neyman, Leverage SHAP, Kernel Banzhaf, ProxySHAP, LIME, leave-one-out.
 
 ## Quickstart
 
@@ -58,7 +58,7 @@ from mllm_shap import (
 )
 
 snapshot = ConversationSnapshot.from_turns((
-    Turn(messages=(Message(role=Role.USER, text="refund my order"),)),
+    Turn(messages=(Message(role=Role.USER, text="Cancel my old phone plan today"),)),
 ))
 config = ExplainConfig.model_validate({
     "backend": {"kind": "mock", "model_id": "stub"},
@@ -66,32 +66,32 @@ config = ExplainConfig.model_validate({
 })
 result = ExplainRunner(config).explain_sync(snapshot).result
 
-print(result.values)  # one attribution per token
+print(result.values)  # one attribution per word
 print(result.base_value)  # v(empty): payoff of the fully masked prompt
 print(result.grand_value)  # v(N): payoff of the full prompt
 # Efficiency: Shapley values sum to v(N) - v(empty).
 assert math.isclose(sum(result.values), result.grand_value - result.base_value)
 ```
 
-The `mock` backend needs no model; swap `backend.kind` for `transformers`, `lmstudio` or `api` to explain a real model. Runs are archived under `./runs/{run_id}`; running the same configuration twice raises `ArchiveExistsError` unless `explanation.archive.on_exists` is `overwrite` (or `archive.path` is `""`).
+`mock` needs no model; `transformers`, `lmstudio` or `api` run a real one. Runs are archived under `./runs/{run_id}`; an identical rerun raises `ArchiveExistsError` unless `explanation.archive.on_exists` is `overwrite` or `archive.path` is `""`.
 
 ### Command line
 
-The same run without Python: write a snapshot as JSON, start from the commented config skeleton, and get the result as JSON (`--render token_bar --png out.png` also saves a chart).
+Without Python, JSON in and out (`--render token_bar --png out.png` adds a chart):
 
 ```bash
-echo '{"turns": [{"messages": [{"role": "user", "text": "refund my order"}]}]}' > snapshot.json
+echo '{"turns": [{"messages": [{"role": "user", "text": "Cancel my old phone plan today"}]}]}' > snapshot.json
 mllm-shap config --example > config.yaml
 mllm-shap explain --config config.yaml --snapshot snapshot.json --out result.json
 mllm-shap reanalyze --config config.yaml --archive runs/<run_id>   # rescore, no model calls
 mllm-shap plugins
 ```
 
-See the [command-line guide](https://pawlo77.github.io/MLLM-SHAP/guides/cli.html).
+Guide: [command line](https://pawlo77.github.io/MLLM-SHAP/guides/cli.html).
 
 ## Documentation
 
-Full documentation: **[pawlo77.github.io/MLLM-SHAP](https://pawlo77.github.io/MLLM-SHAP/)**
+[pawlo77.github.io/MLLM-SHAP](https://pawlo77.github.io/MLLM-SHAP/):
 
 - [Getting started](https://pawlo77.github.io/MLLM-SHAP/guides/getting_started.html)
 - [How a run works](https://pawlo77.github.io/MLLM-SHAP/guides/pipeline.html)
@@ -104,27 +104,16 @@ Full documentation: **[pawlo77.github.io/MLLM-SHAP](https://pawlo77.github.io/ML
 
 ## Examples, vault and development
 
-- Runnable notebooks: [`examples/`](examples/README.md), also embedded in the [docs](https://pawlo77.github.io/MLLM-SHAP/examples.html).
-- Architecture notes, decisions, known issues and papers: the Obsidian vault in [`knowledge/`](knowledge/mllm-shap.md).
-- Development setup, checks and pull requests: [`CONTRIBUTING.md`](CONTRIBUTING.md).
+- Notebooks: [`examples/`](examples/README.md), also in the [docs](https://pawlo77.github.io/MLLM-SHAP/examples.html).
+- Architecture, decisions, known issues, papers: Obsidian vault in [`knowledge/`](knowledge/mllm-shap.md).
+- Development and pull requests: [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 ## Citing
 
-If you use mllm-shap in research, please cite it ([`CITATION.cff`](CITATION.cff); GitHub's "Cite this repository" button renders it as APA or BibTeX):
-
-```yaml
-cff-version: 1.2.0
-title: "mllm-shap: Shapley-value explainability for conversational language models"
-type: software
-authors:
-  - family-names: Pozorski
-    given-names: Paweł
-repository-code: "https://github.com/Pawlo77/MLLM-SHAP"
-license: Apache-2.0
-```
+Cite [`CITATION.cff`](CITATION.cff) (GitHub's "Cite this repository" gives APA or BibTeX). Method references: [Citing](https://pawlo77.github.io/MLLM-SHAP/citing.html).
 
 ## License
 
-Apache License 2.0. See [LICENSE](LICENSE).
+Apache License 2.0 ([LICENSE](LICENSE)).
 
 Copyright 2026 Paweł Pozorski.

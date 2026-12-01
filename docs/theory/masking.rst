@@ -1,76 +1,65 @@
 Masking
 =======
 
-Coalition masking turns a :class:`~mllm_shap.ConversationSnapshot` and a
-:class:`~mllm_shap.CoalitionMask` into a coalition-specific prompt view. The
-masking layer separates three concerns:
-
-1. **Partitioning** — which text units are explainability players.
-2. **Absence policy** — how absent players appear in the rendered prompt.
-3. **Codec** — stable packed representation for deduplication keys.
+Masking turns a :class:`~mllm_shap.ConversationSnapshot` and a
+:class:`~mllm_shap.CoalitionMask` into the prompt the model sees: partitioning picks players,
+the absence policy renders absent ones, the codec keys each mask.
 
 Partitioning
 ------------
 
-:class:`~mllm_shap.masking.partitions.TokenPartitioner` splits each message into
-whitespace-delimited tokens. Each token becomes one player with a stable
-identifier derived from the base snapshot id and token coordinates. The
-:class:`~mllm_shap.PlayerSet` it returns lists the players in mask-bit order;
-another partitioner (sentences, retrieved passages, messages) only has to return
-a different player set, see :doc:`../guides/extending`.
+:class:`~mllm_shap.masking.partitions.TokenPartitioner` makes each whitespace token a
+player, with an id from the snapshot id and its position, and returns a
+:class:`~mllm_shap.PlayerSet` in mask-bit order. Other partitioners (sentences, messages,
+image regions) return other player sets (:doc:`../guides/extending`).
 
 Absence policies
 ----------------
 
-Three absence policies are available:
+"Cancel my old phone plan today" with ``Cancel``, ``phone`` and ``plan`` present:
 
-Delete
-~~~~~~
+.. list-table::
+   :header-rows: 1
+   :widths: 14 36 50
 
-Absent tokens are removed from the rendered text. This matches the default
-``explanation.absence_policy: delete`` setting in :class:`~mllm_shap.ExplainConfig`
-and changes later token positions when a model consumes the prompt sequentially.
-The empty coalition yields empty message text so exact Shapley can score
-:math:`v(\emptyset)`.
-
-Pad
-~~~
-
-Absent tokens are replaced with a fixed placeholder (default ``[MASK]``).
-Position shifts are avoided relative to deletion, but the placeholder must be
-valid for the downstream tokenizer and model.
-
-Neutral
-~~~~~~~
-
-Absent tokens are replaced with width-matched neutral fillers (default ``_`` per
-character). This preserves string length while signalling absence without
-introducing a special mask token.
+   * - Policy
+     - Rendered prompt
+     - Trade-off
+   * - ``delete`` (default)
+     - ``Cancel phone plan``
+     - Later tokens shift; the empty coalition is empty text, scored as :math:`v(\emptyset)`.
+   * - ``pad``
+     - ``Cancel [MASK] [MASK] phone plan [MASK]``
+     - No shift; the placeholder must suit the tokenizer and model.
+   * - ``neutral``
+     - ``Cancel __ ___ phone plan _____``
+     - Keeps string length (``_`` per character), no special token.
+   * - ``infill``
+     - a masked language model's top word per gap
+     - Natural text; extra ``infill`` (:doc:`../guides/masking`).
 
 Structural sharing
 ------------------
 
-:class:`~mllm_shap.masking.builder.MaskedSnapshot` references the original
-snapshot object. Many coalition views therefore share the same
-``snapshot_id`` and base conversation payload; only the coalition mask and
-policy metadata differ until :class:`~mllm_shap.masking.builder.MaskBuilder`
-materializes a rendered snapshot.
+A :class:`~mllm_shap.masking.builder.MaskedSnapshot` references the original snapshot and
+differs only in mask and policy until :class:`~mllm_shap.masking.builder.MaskBuilder`
+renders it.
 
 Packed masks
 ------------
 
-:class:`~mllm_shap.masking.codec.MaskCodec` packs boolean masks into little-endian
-bytes and hashes them with BLAKE2b. The hash depends only on the mask, not on the
-Python process (``PYTHONHASHSEED``), so coalition keys are reproducible across
-runs and machines.
+:class:`~mllm_shap.masking.codec.MaskCodec` packs a mask into little-endian bytes and
+hashes them with BLAKE2b: the coalition above, bits ``1 0 0 1 1 0``, is the byte
+:math:`1 + 8 + 16 = 25`. The hash ignores ``PYTHONHASHSEED``, so keys match across runs and
+machines.
 
-:class:`~mllm_shap.masking.space.MaskSpace` projects feature-level splits back into
-full-length masks when some positions are always present. It is a standalone
-utility for custom samplers; :class:`~mllm_shap.ExplainRunner` does not use it.
+:class:`~mllm_shap.masking.space.MaskSpace` maps feature-level splits to full masks when
+some positions are always present. Custom samplers use it; :class:`~mllm_shap.ExplainRunner`
+does not.
 
 See also
 --------
 
-- :doc:`../guides/masking` — usage examples
-- :doc:`../api/masking` — module reference
-- :doc:`../guides/config` — ``players`` and ``absence_policy`` settings
+- :doc:`../guides/masking`: usage examples
+- :doc:`../api/masking`: module reference
+- :doc:`../guides/config`: ``players`` and ``absence_policy`` settings

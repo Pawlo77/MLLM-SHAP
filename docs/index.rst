@@ -1,17 +1,15 @@
 mllm-shap
 =========
 
-Shapley-value attributions for conversational language models. ``mllm-shap``
-separates *what you measure* (the estimand: Shapley or Banzhaf), *how you sample
-coalitions* (the estimator) and *how you score outputs* (the value function), and
-archives every run so it can be reproduced and re-analysed.
+Shapley-value attributions for conversational language models. ``mllm-shap`` separates
+what you measure (estimand: Shapley or Banzhaf), how you sample coalitions (estimator) and
+how you score outputs (value function), and archives every run for reanalysis.
 
 What an explanation shows
 -------------------------
 
-Ask a model a question, then see which part of the input decided the answer: a
-region of a photo, a spoken word or a typed word. Each part is removed in turn and
-the answer re-scored, and the credit adds up to the answer's total change.
+Which photo region, spoken word or typed word decided a model's answer? Parts are removed,
+the answer re-scored; credit adds up to the total change.
 
 .. grid:: 1 1 3 3
    :gutter: 2
@@ -21,24 +19,24 @@ the answer re-scored, and the credit adds up to the answer's total change.
       :link: guides/image_backends
       :link-type: doc
 
-      "Is there a dog in this picture?" Qwen2.5-VL-3B says yes. Two of 36 cells,
-      holding a walker and a small dog, carry most of that answer.
+      "Is there a dog in this picture?" Qwen2.5-VL-3B says yes. Two of 36 cells, a
+      walker and a small dog, carry most of it.
 
    .. grid-item-card:: Which spoken word?
       :img-top: _static/notebook_figures/audio_question_constant.png
       :link: guides/audio_backends
       :link-type: doc
 
-      Asked aloud whether the speed of sound varies with frequency "at constant
-      temperature", Qwen2-Audio-7B says no; the word "constant" drives it.
+      Does the speed of sound vary with frequency "at constant temperature"?
+      Qwen2-Audio-7B says no; "constant" drives it.
 
    .. grid-item-card:: Which typed word?
       :img-top: _static/notebook_figures/viz_tokens_text.png
       :link: guides/visualization
       :link-type: doc
 
-      A refund request: "yes", "no." and "laptop" push the model's answer, "opened
-      it." pulls against it.
+      A refund request: "yes", "no." and "laptop" push the answer; "opened it." pulls
+      against it.
 
 Start here
 ----------
@@ -50,74 +48,139 @@ Start here
       :link: guides/getting_started
       :link-type: doc
 
-      Install ``mllm-shap`` and explain a first prompt, then check that the values
-      add up.
+      Install, explain a first prompt, check the values add up.
 
    .. grid-item-card:: How a run works
       :link: guides/pipeline
       :link-type: doc
 
-      The stages of an explanation run, its counters, archives and hooks.
+      Stages of a run, counters, archives and hooks.
 
    .. grid-item-card:: Theory
       :link: theory/shapley_values
       :link-type: doc
 
-      Shapley axioms, cooperative games, estimands, and when they diverge.
+      Cooperative games, Shapley axioms, estimands and when they diverge.
 
    .. grid-item-card:: Applications
       :link: guides/applications
       :link-type: doc
 
-      Business, compliance, and LLM operations use cases for attribution.
+      Business, compliance and operations use cases.
 
    .. grid-item-card:: API reference
       :link: api
       :link-type: doc
 
-      Typed public modules, protocols, and re-exported symbols.
+      Public modules, protocols and re-exported symbols.
 
    .. grid-item-card:: Examples
       :link: examples
       :link-type: doc
 
-      Runnable Jupyter notebooks with end-to-end walkthroughs (estimands,
-      masking, runtime, exact and approximate estimation).
+      Runnable notebooks, end to end: estimands, masking, runtime, exact and
+      approximate estimation.
 
    .. grid-item-card:: Citing
       :link: citing
       :link-type: doc
 
-      How to cite ``mllm-shap`` and the methods behind it.
+      Citing ``mllm-shap`` and its methods.
 
    .. grid-item-card:: Contributing
       :link: contributing
       :link-type: doc
 
-      Development setup, quality gates and pull request conventions.
+      Setup, quality gates, pull requests.
 
    .. grid-item-card:: Knowledge vault
       :link: https://github.com/Pawlo77/MLLM-SHAP/blob/main/knowledge/mllm-shap.md
 
-      Architecture, design decisions, known issues and papers, kept as an
-      Obsidian vault in the repository.
+      Architecture, decisions, known issues and papers: an Obsidian vault in the
+      repository.
 
 How it compares
 ---------------
 
-``shap`` (``KernelExplainer``, ``PartitionExplainer``), ``captum``
-(``ShapleyValueSampling``) and TokenSHAP also estimate Shapley values for text.
-``mllm-shap`` differs in four ways:
+Latest PyPI releases, checked December 2026:
 
-- the estimand (Shapley or Banzhaf) is an explicit label on every result, separate
-  from the estimator (:doc:`theory/estimands`);
-- every run is archived and can be rescored without backend calls
-  (:meth:`~mllm_shap.ExplainRunner.reanalyze`, :doc:`guides/runtime`);
-- backends are plugins: mock, LM Studio, Hugging Face ``transformers`` and
-  OpenAI-compatible APIs (:doc:`guides/backends`);
-- sampling (Monte Carlo, complementary, Neyman) and regression estimators
-  (Leverage SHAP, Kernel Banzhaf, ProxySHAP) sit next to exact enumeration
-  (:doc:`theory/approximation`, :doc:`theory/regression_estimators`).
+.. list-table::
+   :header-rows: 1
+   :widths: 20 18 28 20 14
+
+   * - Package
+     - Inputs
+     - Methods
+     - Models
+     - Turns as players
+   * - ``mllm-shap``
+     - text, image, audio
+     - 10 estimators, 4 estimands, 14 value functions
+     - Hugging Face, LM Studio, OpenAI-compatible APIs
+     - built in
+   * - `shap <https://pypi.org/project/shap/>`__ 0.54.1
+     - text, image (captioning)
+     - Partition, Permutation, Exact
+     - Hugging Face, any callable
+     - no
+   * - `captum <https://pypi.org/project/captum/>`__ 0.9.0
+     - text, image regions
+     - 5 perturbation (3 Shapley), gradient
+     - Hugging Face, vLLM
+     - by hand (templates)
+   * - `inseq <https://pypi.org/project/inseq/>`__ 0.7.1
+     - text
+     - 4 perturbation, gradient
+     - Hugging Face
+     - no
+   * - `interpreto <https://pypi.org/project/interpreto/>`__ 0.5.2
+     - text
+     - 4 perturbation (1 Shapley), 7 gradient
+     - Hugging Face
+     - no
+   * - `icx360 <https://pypi.org/project/icx360/>`__ 0.1.0
+     - text
+     - MExGen, CELL, Token Highlighter
+     - Hugging Face, vLLM
+     - no
+   * - `context-cite <https://pypi.org/project/context-cite/>`__ 0.0.4
+     - text context
+     - sparse linear surrogate
+     - Hugging Face
+     - no
+   * - `TokenSHAP <https://pypi.org/project/TokenSHAP/>`__ 0.2.2
+     - text
+     - sampled with/without difference
+     - Hugging Face, Ollama
+     - no
+
+`lime <https://pypi.org/project/lime/>`__ 0.2.0.1 and
+`ferret-xai <https://pypi.org/project/ferret-xai/>`__ 0.4.2 explain classifiers only.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 22 78
+
+   * - Need
+     - ``mllm-shap``
+   * - Voice and vision
+     - Credits spoken words and image regions; the only package above that takes
+       audio (:doc:`guides/audio_backends`, :doc:`guides/image_backends`).
+   * - Chatbots
+     - A system prompt, a turn or a passage in its own message is a player
+       (:doc:`guides/masking`).
+   * - Closed models
+     - Needs only the model's answers, plus logprobs for some value functions
+       (:doc:`guides/backends`).
+   * - Audit trail
+     - Every run is archived; text value functions rescore it without model calls
+       (:meth:`~mllm_shap.ExplainRunner.reanalyze`).
+   * - Checkable numbers
+     - Results name their estimand (:doc:`theory/estimands`); ``exact`` and ``mc``
+       give standard errors (:doc:`guides/choosing_an_estimator`).
+   * - Cost control
+     - Exact, sampling and regression estimators behind one setting
+       (:doc:`theory/approximation`).
 
 Quick install
 -------------
@@ -126,10 +189,7 @@ Quick install
 
    pip install mllm-shap
 
-Requires Python 3.12 or newer. See :doc:`guides/getting_started` for a full
-walkthrough.
-
-Optional extras:
+Python 3.12 or newer; walkthrough: :doc:`guides/getting_started`. Optional extras:
 
 .. code-block:: bash
 
@@ -145,7 +205,7 @@ Optional extras:
    pip install "mllm-shap[audio-semantic]" # SpeechBERTScore encoder and recognizer
    pip install "mllm-shap[image]"          # image players and fills
 
-See :doc:`guides/extending` for the full extras and entry-point matrix.
+Extras and entry points: :doc:`guides/extending`.
 
 .. toctree::
    :hidden:

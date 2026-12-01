@@ -8,6 +8,13 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+Fixed
+~~~~~
+
+- The error for a semivalue estimand with an unsupported estimator lists every estimator
+  it accepts (``exact``, ``mc``, ``loo``, ``lime``, ``permutation``), not only ``mc`` and
+  ``exact``.
+
 .. _release-0-11-3:
 
 0.11.3 (2026-12-01)

@@ -117,7 +117,9 @@ def test_wire_labels_and_options_are_checked() -> None:
 @pytest.mark.parametrize("estimator", ["neyman_cc", "complementary", "leverage"])
 def test_config_refuses_estimators_that_sample_in_pairs(estimator: str) -> None:
     head = "backend: {kind: mock, model_id: stub}\n"
-    with pytest.raises(ConfigError, match="'mc' or 'exact'"):
+    with pytest.raises(
+        ConfigError, match="'exact', 'mc', 'loo', 'lime' or 'permutation'"
+    ):
         explain_config_from_yaml(
             f"{head}explanation: {{estimator: {estimator}, estimand: beta_shapley}}\n"
         )

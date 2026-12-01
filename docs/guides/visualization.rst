@@ -1,9 +1,7 @@
 Visualization
 =============
 
-Per-token Shapley and Banzhaf attributions are numeric tuples in
-:class:`~mllm_shap.ExplainRunOutput`. Renderer plugins turn those
-values into review-ready figures for notebooks, reports, and stakeholder decks.
+Renderer plugins turn :class:`~mllm_shap.ExplainRunOutput` attributions into figures.
 
 Renderers
 ---------
@@ -19,16 +17,10 @@ Renderers
    * - ``token_bar``
      - Horizontal bar chart with SHAP palette, value labels, and sign legend
 
-Install the optional visualization extra:
-
-.. code-block:: bash
-
-   pip install "mllm-shap[viz]"
-
-The renderers follow the `SHAP <https://github.com/shap/shap>`_ palette: warm red
-for positive attributions and cool blue for negative attributions, with soft
-white-centered highlights for inline tokens. Figures use a Seaborn-backed clean
-theme (muted grid, no chart junk).
+They need the ``viz`` extra (``pip install "mllm-shap[viz]"``) and use the `SHAP
+<https://github.com/shap/shap>`_ palette: red ``#FF0D57`` positive, blue ``#1E88E5``
+negative. Token backgrounds fade from white to the signed colour, as in
+``shap.plots.text``.
 
 Quick start
 -----------
@@ -42,11 +34,9 @@ Quick start
    text = render_attribution(output, snapshot, output.player_set, renderer="token_text")
    bar.savefig("attribution.png", dpi=150, bbox_inches="tight")
 
-Pass the run's ``output.player_set`` so labels match the players, ``title=`` to
-label a figure and ``registry=`` to use a renderer registered in your own
-:class:`~mllm_shap.PluginRegistry`. The figures below come from
-:doc:`../notebooks/attribution_viz`, which explains three inputs with
-``Qwen/Qwen2.5-1.5B-Instruct`` and ``tfidf_cosine``.
+``output.player_set`` labels the players; ``title=`` adds a title; ``registry=`` takes your
+own :class:`~mllm_shap.PluginRegistry`. Figures below come from
+:doc:`../notebooks/attribution_viz` (``Qwen/Qwen2.5-1.5B-Instruct``, ``tfidf_cosine``).
 
 Words of a prompt
 -----------------
@@ -54,64 +44,61 @@ Words of a prompt
 .. figure:: /_static/notebook_figures/viz_tokens_text.png
    :alt: The refund prompt with each word shaded red or blue by its value.
 
-   ``token_text``: the words in reading order; "yes", "no.", "Refund?" and
-   "laptop" push the answer toward the original one, "opened it." pulls against it.
+   ``token_text``, words in reading order: "yes", "no.", "Refund?" and "laptop" push
+   toward the original answer, "opened it." pulls against it.
 
 .. figure:: /_static/notebook_figures/viz_tokens_bar.png
    :alt: Bar chart of the 13 word attributions, sorted by size.
 
-   ``token_bar``: the same values sorted by absolute size, each bar labelled
-   with its signed value.
+   ``token_bar``: the same values sorted by absolute size, labelled with their sign.
 
 Messages of a conversation
 --------------------------
 
-With ``players: messages`` each message is a player labelled with its role,
-speaker and position; ``title=`` names the figure.
+With ``players: messages`` each message is a player, labelled by role, speaker and
+position.
 
 .. figure:: /_static/notebook_figures/viz_messages_bar.png
    :alt: Bar chart of five conversation messages labelled with role and speaker.
 
    A five-message support thread: Alice's order and Bob's two messages carry the
-   answer, the assistant's greeting and Alice's "used it once" matter less.
+   answer; the assistant's greeting and Alice's "used it once" matter less.
 
-:func:`~mllm_shap.viz.plot_conversation` keeps the thread's shape: each message
-under its role, speaker and position, with every player shaded where it stands
-and text that is no player in grey. :func:`~mllm_shap.viz.render_conversation_html`
-returns the same view as HTML. It works for message and token players alike.
+:func:`~mllm_shap.viz.plot_conversation` keeps the thread's shape, players shaded in
+place, other text grey; :func:`~mllm_shap.viz.render_conversation_html` returns HTML. Both
+handle message and token players.
 
 .. figure:: /_static/notebook_figures/viz_thread_messages.png
    :alt: The thread drawn message by message, each message shaded by its value.
 
    ``plot_conversation`` with ``players: messages``.
 
-With ``players: tokens`` and ``plugin_options: {tokens: {roles: [user]}}`` only the
-users' words are players; the other messages stay present and appear grey.
+With ``players: tokens`` and ``plugin_options: {tokens: {roles: [user]}}`` only users'
+words are players; other messages stay present, in grey.
 
 .. figure:: /_static/notebook_figures/viz_thread_tokens.png
    :alt: The thread with the users' words shaded and the assistant message grey.
 
-   Per-word attributions of the users' messages: "Can", "Answer" and "yes" in
-   Bob's question decide; the assistant's greeting is context, not a player.
+   Users' words: "Can", "Answer" and "yes" in Bob's question decide; the assistant's
+   greeting is context.
 
 Spoken words
 ------------
 
-For audio players (``players: sgpa_segments``, :doc:`alignment`),
-:func:`~mllm_shap.viz.plot_audio_segments` colours each word's stretch of audio by
-its value over the waveform and its energy.
+:func:`~mllm_shap.viz.plot_audio_segments` colours each spoken word (``players:
+sgpa_segments``, :doc:`alignment`) over the waveform and RMS energy. Real models:
+:doc:`audio_backends`.
 
-.. figure:: /_static/notebook_figures/audio_question_affiliated.png
-   :alt: Waveform of a spoken question with word segments coloured by value;
-         "affiliated" is strong red.
+.. figure:: /_static/notebook_figures/viz_audio.png
+   :alt: Waveform of "I had that curiosity beside me at this moment" with nine word
+         segments; "curiosity" is shaded strong red, "moment" light red.
 
-   Qwen2-Audio-7B hears "Is Aldi's affiliated with Trader Joe's?" and answers yes;
-   "affiliated" carries most of it (:doc:`../notebooks/audio_questions_transformers`).
+   ``plot_audio_segments`` on a recorded sentence; "curiosity" gets the most credit
+   (a text model reading the masked transcript, to show the layout).
 
-With the ``sgpa_segments`` option ``text_roles: [user]`` the words of typed user
-messages are players too, so typed and spoken words share one run and one colour
-scale. :func:`~mllm_shap.viz.plot_conversation` then adds a waveform strip below
-each audio message, shaded on the same scale as the text.
+The ``sgpa_segments`` option ``text_roles: [user]`` makes typed user words players too:
+typed and spoken words share one run and colour scale.
+:func:`~mllm_shap.viz.plot_conversation` adds a waveform strip below each audio message.
 
 .. figure:: /_static/notebook_figures/viz_text_audio.png
    :alt: A typed question and a spoken answer, words shaded on one colour scale,
@@ -123,27 +110,24 @@ each audio message, shaded on the same scale as the text.
 Image regions
 -------------
 
-For image players (``players: image_grid`` or ``image_boxes``, :doc:`image_backends`),
-:func:`~mllm_shap.viz.plot_image_players` shades each cell or box over the picture.
-Opacity grows with the value's size, so regions near zero leave the photo as it is.
+:func:`~mllm_shap.viz.plot_image_players` shades each cell or box (``image_grid``,
+``image_boxes``, :doc:`image_backends`); opacity grows with the value's size.
 
 .. figure:: /_static/notebook_figures/image_tongue.png
    :alt: A boxer dog with its tongue out; the cells over the tongue are shaded red.
 
-   "Is the dog's tongue sticking out?" Qwen2.5-VL-3B says yes, and the credit sits
-   on the tongue, not on the rest of the dog
+   "Is the dog's tongue sticking out?" Qwen2.5-VL-3B says yes, crediting the tongue
    (:doc:`../notebooks/image_explain_transformers`).
 
-:func:`~mllm_shap.viz.plot_conversation` draws a picture strip below each message
-that holds an image, on the same scale as the words, so a run with
-``question: true`` shows whether the answer came from the photo or the question.
+:func:`~mllm_shap.viz.plot_conversation` draws a picture strip below each image message
+on the words' scale, so with ``question: true`` you see whether the answer came from the
+photo or the question.
 
 Jupyter HTML
 ------------
 
-In a notebook, :func:`~mllm_shap.viz.display_attribution_html` shows the colored
-tokens inline without matplotlib, and :func:`~mllm_shap.render_attribution_html`
-returns the same fragment as a string for reports:
+:func:`~mllm_shap.viz.display_attribution_html` shows coloured tokens in a notebook
+without matplotlib; :func:`~mllm_shap.render_attribution_html` returns the HTML string:
 
 .. code-block:: python
 
@@ -152,18 +136,5 @@ returns the same fragment as a string for reports:
    display_attribution_html(output, snapshot, output.player_set)
    html = render_attribution_html(output, snapshot, output.player_set, title="Refund")
 
-Color scale
------------
-
-Positive attributions use SHAP red (``#FF0D57``); negative attributions use SHAP
-blue (``#1E88E5``). Inline token backgrounds fade from white toward the signed
-color, matching the ``shap.plots.text`` emphasis pattern. Bar charts annotate
-each token with its signed value.
-
-Further reading
----------------
-
-- ``examples/attribution_viz.ipynb`` and ``examples/text_explain_e2e.ipynb``
-  (embedded on :doc:`../examples`)
-- Generative backends: :doc:`backends`
-- API reference: :doc:`../api/viz`
+Notebooks: :doc:`../notebooks/attribution_viz`, :doc:`../notebooks/text_explain_e2e`.
+API: :doc:`../api/viz`.

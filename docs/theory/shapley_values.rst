@@ -1,22 +1,13 @@
 Shapley values and axioms
 =========================
 
-The **Shapley value** is the classical fair-division solution for cooperative
-games. In explainability it underpins SHAP-style feature attributions when
-coalition payoffs are aggregated with Shapley weights. This page states the
-definition, the four defining axioms, and the uniqueness result from Shapley
-(1953).
-
-For Banzhaf indices and estimand comparison in ML pipelines, see
-:doc:`estimands`. For business deployment contexts, see
-:doc:`../guides/applications`.
+The Shapley value splits :math:`v(N) - v(\emptyset)` among the players of a cooperative game
+(:doc:`cooperative_games`).
 
 Definition
 ----------
 
-For a cooperative game with player set :math:`N`, :math:`|N| = n`, and
-characteristic function :math:`v`, the Shapley value :math:`\phi_i(v)` for
-player :math:`i \in N` is:
+For :math:`n` players and characteristic function :math:`v`, player :math:`i` gets
 
 .. math::
 
@@ -24,144 +15,139 @@ player :math:`i \in N` is:
    \frac{|S|!\,(n-|S|-1)!}{n!}
    \bigl(v(S \cup \{i\}) - v(S)\bigr)
 
-Interpretation: imagine players join a coalition in random order, uniformly over
-all :math:`n!` permutations. The Shapley value is player :math:`i`'s expected
-marginal contribution when joining.
-
-For coalition size :math:`k = |S|` (excluding :math:`i`), the weight is:
-
-.. math::
-
-   w_{\mathrm{Shapley}}(k, n) = \frac{k!\,(n-k-1)!}{n!}
-
-Implemented in :class:`~mllm_shap.estimation.estimands.shapley.ShapleyAggregator`.
+If players join in a uniformly random order, :math:`\phi_i` is the expected marginal
+contribution of :math:`i` when it joins. :doc:`estimands` compares the size weights with
+other estimands; :class:`~mllm_shap.estimation.estimands.shapley.ShapleyAggregator`
+implements them.
 
 The four axioms
 ---------------
 
-Shapley (1953) characterized :math:`\phi` as the **unique** allocation rule
-satisfying four axioms on the space of cooperative games. Let :math:`\phi(v) =
-(\phi_1(v), \dots, \phi_n(v))` denote the allocation vector for game :math:`v`.
+Shapley (1953) proved :math:`\phi` is the only allocation rule with these four
+properties.
 
 Efficiency
 ~~~~~~~~~~
 
-The entire worth of the grand coalition is distributed. For games normalized
-so that :math:`v(\emptyset) = 0`:
-
-.. math::
-
-   \sum_{i \in N} \phi_i(v) = v(N)
-
-Payoffs in ``mllm-shap`` are similarities to the base generation, so the empty
-prompt usually scores above zero. The library therefore uses the convention
+:math:`\sum_i \phi_i(v) = v(N)` when :math:`v(\emptyset) = 0`. Payoffs in ``mllm-shap``
+score the output, so the empty prompt usually scores above zero. The library applies the
+axiom to the normalised game :math:`v'(S) = v(S) - v(\emptyset)`:
 
 .. math::
 
    \sum_{i \in N} \phi_i(v) = v(N) - v(\emptyset)
 
-which is the axiom applied to the normalized game
-:math:`v'(S) = v(S) - v(\emptyset)`: subtracting a constant from every payoff
-leaves every marginal contribution, and hence every Shapley value, unchanged.
-Each result reports both terms as
-:attr:`~mllm_shap.ExplainResult.grand_value` (:math:`v(N)`) and
+Subtracting a constant changes no marginal contribution, so no :math:`\phi_i`. Each result
+reports :attr:`~mllm_shap.ExplainResult.grand_value` (:math:`v(N)`) and
 :attr:`~mllm_shap.ExplainResult.base_value` (:math:`v(\emptyset)`).
 
-**Explainability reading:** attributions sum to the change in model utility
-between the full prompt and the fully masked prompt. On the full coalition table
-(``exact``, or any estimator at ``budget.fraction: 1.0``) the identity holds to
-floating-point precision and is the first consistency check in an audit; sampled
-estimates approach it as the budget grows.
+On the full coalition table (``exact``, or any estimator at ``budget.fraction: 1.0``) the
+identity holds to floating-point precision; check it first in an audit. Sampled estimates
+approach it as the budget grows. The running example, exact, ``mock`` backend,
+``tf_logprob`` payoffs:
+
+.. code-block:: python
+
+   import math
+
+   from mllm_shap import (
+       ConversationSnapshot,
+       ExplainConfig,
+       ExplainRunner,
+       Message,
+       Role,
+       Turn,
+   )
+
+   prompt = "Cancel my old phone plan today"
+   snapshot = ConversationSnapshot.from_turns((
+       Turn(messages=(Message(role=Role.USER, text=prompt),)),
+   ))
+   config = ExplainConfig.model_validate({
+       "backend": {"kind": "mock", "model_id": "stub"},
+       "explanation": {
+           "estimator": "exact",
+           "value_fn": "tf_logprob",
+           "archive": {"path": ""},
+       },
+   })
+   result = ExplainRunner(config).explain_sync(snapshot).result
+   phi = result.values
+   print("v(empty):", round(result.base_value, 3), " v(N):", round(result.grand_value, 3))
+   print("phi:", tuple(round(value, 3) for value in phi))
+   print("efficient:", math.isclose(sum(phi), result.grand_value - result.base_value))
+
+.. guide-result:: theory_shapley_efficiency
+
+.. dropdown:: Code for this figure
+
+   .. code-block:: python
+
+      import matplotlib.pyplot as plt
+
+      fig, ax = plt.subplots(figsize=(6.4, 3.2))
+      level = 0.0
+      for i, value in enumerate(phi):
+          ax.bar(i, value, bottom=level, color="#2a78d6" if value >= 0 else "#eb6834")
+          ax.text(i, level + max(value, 0) + 0.01, f"{value:+.3f}", ha="center", fontsize=9)
+          level += value
+      ax.bar(len(phi), level, color="#8a8984")
+      ax.set_xticks(range(len(phi) + 1), [*prompt.split(), "v(N) -\nv(empty)"])
+      ax.set(ylabel="payoff minus v(empty)", ylim=(0, level * 1.12))
+      ax.spines[["top", "right"]].set_visible(False)
+
+.. guide-result:: theory_shapley_waterfall
+   :figure:
+   :caption: Efficiency on the running example
+   :alt: Waterfall chart. Six bars for the words of the prompt stack up from zero; five rise
+         and "plan" dips slightly. Their sum equals the grey bar v(N) minus v(empty), 0.765.
+
+Mock backend, seed 42. The six values stack to :math:`v(N) -
+v(\emptyset) = 0.765`; "plan" lowers the payoff.
 
 Symmetry
 ~~~~~~~~
 
-If players :math:`i` and :math:`j` make identical marginal contributions in
-every coalition — that is,
-:math:`v(S \cup \{i\}) = v(S \cup \{j\})` for all
-:math:`S \subseteq N \setminus \{i, j\}` — then:
+If :math:`v(S \cup \{i\}) = v(S \cup \{j\})` for every :math:`S \subseteq N \setminus
+\{i, j\}`, then :math:`\phi_i = \phi_j`. Interchangeable tokens, such as duplicate padding,
+get equal credit.
 
-.. math::
+Dummy player
+~~~~~~~~~~~~
 
-   \phi_i(v) = \phi_j(v)
-
-**Explainability reading:** interchangeable tokens (e.g. duplicate padding) receive
-equal credit.
-
-Dummy player (null player)
-~~~~~~~~~~~~~~~~~~~~~~~~~~
-
-If player :math:`i` never changes the payoff — formally
-:math:`v(S \cup \{i\}) = v(S)` for all :math:`S \subseteq N \setminus \{i\}` —
-then:
-
-.. math::
-
-   \phi_i(v) = 0
-
-**Explainability reading:** tokens that do not affect the scored output receive
-zero attribution.
+If :math:`v(S \cup \{i\}) = v(S)` for every :math:`S \subseteq N \setminus \{i\}`, then
+:math:`\phi_i = 0`: a token that never changes the scored output gets zero.
 
 Additivity
 ~~~~~~~~~~
 
-For two games :math:`v` and :math:`w` on the same player set, define
-:math:`(v + w)(S) = v(S) + w(S)`. Then:
+For games :math:`v` and :math:`w` on the same players, :math:`\phi_i(v + w) = \phi_i(v) +
+\phi_i(w)`. A utility summing independent scores, such as a multi-objective value function,
+splits into its parts' attributions.
 
-.. math::
+SHAP
+----
 
-   \phi_i(v + w) = \phi_i(v) + \phi_i(w)
+Lundberg & Lee (2017) treat features as players and :math:`v(S)` as the model output when
+only :math:`S` is observed. Three properties make the Shapley value the unique additive
+explanation, called SHAP:
 
-**Explainability reading:** attributions decompose additively when utilities are
-sums of independent scoring components (for example, multi-objective value
-functions).
+- local accuracy: attributions sum to the change from a baseline;
+- missingness: absent features get zero;
+- consistency: if the model changes so a feature's marginal contributions never shrink,
+  its attribution does not shrink.
 
-Uniqueness theorem
-------------------
+SHAP names a family of methods; the estimand is what a run targets. Averaging sampled
+marginals uniformly targets the Banzhaf index. Averaging within each coalition size, then
+across sizes, targets the Shapley value; ``mllm-shap`` does this for Shapley
+(:doc:`estimands`, :doc:`approximation`).
 
-**Theorem (Shapley, 1953).** There exists exactly one allocation rule
-:math:`\phi` that satisfies efficiency, symmetry, the dummy-player axiom, and
-additivity. It is given by the formula above.
+When to use Shapley values
+--------------------------
 
-This uniqueness result is why SHAP (Lundberg & Lee, 2017) argues for Shapley-based
-additive feature attributions under local accuracy and missingness constraints:
-within the class of additive explanation models, the Shapley kernel is the unique
-choice satisfying a parallel set of desirable properties.
-
-Connection to SHAP in machine learning
---------------------------------------
-
-Lundberg & Lee (2017) cast feature attribution as a cooperative game where
-features are players and :math:`v(S)` is the model output (or a transform) when
-only feature subset :math:`S` is observed. Under **local accuracy** (attributions
-sum to the prediction difference from a baseline) and **missingness** (absent
-features do not contribute), the Shapley value yields the SHAP explanation.
-
-Important distinction for ``mllm-shap``:
-
-- **SHAP** names a family of explanation methods tied to Shapley allocations.
-- An **estimand** is the quantity your pipeline actually estimates. Averaging
-  the marginal contributions of sampled coalitions uniformly targets the
-  **Banzhaf index**; averaging them within each coalition size first and then
-  across sizes (a size-stratified mean) targets the **Shapley value**. The
-  ``mllm-shap`` aggregators do the latter for Shapley and the former for Banzhaf
-  — see :doc:`estimands` and :doc:`approximation`.
-
-When Shapley values are appropriate
------------------------------------
-
-Shapley allocations are a strong default when you need:
-
-- **Efficiency** for reconciliation with total model utility
-- **Fair treatment** of symmetric players
-- **Additive decomposition** across independent utility components
-- **Regulatory narratives** that reference the standard game-theoretic fairness
-  axioms
-
-They are not always the right estimand when you want **pivotal-player**
-(voting-power) interpretations; Banzhaf indices emphasize how often a player
-*swings* a coalition from losing to winning. See :doc:`estimands` for when the
-two diverge.
+Use them when attributions must add up to the total utility, treat symmetric players
+alike, split additive utilities or match the fairness axioms a regulator cites. To ask how
+often a token swings the outcome (voting power), use the Banzhaf index (:doc:`estimands`).
 
 References
 ----------

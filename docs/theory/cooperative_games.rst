@@ -1,75 +1,64 @@
 Cooperative games
 =================
 
-``mllm-shap`` explains model behaviour by treating input units (tokens, segments,
-or other **players**) as participants in a **cooperative game**. Cooperative game
-theory studies how a total payoff :math:`v(N)` should be distributed among
-players when they can form coalitions. In explainability, the payoff comes from
-scoring model outputs under different input subsets.
+A cooperative game pays every group of players. :doc:`shapley_values` splits the payoff;
+:doc:`estimands` compares other splits.
 
-This page establishes the game-theoretic objects. For Shapley axioms and
-uniqueness, see :doc:`shapley_values`. For Shapley vs Banzhaf in ML pipelines,
-see :doc:`estimands`. For deployment contexts, see :doc:`../guides/applications`.
+Players, coalitions and payoffs
+-------------------------------
 
-Players, coalitions, and payoffs
---------------------------------
+A game has players :math:`N = \{1, \dots, n\}` and a characteristic function :math:`v : 2^N
+\to \mathbb{R}`, the worth :math:`v(S)` of each coalition :math:`S \subseteq N`. The empty
+coalition :math:`\emptyset` is the reference; the grand coalition :math:`N` is the full
+input.
 
-A cooperative game is defined by:
+In ``mllm-shap``:
 
-- a finite player set :math:`N = \{1, \dots, n\}`
-- a **characteristic function** :math:`v : 2^N \to \mathbb{R}`
+- players are tokens, sentences, messages, image regions or audio segments;
+- a coalition lists the present players; absent ones are removed or replaced
+  (:doc:`masking`);
+- :math:`v(S)` is a value function (:doc:`value_functions`) of the model output when only
+  :math:`S` is visible.
 
-The value :math:`v(S)` is the worth of coalition :math:`S \subseteq N`. By
-convention :math:`v(\emptyset)` is the **empty-coalition reference** (often
-:math:`0` or a baseline utility). The **grand coalition** :math:`N` represents
-the fully observed input.
-
-In NLP explainability:
-
-- **Players** may be tokens, spans, retrieved chunks, or messages.
-- **Coalitions** specify which players are *present*; absent players are removed
-  or replaced according to an absence policy (implemented in later pipeline
-  stages).
-- **Payoffs** :math:`v(S)` come from a **value function** applied to model
-  outputs when only coalition :math:`S` is visible to the model.
+The running example, "Cancel my old phone plan today", has 6 word players and :math:`2^6 =
+64` coalitions, each one model call (:doc:`exact`).
 
 Marginal contributions
 ----------------------
 
-For player :math:`i` and coalition :math:`S \subseteq N \setminus \{i\}` the
-**marginal contribution** is:
+Player :math:`i` adds to a coalition :math:`S \subseteq N \setminus \{i\}`
 
 .. math::
 
    \Delta_i(S) = v(S \cup \{i\}) - v(S)
 
-Attribution methods differ in how they **weight** marginal contributions across
-coalitions. The Shapley value uses size-dependent factorial weights; the Banzhaf
-index uses uniform weights over :math:`S` (see :doc:`estimands`).
+Attribution methods differ only in how they weight these (:doc:`estimands`).
 
-Game classes relevant to explainability
----------------------------------------
+.. _theory-coalition-lattice:
 
-**Additive games.**
-If :math:`v(S) = \sum_{i \in S} a_i` for fixed coefficients :math:`a_i`, then
-every reasonable linear index recovers :math:`a_i`. Many tabular explainability
-examples are additive; language games are usually **not**, because token
-interactions are context-dependent.
+.. figure:: /_static/theory_coalition_lattice.svg
+   :alt: Eight coalitions of players 1, 2 and 3 arranged by size, from the empty set at the
+         bottom to all three at the top, each with its payoff. Four blue edges add player 1,
+         labelled with marginal contributions 0, 1, 1 and 0.
+   :width: 100%
 
-**Threshold / voting games.**
-Payoff is :math:`1` when at least :math:`t` players are present and :math:`0`
-otherwise. These games illustrate why **estimand choice matters**: Shapley and
-Banzhaf assign different credit on identical coalition samples.
+   Illustrative. The three-player majority game, :math:`v(S) = 1` when :math:`|S| \ge 2`.
+   Blue edges add player 1: it contributes 1 when joining exactly one other player, else 0.
 
-**Non-additive LLM games.**
-When :math:`v(S)` is computed by running a language model on a masked prompt,
-payoffs depend on syntax, coreference, and retrieval context. The characteristic
-function is typically neither additive nor symmetric across tokens. Honest
-**estimand labelling** and archived coalition records become essential for audit
-and reproduction.
+Game classes
+------------
 
-Mapping to ``mllm-shap`` types
-------------------------------
+- Additive, :math:`v(S) = \sum_{i \in S} a_i`: every linear index returns :math:`a_i`.
+- Threshold, payoff 1 once :math:`t` players are present: Shapley and Banzhaf disagree on
+  the same coalitions (:doc:`estimands`).
+- Language models: payoffs depend on syntax, coreference and retrieved context: neither
+  additive nor symmetric. Estimand labels and archived coalitions make runs auditable.
+
+Owen's (1972) multilinear extension reads :math:`v` as an expectation over random
+coalitions, the view behind the samplers (:doc:`approximation`).
+
+Types in ``mllm-shap``
+----------------------
 
 +---------------------------+---------------------------------------------------+
 | Game-theoretic object     | ``mllm-shap`` type                                |
@@ -85,19 +74,9 @@ Mapping to ``mllm-shap`` types
 | Aggregated attributions   | :class:`~mllm_shap.pipeline.result.ExplainResult` |
 +---------------------------+---------------------------------------------------+
 
-The :class:`~mllm_shap.estimation.estimands.shapley.ShapleyAggregator` and
-:class:`~mllm_shap.estimation.estimands.banzhaf.BanzhafAggregator` classes
-aggregate precomputed coalition masks and payoffs :math:`v(S)`; they do not run
-model inference themselves.
-
-Multilinear extensions (optional)
----------------------------------
-
-Owen (1972) introduced **multilinear extensions**, connecting cooperative games
-to expectations over random coalitions. Monte Carlo explainability estimators
-sample coalitions and average marginal contributions; the **estimand** determines
-whether Shapley or Banzhaf weights are applied to those samples. See
-:doc:`shapley_values` for the connection to the Shapley formula.
+:class:`~mllm_shap.estimation.estimands.shapley.ShapleyAggregator` and
+:class:`~mllm_shap.estimation.estimands.banzhaf.BanzhafAggregator` turn masks and payoffs
+into attributions without running a model.
 
 References
 ----------
