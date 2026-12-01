@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 660 196" width="660" height="196" font-family="Helvetica, Arial, sans-serif" font-size="14" role="img" aria-labelledby="t">
+  <title id="t">An ordering of the six words and its reverse, with complementary prefixes</title>
+  <rect width="660" height="196" rx="8" fill="#ffffff"/>
+  <text x="20" y="44" fill="#0b0b0b" font-weight="bold">ordering π</text>
+  <rect x="130" y="24" width="78" height="30" rx="5" fill="#1f5fae"/>
+  <text x="169" y="44" text-anchor="middle" fill="#ffffff">today</text>
+  <rect x="216" y="24" width="78" height="30" rx="5" fill="#1f5fae"/>
+  <text x="255" y="44" text-anchor="middle" fill="#ffffff">Cancel</text>
+  <rect x="302" y="24" width="78" height="30" rx="5" fill="#ffffff" stroke="#8a8984" stroke-dasharray="4 3"/>
+  <text x="341" y="44" text-anchor="middle" fill="#8a8984">plan</text>
+  <rect x="388" y="24" width="78" height="30" rx="5" fill="#ffffff" stroke="#8a8984" stroke-dasharray="4 3"/>
+  <text x="427" y="44" text-anchor="middle" fill="#8a8984">my</text>
+  <rect x="474" y="24" width="78" height="30" rx="5" fill="#ffffff" stroke="#8a8984" stroke-dasharray="4 3"/>
+  <text x="513" y="44" text-anchor="middle" fill="#8a8984">phone</text>
+  <rect x="560" y="24" width="78" height="30" rx="5" fill="#ffffff" stroke="#8a8984" stroke-dasharray="4 3"/>
+  <text x="599" y="44" text-anchor="middle" fill="#8a8984">old</text>
+  <path d="M130 62 v6 H294 v-6" fill="none" stroke="#1f5fae" stroke-width="1.5"/>
+  <text x="212" y="82" fill="#1f5fae" text-anchor="middle" font-size="13">prefix of size 2</text>
+  <text x="20" y="110" fill="#0b0b0b" font-weight="bold">reverse of π</text>
+  <rect x="130" y="90" width="78" height="30" rx="5" fill="#b5461b"/>
+  <text x="169" y="110" text-anchor="middle" fill="#ffffff">old</text>
+  <rect x="216" y="90" width="78" height="30" rx="5" fill="#b5461b"/>
+  <text x="255" y="110" text-anchor="middle" fill="#ffffff">phone</text>
+  <rect x="302" y="90" width="78" height="30" rx="5" fill="#b5461b"/>
+  <text x="341" y="110" text-anchor="middle" fill="#ffffff">my</text>
+  <rect x="388" y="90" width="78" height="30" rx="5" fill="#b5461b"/>
+  <text x="427" y="110" text-anchor="middle" fill="#ffffff">plan</text>
+  <rect x="474" y="90" width="78" height="30" rx="5" fill="#ffffff" stroke="#8a8984" stroke-dasharray="4 3"/>
+  <text x="513" y="110" text-anchor="middle" fill="#8a8984">Cancel</text>
+  <rect x="560" y="90" width="78" height="30" rx="5" fill="#ffffff" stroke="#8a8984" stroke-dasharray="4 3"/>
+  <text x="599" y="110" text-anchor="middle" fill="#8a8984">today</text>
+  <path d="M130 128 v6 H466 v-6" fill="none" stroke="#b5461b" stroke-width="1.5"/>
+  <text x="298" y="148" fill="#b5461b" text-anchor="middle" font-size="13">prefix of size 4</text>
+  <text x="20" y="176" fill="#52514e">The reverse's prefix of size n − k = 4 is the complement of π's prefix of size k = 2.</text>
+</svg>

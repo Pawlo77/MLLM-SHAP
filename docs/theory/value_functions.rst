@@ -1,23 +1,21 @@
 Value functions and normalizers
 ===============================
 
-Coalition **utility** is distinct from cooperative-game **value** (Shapley/Banzhaf
-attributions). Value functions map model outputs to scalar payoffs; normalizers
-reshape aggregated attributions for display only.
+A value function turns a coalition's model output into the payoff :math:`v(S)`; a
+normalizer rescales finished attributions for display.
 
 Contract and families
 ---------------------
 
-Every built-in declares the range of its score, whether it reads the full-input answer
-:math:`y_N`, what it requires of the backend, any extra model and its cost per
-coalition (:class:`~mllm_shap.protocols.value.ValueInfo`). The table is generated
-from those declarations:
+Each built-in declares its range, whether it reads the full-prompt answer :math:`y_N`, its
+backend needs and any extra model with its per-coalition cost
+(:class:`~mllm_shap.protocols.value.ValueInfo`):
 
 .. value-table::
 
-:doc:`../guides/value_functions` maps use cases to functions. The formulas, with
-:math:`x_S` the prompt with players :math:`S` present, :math:`y_S` its generated
-answer and :math:`y_N` the answer for the full prompt:
+:doc:`../guides/value_functions` maps use cases to functions. Formulas, with :math:`x_S` the
+prompt with players :math:`S` present, :math:`y_S` its answer and :math:`y_N` the answer to
+the full prompt:
 
 .. list-table::
    :header-rows: 1
@@ -80,39 +78,53 @@ answer and :math:`y_N` the answer for the full prompt:
      - :math:`1 - \min(1, \mathrm{WER}(y_S, \text{reference}))`
      -
 
-``tf_jsd`` bounds each position by :math:`\log 2`. It keeps the ``top_k`` most
-probable tokens of each distribution plus one bucket for the remaining mass, so it is
-exact when ``top_k`` covers the vocabulary and a lower bound otherwise.
+``tf_jsd`` is at most :math:`\log 2` per position. It keeps each distribution's ``top_k``
+tokens plus one bucket for the rest: exact when ``top_k`` covers the vocabulary, else a
+lower bound.
 
 Fixed payoffs
 ~~~~~~~~~~~~~
 
-At temperature above zero two generations of one coalition differ, and Shapley values
-lose efficiency. The pipeline generates each distinct coalition once per run and
-reuses it (``dedup.enabled: auto`` is on at any temperature), so
-:math:`\sum_i \phi_i = v(N) - v(\emptyset)` holds for exact estimators; the manifest
-records temperature, top-k, seed and the deduplication policy.
+Above temperature zero, two generations of one coalition differ and efficiency breaks. So
+each distinct coalition is generated once per run and reused (``dedup.enabled: auto`` at any
+temperature), and exact estimators stay efficient. The manifest records temperature, top-k,
+seed and dedup policy.
 
 Frozen TF-IDF
 ~~~~~~~~~~~~~
 
-``tfidf_cosine`` freezes IDF weights on the full run corpus (the base generation
-and every coalition output) before scoring. Every coalition comparison reuses
-those weights, so payoffs within one run are on one scale.
+``tfidf_cosine`` fits IDF once on the base generation and all coalition outputs before
+scoring, so a run's payoffs share one scale.
 
 Normalizers
 -----------
 
-Applied **after** :class:`~mllm_shap.estimation.estimands.shapley.ShapleyAggregator`
-(or Banzhaf) aggregation:
+Normalizers run after aggregation:
 
-* **Identity** — raw attributions
-* **AbsSum** — divide by sum of absolute values
-* **PowerShift** — shift to non-negative, power transform, scale to sum 1
-* **MinMax** — scale to ``[0, 1]``, then scale to sum 1
+.. list-table::
+   :header-rows: 1
+   :widths: 18 52 30
 
-Archives store generations (the base generation and every coalition output)
-and any teacher-forced scores, not payoffs or attributions. ``reanalyze`` recomputes
-payoffs with the runner's value function and attributions with its normalizer, so
-either can be swapped without new model calls; ``rescore`` adds forward passes for the
-teacher-forced functions and still never generates.
+   * - Key
+     - Transform
+     - Running example
+   * - ``identity`` (default)
+     - none
+     - 0.117, 0.161, 0.213, 0.148, −0.020, 0.147
+   * - ``abs_sum``
+     - divide by the sum of absolute values
+     - 0.145, 0.199, 0.264, 0.184, −0.025, 0.183
+   * - ``power_shift``
+     - shift to non-negative, raise to ``power`` (default 1), scale to sum 1
+     - same as ``min_max`` at power 1
+   * - ``min_max``
+     - scale to :math:`[0, 1]`, then to sum 1
+     - 0.154, 0.204, 0.263, 0.190, 0.000, 0.189
+
+The input is the efficiency example of :doc:`shapley_values` (absolute sum 0.805).
+``min_max`` maps "plan" to 0, hiding its negative sign.
+
+Archives keep generations and teacher-forced scores, not payoffs. ``reanalyze`` recomputes
+payoffs and attributions with the runner's value function and normalizer, so either can
+change without model calls; ``rescore`` adds forward passes for teacher-forced functions,
+never generations.

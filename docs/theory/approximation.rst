@@ -1,20 +1,14 @@
 Approximate estimation
 ======================
 
-When :math:`n` players make exact enumeration infeasible, ``mllm-shap`` approximates
-attributions from a budget of evaluated coalitions. Three samplers aggregate by
-averaging: :class:`~mllm_shap.estimation.monte_carlo.MonteCarloEstimator`
-(Shapley or Banzhaf), :class:`~mllm_shap.estimation.complementary.ComplementaryEstimator`
-(symmetric pairs :math:`(S, N\setminus S)`, complementary-contribution aggregation)
-and :class:`~mllm_shap.estimation.neyman.NeymanEstimator` (two-phase
-complementary sampling with Neyman allocation). Three fit a regression:
+:doc:`exact` costs :math:`2^n` model calls; the samplers ``mc``, ``complementary`` and
+``neyman_cc`` score a budget of coalitions instead. Regression estimators:
 :doc:`regression_estimators`.
 
 Budget model
 ------------
 
-``budget`` takes exactly one of three keys; all count the empty and grand
-coalitions:
+``budget`` takes one key; counts include the empty and grand coalitions.
 
 .. list-table::
    :header-rows: 1
@@ -28,105 +22,95 @@ coalitions:
    * - ``per_player`` :math:`\alpha`
      - :math:`\lceil \alpha n \rceil`, as ``evaluations``
 
-A fraction of :math:`2^n` is meaningless beyond about 20 players, so the
-literature budgets in multiples of :math:`n`. Each estimator raises the budget to
-its floor (2 for ``mc``, :math:`2n + 2` for the paired estimators, which also round
-down to whole pairs). Complementary and Neyman sampling yield :math:`(N, \emptyset)`
-first, then the :math:`n` singleton pairs :math:`(\{i\}, N\setminus\{i\})`.
-:math:`v(N)` is scored from the base generation, so it costs no extra call.
+Past about 20 players a fraction of :math:`2^n` is meaningless, so the literature budgets
+in multiples of :math:`n`. Floors: 2 for ``mc``, :math:`2n + 2` for the paired estimators,
+which round down to whole pairs. :math:`v(N)` comes from the base generation at no extra call.
 
-Monte Carlo and estimand delegation
------------------------------------
+Example: "Cancel my old phone plan today" (:math:`n = 6`) with ``per_player: 4`` scores 24
+of 64 coalitions. ``mc`` spends 14 on the empty, grand, six one-word and six five-word
+coalitions, then draws 10. ``complementary`` spends 14 on :math:`(N, \emptyset)` and the six
+singleton pairs, then draws 5 pairs.
 
-Monte Carlo evaluates the empty, grand, singleton and :math:`(n-1)`-player
-coalitions, then draws a size uniformly among the sizes with unseen coalitions and
-a uniform coalition of that size, without repeats (Stratified SVARM). It does
-**not** embed Shapley weights: the selected estimand plugin aggregates the payoffs,
-so the same masks give different values under Shapley and Banzhaf.
+Monte Carlo
+-----------
+
+``mc`` evaluates the empty, grand, singleton and :math:`(n-1)`-player coalitions. Then it
+draws a size uniformly among sizes with unseen coalitions, and an unseen coalition of that
+size (Stratified SVARM). The estimand plugin aggregates, so the same masks give Shapley or
+Banzhaf values.
 
 .. _theory-partial-samples:
 
 What the aggregator computes from partial samples
 -------------------------------------------------
 
-On a complete table the estimand plugins return the exact value. On a partial
-sample every coalition updates every player. Let :math:`\bar v^{+}_{i,\ell}` be the
-mean payoff of the sampled coalitions that contain :math:`i` and have size
-:math:`\ell + 1`, and :math:`\bar v^{-}_{i,\ell}` that of the sampled coalitions
-that exclude :math:`i` and have size :math:`\ell`. With :math:`L_i` the strata
-having both means and :math:`p_\ell` the semivalue's stratum probability
-(:math:`1/n` for Shapley, :math:`\binom{n-1}{\ell} / 2^{n-1}` for Banzhaf),
+A complete table gives the exact value. On a partial sample, let :math:`\bar v^{+}_{i,\ell}`
+be the mean payoff of sampled size-:math:`(\ell + 1)` coalitions containing :math:`i`, and
+:math:`\bar v^{-}_{i,\ell}` that of sampled size-:math:`\ell` coalitions without it. With
+:math:`L_i` the strata having both means and :math:`p_\ell` the stratum probability
+(:math:`1/n` for Shapley, :math:`\binom{n-1}{\ell} / 2^{n-1}` for Banzhaf):
 
 .. math::
 
    \hat\phi_i = \frac{\sum_{\ell \in L_i} p_\ell\,
    (\bar v^{+}_{i,\ell} - \bar v^{-}_{i,\ell})}{\sum_{\ell \in L_i} p_\ell}
 
-A player with no such stratum gets 0 and a warning. The estimate is consistent
-but not unbiased at low coverage: dropped strata make the player inherit the
-mean difference of the observed ones. Efficiency,
-:math:`\sum_i \hat\phi_i = v(N) - v(\emptyset)`, holds exactly only on the full
-table, for ``leverage``, and with ``explanation.efficiency: additive``.
+A player with no such stratum gets 0 and a warning. The estimate is consistent but biased at
+low coverage, since missing strata inherit the observed mean difference. Efficiency holds
+exactly only on the full table, for ``leverage`` and with ``explanation.efficiency: additive``.
 
 Complementary contributions
 ---------------------------
 
-Complementary sampling evaluates symmetric pairs and accumulates CC statistics in
-:math:`M_{i,j}` (how often player :math:`i` appears in size-:math:`j` coalitions)
-and :math:`C_{i,j}` (summed complementary contributions). For pair
-:math:`(S, N\setminus S)` with payoffs :math:`v(S)` and :math:`v(N\setminus S)`:
+``complementary`` evaluates pairs :math:`(S, N\setminus S)` and records
+:math:`u = v(S) - v(N\setminus S)`. Players in :math:`S` add :math:`u` to cell
+:math:`C_{i,|S|}`; the others subtract it from :math:`C_{i,n-|S|}`. :math:`M_{i,j}` counts
+player :math:`i` in size-:math:`j` coalitions.
 
-.. math::
+.. figure:: /_static/theory_complementary_pair.svg
+   :alt: Coalition S keeps Cancel and plan, its complement the other four words; u is
+         added to column 2 for Cancel and plan and subtracted from column 4 for the rest.
+   :width: 100%
 
-   u = v(S) - v(N\setminus S)
-
-Each :math:`u` updates :math:`C` for players present in :math:`S` and
-:math:`N\setminus S`. Final attributions combine element-wise ratios
-:math:`C_{i,j}/M_{i,j}` across coalition sizes:
+   Illustrative. One complementary pair over the running example.
 
 .. math::
 
    \hat\phi_i = \frac{1}{n} \sum_{j=1}^{n} \frac{C_{i,j}}{M_{i,j}}
 
-The column :math:`j = n` comes only from the pair :math:`(N, \emptyset)`, which
-is sampled exactly once and contributes :math:`(v(N) - v(\emptyset))/n` to every
-player. Without it every player would lose its :math:`S = N\setminus\{i\}`
-marginal. Masks are matched to their complements by value, so the aggregation
-does not depend on the order in which coalitions were evaluated.
+Column :math:`j = n` comes only from :math:`(N, \emptyset)`, sampled once, and gives every
+player :math:`(v(N) - v(\emptyset))/n`, its :math:`S = N\setminus\{i\}` marginal. Masks pair
+with complements by value, so order does not matter.
 
-A cell with :math:`M_{i,j} = 0` contributes zero to :math:`\hat\phi_i`, which
-biases partial budgets. The sampler therefore yields the singleton pairs after
-:math:`(N, \emptyset)`, then for each size :math:`2 \le \ell \le n/2` pairs over
-blocks of :math:`\ell` players that partition the players, so every player is on
-both sides of some pair of that size. That costs about :math:`n \ln n` pairs;
-below it, random pairs follow and a warning names the sizes that stay empty.
+An empty cell (:math:`M_{i,j} = 0`) contributes zero and biases small budgets. So after
+:math:`(N, \emptyset)` and the singleton pairs, for each size :math:`2 \le \ell \le n/2` the
+sampler draws pairs over blocks of :math:`\ell` players that partition the players; every
+player then sits on both sides at that size. That costs about :math:`n \ln n` pairs; below
+it, random pairs follow and a warning names the empty sizes.
 
 Neyman allocation
 -----------------
 
-Neyman-CC extends complementary sampling with two phases:
+``neyman_cc`` samples complementary pairs in two phases:
 
-1. **Initial sampling** — after the boundary and singleton pairs, structured
-   draws fill every :math:`M_{i,j}` cell up to :math:`m_{\text{init}}` times,
-   capped by the :math:`\binom{n-1}{j-1}` size-:math:`j` coalitions that contain
-   player :math:`i`. A pass draws once per player at one size, from the size-:math:`j`
-   coalitions that contain that player, so the draws stay uniform within a size.
-   Passes run size by size and the phase ends between passes: when every feasible
-   cell is filled, a pass adds nothing, or the budget cannot fit another pass.
-2. **Neyman allocation** — the remaining budget is split across coalition sizes
-   :math:`j \ge \lceil n/2 \rceil` proportional to estimated standard deviations
-   :math:`\hat\sigma_{i,j}`, never assigning a size more pairs than it has left
-   unsampled. When every variance estimate is zero the remaining pairs are split
-   by the number of unsampled pairs per size.
+1. **Initial sampling.** After the boundary and singleton pairs, passes fill every cell
+   :math:`M_{i,j}` up to :math:`m_{\text{init}}` times, capped by the
+   :math:`\binom{n-1}{j-1}` size-:math:`j` coalitions containing :math:`i`. A pass draws once
+   per player at one size, uniformly among that size's coalitions containing the player.
+   Passes run size by size; the phase ends when every feasible cell is full, a pass adds
+   nothing, or the next pass does not fit.
+2. **Allocation.** The rest goes to sizes :math:`j \ge \lceil n/2 \rceil` in proportion to
+   estimated standard deviations, capped by each size's unsampled pairs. If every variance
+   is zero, pairs follow the unsampled counts.
 
-Variance estimates use the complementary sample variance:
+With the cell variance of the :math:`u` values
 
 .. math::
 
    \hat\sigma^2_{i,j} = \frac{1}{M_{i,j}-1}
-   \left(\sum u^2 - \frac{(\sum u)^2}{M_{i,j}}\right)
+   \left(\sum u^2 - \frac{(\sum u)^2}{M_{i,j}}\right),
 
-Allocation follows the Neyman rule (symmetric halves summed):
+pairs with larger side :math:`j` get the Neyman share
 
 .. math::
 
@@ -136,36 +120,87 @@ Allocation follows the Neyman rule (symmetric halves summed):
      + \sum_{i} \frac{\hat\sigma^2_{i,n-j}}{n-j}
    }
 
-where :math:`n - j` is the size of the complement. Derivation: a pair with larger
-side :math:`j` puts player :math:`i` in a size-:math:`j` coalition with probability
-:math:`j/n`, so cell :math:`(i, j)` is observed :math:`m_j j/n` times and cell
-:math:`(i, n-j)` :math:`m_j (n-j)/n` times. The variance
-:math:`\sum \hat\sigma^2_{i,c} / M_{i,c}` is minimised under
-:math:`\sum_j m_j = m` by the rule above. For :math:`j = n/2` both sides are one
-column and count once, as :math:`\sum_i \hat\sigma^2_{i,j} / n`.
+A pair puts :math:`i` on the size-:math:`j` side with probability :math:`j/n`, so the rule
+minimises :math:`\sum \hat\sigma^2_{i,c} / M_{i,c}` for a fixed number of pairs. At
+:math:`j = n/2` the two sides are one column, counted once as
+:math:`\sum_i \hat\sigma^2_{i,j} / n`. If phase one uses the whole budget, ``neyman_cc``
+behaves like ``complementary``.
 
-**Small budgets:** phase one may consume the whole allowance before allocation
-begins, and then behaves like complementary sampling.
-
-Because allocation depends on phase-one payoffs, Neyman requires a two-step API:
-:meth:`~mllm_shap.estimation.neyman.NeymanEstimator.sample_masks` (phase one),
+Allocation needs phase-one payoffs:
+:meth:`~mllm_shap.estimation.neyman.NeymanEstimator.sample_masks`,
 :meth:`~mllm_shap.estimation.neyman.NeymanEstimator.begin_allocation`, then
 :meth:`~mllm_shap.estimation.neyman.NeymanEstimator.sample_allocation_masks`.
-:class:`~mllm_shap.ExplainRunner` runs both phases: any estimator that implements
-:class:`~mllm_shap.protocols.estimator.TwoPhaseEstimator` gets its phase-one
-payoffs and a second scheduling pass for the allocated masks.
+:class:`~mllm_shap.ExplainRunner` runs both phases of any
+:class:`~mllm_shap.protocols.estimator.TwoPhaseEstimator`.
+
+Coalition sizes drawn
+---------------------
+
+At :math:`n = 10` and ``per_player: 8`` (80 of 1,024 coalitions); a toy game feeds Neyman's
+second phase:
+
+.. code-block:: python
+
+   from collections import Counter
+
+   import matplotlib.pyplot as plt
+   import numpy as np
+
+   from mllm_shap import (
+       ComplementaryEstimator,
+       MonteCarloEstimator,
+       NeymanEstimator,
+       PlayerSet,
+   )
+
+   n = 10
+   players = PlayerSet(player_ids=tuple(f"p{i}" for i in range(n)))
+   fraction = 8 * n / 2**n  # what budget.per_player: 8 passes to the samplers
+
+   def payoff(mask):  # toy game: player weights plus a pair bonus
+       present = mask.present
+       return sum(i for i in range(n) if present[i]) / n + 2.0 * (present[0] and present[1])
+
+   neyman = NeymanEstimator()
+   phase_one = list(neyman.sample_masks(players, fraction, False, seed=42))
+   neyman.begin_allocation(phase_one, [payoff(mask) for mask in phase_one])
+   samples = {
+       "mc": MonteCarloEstimator().sample_masks(players, fraction, False, seed=42),
+       "complementary": ComplementaryEstimator().sample_masks(
+           players, fraction, False, seed=42
+       ),
+       "neyman_cc": phase_one + list(neyman.sample_allocation_masks()),
+   }
+   fig, ax = plt.subplots(figsize=(6.4, 3.2))
+   colors = ("#2a78d6", "#eb6834", "#1baf7a")
+   for offset, (name, masks), color in zip((-0.27, 0, 0.27), samples.items(), colors):
+       sizes = Counter(sum(mask.present) for mask in masks)
+       counts = [sizes[size] for size in range(n + 1)]
+       ax.bar(np.arange(n + 1) + offset, counts, 0.27, color=color, label=name)
+   ax.set(xlabel="coalition size |S|", ylabel="coalitions drawn", xticks=range(n + 1))
+   ax.yaxis.get_major_locator().set_params(integer=True)
+   ax.spines[["top", "right"]].set_visible(False)
+   ax.legend(frameon=False, ncols=3, loc="lower center", bbox_to_anchor=(0.5, 1))
+
+.. guide-result:: theory_approximation_sizes
+   :figure:
+   :caption: Coalition sizes drawn at 80 evaluations, n = 10
+   :alt: Bars of coalitions drawn per size. mc and complementary cover sizes 0 to 10;
+         neyman_cc skips sizes 4 to 6.
+
+Seed 42, ``mllm-shap`` 0.11.1. All three take every one-word and nine-word coalition.
+``neyman_cc`` spends phase one on sizes 2, 3, 7 and 8, so at this budget it never sees sizes
+4 to 6.
 
 .. _theory-choosing-a-budget:
 
 Choosing a budget
 -----------------
 
-Convergence depends on the game. :doc:`../guides/estimator_benchmark` tabulates the
-error of every estimator at budgets of :math:`2n` to :math:`32n` coalitions on five
-reference games; run the same comparison on a game that resembles your prompts, or
-on the prompt itself with a cheap backend and ``exact`` as the reference.
-For a target error, a stopping rule and the error a run reports about itself, see
-:doc:`uncertainty`.
+Convergence depends on the game. :doc:`../guides/estimator_benchmark` tabulates each
+estimator's error at :math:`2n` to :math:`32n` coalitions on five reference games; repeat it
+on a similar game, or on the prompt with a cheap backend and ``exact`` as reference. Target
+errors and stopping: :doc:`uncertainty`.
 
 References
 ----------
