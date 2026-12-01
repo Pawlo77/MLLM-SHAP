@@ -49,12 +49,14 @@ def build_coalition_key(
     generation: GenerationConfig,
     draw: int = 0,
     policy_options: Mapping[str, object] | None = None,
+    processor_kwargs: Mapping[str, object] | None = None,
 ) -> str:
     """Build a stable SHA256 coalition key for deduplication.
 
     ``draw`` numbers the independent samples of one coalition; ``policy_options``
-    are the absence policy's non-default options. Draw 0 and no options keep the
-    key of earlier runs, so their archives still replay.
+    are the absence policy's non-default options and ``processor_kwargs`` the
+    backend's processor arguments. Draw 0 and no options keep the key of earlier
+    runs, so their archives still replay.
     """
     packed = MaskCodec.pack(mask_present)
     hasher = hashlib.sha256()
@@ -79,6 +81,9 @@ def build_coalition_key(
     if policy_options:
         options = json.dumps(policy_options, sort_keys=True, separators=(",", ":"))
         hasher.update(b"\x1c" + options.encode("utf-8"))
+    if processor_kwargs:
+        kwargs = json.dumps(processor_kwargs, sort_keys=True, separators=(",", ":"))
+        hasher.update(b"\x1a" + kwargs.encode("utf-8"))
     if draw:
         hasher.update(b"\x1d" + struct.pack("<i", draw))
     return hasher.hexdigest()

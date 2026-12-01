@@ -9,6 +9,7 @@ import pytest
 
 pytest.importorskip("PIL")
 
+from mllm_shap import ExplainConfig
 from mllm_shap.domain.coalition import CoalitionMask
 from mllm_shap.domain.conversation import (
     ConversationSnapshot,
@@ -19,13 +20,28 @@ from mllm_shap.domain.conversation import (
 )
 from mllm_shap.domain.enums import Role
 from mllm_shap.domain.players import PlayerSet, PlayerSpan
-from mllm_shap.masking.image import decode_image, encode_png
+from mllm_shap.masking.image import _fill_pixels, decode_image, encode_png
+from mllm_shap.masking.partitions import ImageGridPartitioner
 from mllm_shap.masking.policies import DeletePolicy, NeutralPolicy, PadPolicy
 from mllm_shap.plugins import PluginGroup, default_registry
+from mllm_shap.plugins.context import PluginContext
 from mllm_shap.plugins.options import non_default_options
 
 PIXELS = np.arange(20 * 30 * 3, dtype=np.uint8).reshape(20, 30, 3)
 """A 30 by 20 test image whose pixels all differ from their neighbours."""
+
+NOISE = np.random.default_rng(0).integers(0, 256, (56, 84, 3), dtype=np.uint8)
+"""An 84 by 56 image of noise, so a pixel that escapes any fill shows."""
+
+GAME_POLICIES = [
+    *(
+        pytest.param(kind(image_fill=fill), id=f"{kind.__name__}-{fill}")
+        for kind in (PadPolicy, NeutralPolicy)
+        for fill in ("grey", "mean", "blur", "noise")
+    ),
+    pytest.param(DeletePolicy(), id="DeletePolicy"),
+]
+"""Every absence policy and fill that renders image players without a model."""
 
 
 def _snapshot() -> ConversationSnapshot:
@@ -97,3 +113,38 @@ def test_a_non_default_image_fill_reaches_the_coalition_key() -> None:
         }
         grey = {policy: {"image_fill": "grey"}}
         assert non_default_options(registry, grey, group, policy) == {}
+
+
+def _game(policy: object, present: bool) -> tuple[ImagePart, ImagePart | None]:
+    """Render the full or empty coalition of grid players over :data:`NOISE`."""
+    image = ImagePart(encode_png(NOISE))
+    message = Message(role=Role.USER, content=(TextPart("what is it?"), image))
+    snapshot = ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+    rows, cols = (1, 1) if isinstance(policy, DeletePolicy) else (2, 3)
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock", "model_id": "stub"},
+        "explanation": {"players": "image_grid"},
+    })
+    context = PluginContext(config=config, options={"rows": rows, "cols": cols})
+    players = ImageGridPartitioner(context).partition(snapshot)
+    mask = CoalitionMask.from_sequence((present,) * players.num_players)
+    rendered = policy.apply(snapshot, players, mask)  # type: ignore[attr-defined]
+    parts = [p for p in rendered.messages()[0].content if isinstance(p, ImagePart)]
+    return image, parts[0] if parts else None
+
+
+@pytest.mark.parametrize("policy", GAME_POLICIES)
+def test_the_full_coalition_renders_the_image_unchanged(policy: object) -> None:
+    image, rendered = _game(policy, present=True)
+    assert rendered == image
+
+
+@pytest.mark.parametrize("policy", GAME_POLICIES)
+def test_the_empty_coalition_leaves_no_pixel_of_the_image(policy: object) -> None:
+    image, rendered = _game(policy, present=False)
+    if isinstance(policy, DeletePolicy):
+        assert rendered is None
+        return
+    assert rendered is not None
+    fill = _fill_pixels(image.data(), NOISE, policy.image_fill)  # type: ignore[attr-defined]
+    assert np.array_equal(decode_image(rendered.data()), fill)
