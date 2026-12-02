@@ -56,6 +56,8 @@ BASE_BUDGETS = (
 """Budgets of the rule that every repository shares; a project's come first."""
 
 SKIP_DIRS = {"node_modules", "__pycache__", "_build"}
+SKIP_PATHS = {".claude/worktrees"}
+"""Agent worktrees: whole checkouts of other branches."""
 HIDDEN_KEPT = {".agents", ".claude"}
 UNIT_START = re.compile(r"^\s*(?:[-*+]\s|\d+[.)]\s|#|\.\.\s|[=\-~^\"'`*+]{3,}\s*$)")
 SENTENCE_END = re.compile(r"(?<=[.!?])\s+")
@@ -93,7 +95,7 @@ class Settings:
     budgets: tuple[Budget, ...] = BASE_BUDGETS
     existing: dict[tuple[str, str], int] | None = None
     skip_dirs: frozenset[str] = frozenset(SKIP_DIRS)
-    skip_paths: frozenset[str] = frozenset()
+    skip_paths: frozenset[str] = frozenset(SKIP_PATHS)
     bullet_files: frozenset[str] = frozenset()
     notebook_dirs: tuple[str, ...] = ("examples/",)
 
@@ -120,7 +122,7 @@ def settings(root: Path = ROOT) -> Settings:
         budgets=own + BASE_BUDGETS,
         existing=existing,
         skip_dirs=frozenset(SKIP_DIRS | set(table.get("skip-dirs", ()))),
-        skip_paths=frozenset(table.get("skip-paths", ())),
+        skip_paths=frozenset(SKIP_PATHS | set(table.get("skip-paths", ()))),
         bullet_files=frozenset(table.get("bullet-files", ())),
         notebook_dirs=tuple(f"{folder.strip('/')}/" for folder in folders),
     )
