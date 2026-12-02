@@ -29,6 +29,10 @@ if TYPE_CHECKING:
     from ..plugins.context import PluginContext
 
 
+STALLED_PASSES = 8
+"""Passes in a row without a new coalition after which phase one stops."""
+
+
 class _NeymanStep(IntEnum):
     """Phases in the Neyman allocation process."""
 
@@ -68,6 +72,7 @@ class NeymanEstimator(ComplementaryEstimator):
         self._position_i = 0
         self._position_j = 0
         self._in_pass = False
+        self._blocks: list[tuple[int, ...]] = []
         self._m_hat: np.ndarray | None = None
         self._c_matrix: np.ndarray | None = None
         self._c_squared: np.ndarray | None = None
@@ -121,6 +126,7 @@ class NeymanEstimator(ComplementaryEstimator):
         # Sizes 0 and n are empty/grand and are never yielded; start at size 1.
         self._position_j = 1 if num_players >= 2 else 0
         self._in_pass = False
+        self._blocks = []
         self._m_hat = None
         self._c_matrix = None
         self._c_squared = None
@@ -154,21 +160,22 @@ class NeymanEstimator(ComplementaryEstimator):
 
         Return True when initial sampling completes.
 
-        A pass draws once for every player at one size, so the mixture of
-        "uniform among size-``j`` coalitions containing player ``i``" stays uniform
-        over all size-``j`` coalitions (a partial pass would favour its players).
-        A pass starts at the smallest size with an incomplete cell, and the walk
-        ends only between passes. Empty (size 0) and grand (size n) columns are
-        ignored: the ``(N, empty)`` pair is sampled once up front. Every other cell
-        targets ``initial_num_splits`` capped by the number of distinct coalitions
-        that can fill it, so phase one always terminates.
+        A pass cuts a random permutation of the players into coalitions of one size
+        (:meth:`_pass_blocks`): every player is drawn once and each coalition is a
+        uniform draw of its size. A pass takes the size whose least-filled incomplete
+        cell has the lowest count, the one nearest ``n / 2`` on ties, so every size
+        is drawn before any is drawn again and a small budget reaches the middle
+        sizes first; the walk ends only between passes. Empty
+        (size 0) and grand (size n) columns are ignored: the ``(N, empty)`` pair is
+        sampled once up front. Every other cell targets ``initial_num_splits``
+        capped by the number of distinct coalitions that can fill it, so phase one
+        always terminates.
         """
         m_counts = self._m_counts
         if m_counts is None:
             msg = "M matrix must be initialized before sampling."
             raise RuntimeError(msg)
-        num_players = m_counts.shape[0]
-        if self._in_pass and self._position_i + 1 < num_players:
+        if self._in_pass and self._position_i + 1 < len(self._blocks):
             self._position_i += 1
             return False
         self._in_pass = False
@@ -177,38 +184,50 @@ class NeymanEstimator(ComplementaryEstimator):
         incomplete[:, -1] = False
         if not np.any(incomplete):
             return True
-        self._position_j = int(np.flatnonzero(incomplete.any(axis=0))[0])
+        # One pass per player at every size cost n pairs a size and ran the budget
+        # out before the middle sizes, whose empty strata then biased the estimate.
+        least = np.where(incomplete, m_counts, np.iinfo(np.int64).max).min(axis=0)
+        n = self._num_players
+        # Among the emptiest sizes the one nearest n/2 goes first: its pass needs the
+        # fewest blocks and its complements fill the mirror size.
+        emptiest = np.flatnonzero(least == least.min())
+        self._position_j = int(max(emptiest, key=lambda j: (min(j, n - j), -j)))
+        self._blocks = self._pass_blocks(self._position_j)
         self._position_i = 0
         self._in_pass = True
         return False
 
-    def _next_initial_split(self) -> tuple[bool, ...]:
+    def _pass_blocks(self, size: int) -> list[tuple[int, ...]]:
+        """Cut a random permutation of the players into coalitions of ``size``.
+
+        Each block of a uniform permutation is a uniform size-``size`` subset and
+        every player lands in one; a short last block is topped up at random.
+        """
         rng = self._rng
-        m_counts = self._m_counts
-        if rng is None or m_counts is None:
+        if rng is None:
             msg = "Neyman sampling state must be initialized."
             raise RuntimeError(msg)
-        coalition_size = self._position_j
-        player_index = self._position_i
+        order = [int(p) for p in rng.permutation(self._num_players)]
+        blocks = [order[k : k + size] for k in range(0, self._num_players, size)]
+        if len(blocks[-1]) < size:
+            rest = [p for p in order if p not in blocks[-1]]
+            extra = rng.choice(rest, size - len(blocks[-1]), replace=False)
+            blocks[-1] += [int(p) for p in extra]
+        return [tuple(sorted(block)) for block in blocks]
 
+    def _next_initial_split(self) -> tuple[bool, ...]:
+        rng = self._rng
+        if rng is None or self._m_counts is None:
+            msg = "Neyman sampling state must be initialized."
+            raise RuntimeError(msg)
         if self.use_standard_method:
             return random_present(
                 rng,
                 self._num_players,
-                true_count=coalition_size,
+                true_count=self._position_j,
             )
-
-        include_index = player_index if coalition_size > 0 else None
-        present = random_present(
-            rng,
-            self._num_players,
-            true_count=coalition_size,
-            include_index=include_index,
-        )
-        if coalition_size > 0 and not present[player_index]:
-            msg = "Generated mask does not include the required player."
-            raise RuntimeError(msg)
-        return present
+        block = self._blocks[self._position_i]
+        return tuple(player in block for player in range(self._num_players))
 
     def _next_allocation_split(self) -> tuple[bool, ...] | None:
         rng = self._rng
@@ -306,15 +325,16 @@ class NeymanEstimator(ComplementaryEstimator):
             for mask in self._yield_complementary_pair(singleton):
                 generated += 1
                 yield mask
-        # A pass needs room for every player's pair, so the budget never cuts one
-        # short; the leftover pairs go to the Neyman allocation. A pass that adds
-        # nothing means the remaining cells cannot be filled.
-        produced = 1
+        # A pass needs room for all its pairs, so the budget never cuts one short;
+        # the leftover pairs go to the Neyman allocation. A pass of a few blocks can
+        # draw only seen coalitions by chance, so only a run of empty passes ends it.
+        produced, stalled = 1, 0
         while generated < self._total_num_splits:
             if self._update_m_position():
                 return
             if self._position_i == 0:
-                if produced == 0 or generated + 2 * num_players > (
+                stalled = stalled + 1 if produced == 0 else 0
+                if stalled >= STALLED_PASSES or generated + 2 * len(self._blocks) > (
                     self._total_num_splits
                 ):
                     return

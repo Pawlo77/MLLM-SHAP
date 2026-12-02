@@ -11,7 +11,9 @@ import pytest
 from mllm_shap.domain.coalition import CoalitionMask
 from mllm_shap.domain.players import PlayerSet
 from mllm_shap.estimation._shared import compute_complementary_num_splits
+from mllm_shap.estimation.estimands import ShapleyAggregator
 from mllm_shap.estimation.neyman import NeymanEstimator
+from tests.estimation._games import Game, reference_games
 
 
 def _additive_payoffs(
@@ -191,6 +193,46 @@ def test_neyman_truncated_phase_one_spreads_empty_cells() -> None:
         assert estimator.m_counts is not None
         empty = (estimator.m_counts[:, 1:8] == 0).sum(1)
         assert empty.max() - empty.min() <= 1
+
+
+def test_neyman_phase_one_reaches_every_size_at_small_budgets() -> None:
+    """Filling sizes one by one left sizes 4 to 6 empty at n=10 and 8n, biasing it."""
+    players = PlayerSet(player_ids=tuple(f"p{i}" for i in range(10)))
+    for seed in range(5):
+        masks = list(NeymanEstimator().sample_masks(players, 80 / 2**10, False, seed))
+        assert {sum(m.present) for m in masks} >= set(range(1, 10))
+
+
+@pytest.mark.parametrize("initial", [None, 3])
+def test_neyman_phase_one_fills_every_cell_at_full_budget(initial: int | None) -> None:
+    """A pass of few blocks can repeat seen coalitions; it must not end phase one."""
+    players = PlayerSet(player_ids=tuple(f"p{i}" for i in range(6)))
+    estimator = NeymanEstimator(initial_num_samples=initial)
+    list(estimator.sample_masks(players, 1.0, False, 0))
+    assert estimator.m_counts is not None
+    open_cells = estimator.m_counts < estimator._cell_targets()
+    assert not open_cells[:, 1:-1].any()
+
+
+@pytest.mark.parametrize("game", reference_games(10)[:2], ids=lambda game: game.name)
+def test_neyman_is_nearly_unbiased_at_eight_n(game: Game) -> None:
+    """Middle sizes left empty made the 8n estimate 5 to 24 seed errors off."""
+    players = PlayerSet(player_ids=tuple(f"p{i}" for i in range(10)))
+    estimates = []
+    for seed in range(100):
+        estimator = NeymanEstimator()
+        one = list(estimator.sample_masks(players, 80 / 2**10, False, seed))
+        payoffs = [game.payoff(mask.present) for mask in one]
+        estimator.begin_allocation(one, payoffs)
+        two = list(estimator.sample_allocation_masks())
+        payoffs += [game.payoff(mask.present) for mask in two]
+        estimates.append(
+            estimator.estimate_attributions(one + two, payoffs, ShapleyAggregator())
+        )
+    values = np.array(estimates)
+    bias = np.abs(values.mean(axis=0) - game.shapley)
+    standard_error = values.std(axis=0) / np.sqrt(len(values))
+    assert (bias <= 4 * standard_error + 0.02 * np.linalg.norm(game.shapley)).all()
 
 
 def test_neyman_phase_one_seeds_every_size_one_stratum() -> None:

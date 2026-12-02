@@ -1,2 +1,2 @@
-phase one: 18 phase two: 6
-neyman: (2.075, 1.725, 2.075, -1.225, 0.1)
+phase one: 22 phase two: 2
+neyman: (2.425, 1.025, 1.675, -0.875, 0.5)
