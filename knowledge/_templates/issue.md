@@ -31,4 +31,4 @@ Package: <% "[" + "[<package architecture note>]" + "]" %>.
 
 ## Fix
 
-- Plan task or pull request; release version once fixed.
+- Pull request; release version once fixed.

@@ -143,11 +143,6 @@ VIOLATIONS = [
         "broken link [[Missing note]]",
     ),
     (
-        "plan header",
-        _replace("plans/2026-10-07-demo.md", "**Tech Stack:** t", "no stack"),
-        "plan header line '**Tech Stack:**' missing",
-    ),
-    (
         "duplicate name",
         _add(
             "knowledge/handbook/Coalition.md",
@@ -218,17 +213,6 @@ def test_missing_tags_warn_until_strict(checker: ModuleType, clean_vault: Path) 
 def test_test_file_needs_see_tag(checker: ModuleType, clean_vault: Path) -> None:
     write(clean_vault, "tests/demo/test_other.py", '"""No tag."""\n')
     assert any("missing @see" in item for item in _warnings(checker, clean_vault))
-
-
-def test_plan_without_frontmatter_warns_until_strict(
-    checker: ModuleType, clean_vault: Path
-) -> None:
-    write(clean_vault, "plans/2026-10-07-report.md", "# Report\n\n[[Map]]\n")
-    assert _errors(checker, clean_vault) == []
-    assert any("no frontmatter" in item for item in _warnings(checker, clean_vault))
-    assert any(
-        "no frontmatter" in item for item in _errors(checker, clean_vault, strict=True)
-    )
 
 
 def _git(root: Path, *args: str) -> None:

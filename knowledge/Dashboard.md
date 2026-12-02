@@ -66,15 +66,6 @@ WHERE type = "concept" AND !related-code
 SORT file.name ASC
 ```
 
-## Plans by status
-
-```dataview
-TABLE WITHOUT ID file.link AS Plan, status AS Status, created AS Created
-FROM "plans"
-WHERE type = "plan"
-SORT created DESC
-```
-
 ## Solved problems
 
 ```dataview

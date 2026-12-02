@@ -467,9 +467,9 @@ propagate = false
 
 [tool.agent-kit.vault]
 notes = ["knowledge"]
-plans = ["plans"]
+plans = []
 memory = [".remember"]
-flat = ["plans", ".remember"]
+flat = [".remember"]
 isolated = ["knowledge"]  # every note needs an inbound link
 
 [tool.agent-kit.vault.schema]
@@ -477,7 +477,7 @@ dirs = ["knowledge"]
 required = ["title", "type", "domain", "created", "parent"]
 types = [
   "map", "dashboard", "module", "decision-log", "issue", "concept", "paper-list",
-  "handbook", "solution", "plan", "generated",
+  "handbook", "solution", "generated",
 ]
 link-fields = ["related-code"]
 sections-exempt = ["Fixed issues"]
@@ -488,7 +488,6 @@ created = ["generated"]
 
 [tool.agent-kit.vault.schema.statuses]
 issue = ["open", "fixed", "wontfix", "deferred"]
-plan = ["draft", "ready", "in progress", "done", "superseded"]
 
 [tool.agent-kit.vault.schema.sections]
 module = ["Responsibility", "Public surface", "Data flow", "Invariants", "Tests"]
@@ -499,7 +498,3 @@ solution = ["Problem", "What was tried", "What worked", "Reusable rule"]
 package = "src/mllm_shap"
 generators = ["modules", "public-api"]
 parent = "[[mllm-shap]]"
-
-[[tool.agent-kit.brevity.budget]]
-patterns = [".agents/skills/paper-notes/reference.md"]  # project half of paper-notes: placement, contracts, glossary
-words = 1150

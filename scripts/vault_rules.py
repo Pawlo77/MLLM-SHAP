@@ -1,7 +1,7 @@
 """Vault rules of mllm-shap on top of the shared checker ``check_vault.py``.
 
 Checks the note kinds (decision log, paper list, concept), source pointers, the
-abbreviation glossary, plan headers, code traceability tags and architecture-note
+abbreviation glossary, code traceability tags and architecture-note
 freshness. The note types, statuses and sections are the schema in pyproject.toml.
 
 @domain tooling
@@ -37,9 +37,6 @@ ENTRIES = {
 }
 """Per list type: the ``## `` heading pattern of an entry and the labels that must
 start a line inside it. Decision-log entries are dated and listed newest first."""
-
-PLAN_HEADER = ("**Goal:**", "**Architecture:**", "**Tech Stack:**")
-"""Writing-plans header lines a ``type: plan`` file must contain."""
 
 POINTERS = re.compile(
     r"\bpp?\. ?\d|\bTables? \d|\bFig\.? \d|\bFigure \d|\bSec\.? \d|\bSection \d"
@@ -169,42 +166,8 @@ def check_note(vault: Any, path: Path, text: str) -> list[Finding]:
     return findings
 
 
-def check_plan(vault: Any, path: Path, text: str) -> list[Finding]:
-    """Return findings for one ``plans/*.md`` file's frontmatter and header."""
-    if path.name.lower() == "readme.md":
-        return []
-    rel = vault.rel(path)
-    if not has_frontmatter(text):
-        return [
-            Finding(
-                rel, 1, "plan file has no frontmatter (type, status)", True, "strict"
-            )
-        ]
-    try:
-        meta = frontmatter(text)
-    except yaml.YAMLError:
-        return [Finding(rel, 1, "frontmatter is not valid YAML")]
-    schema = vault.cfg["schema"]
-    findings: list[Finding] = []
-    if meta.get("type") not in schema["types"]:
-        findings.append(Finding(rel, 1, f"type '{meta.get('type')}' not allowed"))
-    if meta.get("type") == "plan":
-        if meta.get("status") not in schema["statuses"]["plan"]:
-            findings.append(
-                Finding(rel, 1, f"plan status '{meta.get('status')}' not valid")
-            )
-        findings += [
-            Finding(rel, 1, f"plan header line '{line}' missing")
-            for line in PLAN_HEADER
-            if line not in text
-        ]
-    return findings
-
-
 def check_file(vault: Any, path: Path, text: str) -> list[Finding]:
-    """Return the project findings for one note or plan."""
-    if vault.under(path, "plans"):
-        return check_plan(vault, path, text)
+    """Return the project findings for one note."""
     return check_note(vault, path, text)
 
 
