@@ -73,7 +73,7 @@ def clean_vault(tmp_path: Path) -> Path:
             "[[core]] · [[estimation]] · [[Coalition]] · "
             "[[C01 - Demo issue]] · "
             "[[Demo decisions#2026-10-07 — Demo decision|Demo decision]] · "
-            "[[Papers#Shapley 1953 — Demo|Shapley 1953]] · [[plans/2026-10-07-demo]]\n",
+            "[[Papers#Shapley 1953 — Demo|Shapley 1953]] · [[Dashboard]]\n",
         ),
     )
     related = 'related-code:\n  - "[[src/mllm_shap/estimation/exact.py]]"\n'
@@ -139,17 +139,6 @@ def clean_vault(tmp_path: Path) -> Path:
         root,
         "knowledge/Dashboard.md",
         note("Dashboard", "dashboard", "![[Open issues]] [[Map]]\n"),
-    )
-    write(
-        root,
-        "plans/2026-10-07-demo.md",
-        note(
-            "Demo plan",
-            "plan",
-            "**Goal:** g\n\n**Architecture:** a\n\n"
-            "**Tech Stack:** t\n\n[[Dashboard]]\n",
-            extra="status: draft\n",
-        ),
     )
     write(root, ".remember/remember.md", "# Handoff\n\nSee [[Map]].\n")
     return root

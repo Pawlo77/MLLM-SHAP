@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; run `copier update` instead.
-_commit: v5.0.1
+_commit: v5.2.0
 _src_path: gh:Pawlo77/python-kit-template
 agent_tools:
 - claude
@@ -11,6 +11,8 @@ eden: false
 extra_workflows: true
 module: mllm_shap
 owner: Pawlo77
+paper_skills: false
+plans: false
 plgrid: false
 ponytail: true
 research: false

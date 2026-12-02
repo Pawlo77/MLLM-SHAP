@@ -9,7 +9,7 @@
 
 ## Literature hosts
 
-Claude Code fetches from Semantic Scholar, arXiv and Crossref (plus `doi.org` redirects) without a prompt, so `paper-scout` runs unattended. The accepted risk is exfiltration: an injected prompt could put file contents into a query string sent to those hosts. The Read deny list (secrets, keys, credential files, every `.cursorignore` entry) limits what could leak; the shell guard does not inspect network commands. Report a way around these limits as a vulnerability (`CONTRIBUTING.md`, section Security).
+Claude Code fetches from Semantic Scholar, arXiv and Crossref (plus `doi.org` redirects) without a prompt, so `methodologist` and `note-fact-checker` run unattended. The accepted risk is exfiltration: an injected prompt could put file contents into a query string sent to those hosts. The Read deny list (secrets, keys, credential files, every `.cursorignore` entry) limits what could leak; the shell guard does not inspect network commands. Report a way around these limits as a vulnerability (`CONTRIBUTING.md`, section Security).
 
 ## Codex
 

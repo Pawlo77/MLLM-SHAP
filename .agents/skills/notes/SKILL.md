@@ -14,7 +14,7 @@ machinery: skill `obsidian`). A note is updated in the same change as the code i
 ## Where and how
 
 - Sections and type-specific keys: the template `knowledge/_templates/<type>.md` (`module`, `issue`,
-  `concept`, `handbook`, `solution`, `plan`); `make vault-check` enforces them.
+  `concept`, `handbook`, `solution`); `make vault-check` enforces them.
 - A decision is a section appended to `knowledge/decisions/<Domain> decisions.md`, newest
   first (`_templates/decision.md`); a paper is a section of `knowledge/Papers.md`
   (`_templates/paper.md`). Link one with `[[<Log>#<heading>|<title>]]`.
@@ -49,7 +49,7 @@ machinery: skill `obsidian`). A note is updated in the same change as the code i
 
 - Found: create the issue note (`status: open`), link it from the architecture note's
   Known issues, cite the repro you ran.
-- Fixed: `status: fixed`, `fixed_in: <version>`, link the plan task or pull request in
+- Fixed: `status: fixed`, `fixed_in: <version>`, link the pull request in
   "Fix"; keep Symptom, Cause and Repro as history.
 
 ## Procedure: solution note (vibe step 9, after the PR merges)
@@ -57,12 +57,11 @@ machinery: skill `obsidian`). A note is updated in the same change as the code i
 Copy `_templates/solution.md` to `knowledge/handbook/Solutions/<YYYY-MM-DD> - <title>.md`
 (the title names the problem, not the fix) and fill every section: each failed attempt with
 the evidence that it failed, the change with file and function, and one imperative reusable
-rule. `related-code`, `pr` and `plan-task` are filled in.
+rule. `related-code` and `pr` are filled in.
 
 ## Procedure: paper
 
-1. Find candidates with the `paper-scout` agent (Semantic Scholar and arXiv, verified
-   DOI or arXiv URLs, deduplicated against `knowledge/Papers.md`); the user picks.
+1. The user names the paper (verified DOI or arXiv URL, not yet in `knowledge/Papers.md`).
 2. Add its section to `Papers.md` (`_templates/paper.md`).
 3. For a paper whose method the library implements, run the `methodologist` agent for
    its "Paper-to-code compliance" table (each equation and the function that

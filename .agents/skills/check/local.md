@@ -10,4 +10,4 @@
 | `examples/*.ipynb`, a `src/` change to a public workflow, or a release PR | `make notebooks` |
 | dependencies or `pyproject.toml` | `uv lock`, then `make check` |
 | hot path or backend | `make bench` (local); `make bench-regression` against `tests/benchmarks/baseline.json` |
-| `src/mllm_shap/<pkg>/`, docstrings, `knowledge/`, `plans/` | `make knowledge vault-check`; architecture note updated (skill `notes`) |
+| `src/mllm_shap/<pkg>/`, docstrings, `knowledge/` | `make knowledge vault-check`; architecture note updated (skill `notes`) |

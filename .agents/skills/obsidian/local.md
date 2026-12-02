@@ -1,7 +1,7 @@
 # Obsidian: mllm-shap
 
 The vault `mllm-shap` is the repository root. Notes live in `knowledge/` (written with
-skill `notes`; the vault rules are in `knowledge/AGENTS.md`), plus `plans/` and
+skill `notes`; the vault rules are in `knowledge/AGENTS.md`) and
 `.remember/*.md`.
 
 ## Plugins

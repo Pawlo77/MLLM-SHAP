@@ -30,7 +30,7 @@ def _add_solution(root: Path, body: str) -> None:
             "Demo fix",
             "solution",
             body,
-            extra='pr: "https://example.org/pr/1"\nplan-task: "plans/x.md, Task 1.1"\n',
+            extra='pr: "https://example.org/pr/1"\n',
         ),
     )
     write(
@@ -63,7 +63,7 @@ def test_agent_files_are_not_notes(
     checker: ModuleType, script: Callable[[str], ModuleType], clean_vault: Path
 ) -> None:
     """``AGENTS.md`` beside the notes carries no frontmatter and is not a note."""
-    for folder in ("knowledge", "plans", ".remember"):
+    for folder in ("knowledge", ".remember"):
         write(clean_vault, f"{folder}/AGENTS.md", "# Agents\n\n- No frontmatter.\n")
     assert _errors(checker, clean_vault) == []
     builder = script("build_knowledge")
