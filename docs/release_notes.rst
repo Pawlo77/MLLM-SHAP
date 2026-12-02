@@ -3,13 +3,18 @@ Release notes
 
 Changes in each published ``mllm-shap`` version. Newest first.
 
-.. _release-unreleased:
+.. _release-0-11-4:
 
-Unreleased
-----------
+0.11.4 (2026-12-02)
+-------------------
 
 Fixed
 ~~~~~
+
+- ``neyman_cc`` phase one reaches every coalition size. It filled sizes from the edges,
+  so below about :math:`16n` the middle sizes stayed empty and values were biased. A
+  pass now cuts a random permutation into blocks of the emptiest size, middle first. The
+  bias drops to the noise level at :math:`8n` and shrinks at :math:`4n`.
 
 - The error for a semivalue estimand with an unsupported estimator lists every estimator
   it accepts (``exact``, ``mc``, ``loo``, ``lime``, ``permutation``), not only ``mc`` and
