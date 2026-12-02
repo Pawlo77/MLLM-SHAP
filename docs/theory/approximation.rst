@@ -95,9 +95,10 @@ Neyman allocation
 
 1. After the boundary and singleton pairs, passes fill each cell :math:`M_{i,j}` up to
    :math:`m_{\text{init}}` times, capped by the :math:`\binom{n-1}{j-1}` size-:math:`j`
-   coalitions with :math:`i`. A pass draws once per player at one size, uniformly among
-   that size's coalitions with the player. Passes run size by size until every feasible
-   cell is full, a pass adds nothing or the next pass does not fit.
+   coalitions with :math:`i`. A pass takes the size whose emptiest cell is lowest, middle
+   sizes first on ties, and cuts a random permutation into blocks of that size, so every
+   player is drawn at it. Passes end once every feasible cell is full, after eight passes
+   in a row add nothing, or when the next pass does not fit.
 2. The rest goes to sizes :math:`j \ge \lceil n/2 \rceil` in proportion to estimated
    standard deviations, capped by each size's unsampled pairs. If all variances are zero,
    pairs follow the unsampled counts.
@@ -185,11 +186,11 @@ Neyman's second phase:
 .. guide-result:: theory_approximation_sizes
    :figure:
    :caption: Coalition sizes drawn at 80 evaluations, n = 10
-   :alt: Bars of coalitions drawn per size. mc and complementary cover sizes 0 to 10;
-         neyman_cc skips sizes 4 to 6.
+   :alt: Bars of coalitions drawn per size. All three estimators cover sizes 0 to 10.
 
 Seed 42. All three take every one-word and nine-word coalition.
-``neyman_cc`` spends phase one on sizes 2, 3, 7 and 8, so here it never sees sizes 4 to 6.
+``neyman_cc`` reaches every size in phase one, then adds its phase-two pairs where the
+estimated variance is largest.
 
 .. _theory-choosing-a-budget:
 

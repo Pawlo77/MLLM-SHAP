@@ -130,19 +130,17 @@ def test_cursor_walks_complete_passes_over_players_size_by_size() -> None:
     ]
 
 
-def test_cursor_visits_every_player_even_when_their_cell_is_complete() -> None:
+def test_a_pass_covers_every_player_in_blocks_of_its_size() -> None:
     estimator = _cursor_estimator()
     m_counts = estimator._m_counts
     assert m_counts is not None
     m_counts[:, 1] = 1  # size 1 complete for everyone
     m_counts[1, 2] = 2  # size 2 complete for player 1 only
     estimator._position_j, estimator._position_i = 1, 2
-    assert _walk(estimator, 4) == [
-        (2, 0, False),
-        (2, 1, False),
-        (2, 2, False),
-        (2, 0, False),
-    ]
+    # Size 2 over three players: two blocks, the second topped up at random.
+    assert _walk(estimator, 3) == [(2, 0, False), (2, 1, False), (2, 0, False)]
+    assert all(len(block) == 2 for block in estimator._blocks)
+    assert {p for block in estimator._blocks for p in block} == {0, 1, 2}
 
 
 def test_cursor_reports_done_when_inner_cells_are_complete() -> None:
@@ -400,30 +398,33 @@ def _masks(bitmasks: str) -> list[int]:
     [
         (
             {},
+            f"{OPENING} 44 19 48 15 6 57 9 54 13 50 40 23 17 46 3 60 12 51",
+            [0.0, 0.0, 0.0, 8.0, 8.0, 0.0],
             (
-                f"{OPENING} 33 30 18 45 12 51 10 53 3 60 5 58 40 23 24 39 48 15 "
-                "25 38 26 37 44 19 56 7 50 13 41 22"
+                "38 25 42 21 22 41 49 14 52 11 26 37 28 35 56 7 53 10 39 24 27 36 30 "
+                "33 45 18 43 20 58 5 29 34"
             ),
-            [0.0, 0.0, 0.0, 4.0, 6.0, 0.0],
-            "35 28 14 49 21 42 52 11 43 20 29 34 57 6 54 9 27 36 46 17",
         ),
         (
             {"use_standard_method": True},
             (
-                f"{OPENING} 24 39 34 29 33 30 12 51 40 23 36 27 48 15 17 46 18 45 "
-                "7 56 49 14 38 25 42 21 44 19"
+                f"{OPENING} 49 14 44 19 34 29 17 46 18 45 36 27 33 30 40 23 48 15 24 "
+                "39 6 57"
             ),
-            [0.0, 0.0, 0.0, 5.0, 6.0, 0.0],
-            ("22 41 50 13 52 11 26 37 28 35 57 6 54 9 60 3 53 10 43 20 58 5"),
+            [0.0, 0.0, 0.0, 8.0, 6.0, 0.0],
+            (
+                "50 13 41 22 25 38 11 52 28 35 26 37 21 42 56 7 54 9 43 20 60 3 58 5 "
+                "51 12 53 10"
+            ),
         ),
         (
             {"initial_num_samples": 3},
             (
-                f"{OPENING} 33 30 18 45 12 51 10 53 3 60 5 58 40 23 24 39 48 15 "
-                "9 54 36 27 41 22 50 13 38 25"
+                f"{OPENING} 44 19 48 15 6 57 9 54 13 50 40 23 17 46 3 60 12 51 49 14 "
+                "33 30 24 39 5 58 34 29"
             ),
             [0.0, 0.0, 0.0, 7.0, 4.0, 0.0],
-            "7 56 49 14 42 21 44 19 52 11 26 37 28 35 57 6 46 17 29 34 43 20",
+            "38 25 22 41 42 21 52 11 26 37 28 35 56 7 53 10 27 36 45 18 43 20",
         ),
     ],
 )
@@ -439,11 +440,11 @@ def test_seeded_two_phase_run_is_pinned(
 
 
 def test_seeded_partial_budget_run_is_pinned() -> None:
-    """Five players at fraction 0.75 (24 masks): phase one ends after full passes."""
+    """Five players at fraction 0.75 (24 masks): two block passes fill the budget."""
     assert _run(5, 0.75) == (
-        _masks("31 0 1 30 2 29 4 27 8 23 16 15 17 14 10 21 12 19 18 13"),
-        [0.0, 0.0, 0.0, 2.0, 0.0],
-        [25, 6, 28, 3],
+        _masks("31 0 1 30 2 29 4 27 8 23 16 15 20 11 9 22 6 25 18 13 5 26 12 19"),
+        [0.0, 0.0, 0.0, 0.0, 0.0],
+        [],
     )
 
 

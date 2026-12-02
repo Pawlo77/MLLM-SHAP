@@ -5,7 +5,7 @@ domain: estimation
 parent: "[[mllm-shap]]"
 tags: [architecture, estimation]
 created: 2026-10-07
-updated: 2026-12-01
+updated: 2026-12-02
 related-code:
   - "[[src/mllm_shap/estimation/__init__.py]]"
   - "[[src/mllm_shap/estimation/_shared.py]]"
@@ -40,7 +40,7 @@ related-code:
 - `ExactEstimator` (`exact`): all `2^n` masks in bitmask order; requires the full table.
 - `MonteCarloEstimator` (`mc`): the grand and empty coalitions, singletons and `(n-1)`-sets, then a uniformly drawn size and a uniform unseen coalition of it. Stratified SVARM ( [[Papers#Kolpaczki 2024 — SVARM|paper]], [[Estimation decisions#2026-10-18 — Stratified aggregation for mc|decision]]).
 - `ComplementaryEstimator` (`complementary`): `(N, ∅)`, singleton pairs, block pairs per size `2..n/2` that put every player on both sides, then random pairs. `m_counts` exposes the count matrix. A warning names sizes that stay empty ([[Estimation decisions#2026-10-07 — Singleton-first complementary sampling|decision]]).
-- `NeymanEstimator` (`neyman_cc`, default): phase one yields `(N, ∅)`, singleton pairs, then complete passes (one draw per player) size by size, ending between passes. `begin_allocation(masks, payoffs)` water-fills the remaining pairs over sizes `>= n/2` with weight `sqrt(sum sigma^2[:, j]/j + sum sigma^2[:, n-j]/(n-j))` (the middle column once, divided by `n`); `sample_allocation_masks()` yields phase two.
+- `NeymanEstimator` (`neyman_cc`, default): phase one yields `(N, ∅)`, singleton pairs, then passes cutting a random permutation into blocks of the emptiest size, middle first. `begin_allocation(masks, payoffs)` water-fills the remaining pairs over sizes `>= n/2` with weight `sqrt(sum sigma^2[:, j]/j + sum sigma^2[:, n-j]/(n-j))` (the middle column once, divided by `n`); `sample_allocation_masks()` yields phase two.
 - `LeverageEstimator` (`leverage`, Shapley): complementary pairs allocated uniformly over sizes, enumerating covered size classes; `leverage_values` solves the sum-constrained regression with weight `(n-1)/(s(n-s) count_s)`, so values are efficient at every budget.
 - `KernelBanzhafEstimator` (`kernel_banzhaf`, Banzhaf): distinct uniform complementary pairs; least squares of payoffs on presence minus one half plus an intercept.
 - `ProxyEstimator` (`proxy`, both estimands, extra `proxy`): leverage-sampled masks and boosted trees (100, depth 3, seed 0) with exact per-leaf values (`tree_values`). The aggregator's values of the residual are added when `n < 30` or masks `>= 16n`. `scikit-learn` is imported at construction.

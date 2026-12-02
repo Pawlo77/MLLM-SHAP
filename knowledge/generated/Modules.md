@@ -71,7 +71,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/estimation/lime.py]] | LIME baseline: a locally weighted ridge regression on coalition masks. | estimation | [[knowledge/architecture/estimation]] | 126 | [[estimation]] |
 | [[src/mllm_shap/estimation/loo.py]] | Leave-one-out attribution: each player's drop from the full coalition. | estimation | [[knowledge/architecture/estimation]] | 56 | [[estimation]] |
 | [[src/mllm_shap/estimation/monte_carlo.py]] | Monte Carlo coalition sampling estimator. | estimation | [[knowledge/architecture/estimation]] | 110 | [[estimation]] |
-| [[src/mllm_shap/estimation/neyman.py]] | Neyman complementary allocation estimator. | estimation | [[knowledge/architecture/estimation]] | 433 | [[estimation]] |
+| [[src/mllm_shap/estimation/neyman.py]] | Neyman complementary allocation estimator. | estimation | [[knowledge/architecture/estimation]] | 453 | [[estimation]] |
 | [[src/mllm_shap/estimation/normalizers.py]] | Post-aggregation attribution normalizers. | estimation | [[knowledge/architecture/estimation]] | 151 | [[estimation]] |
 | [[src/mllm_shap/estimation/permutation.py]] | Permutation sampling with antithetic orderings. | estimation | [[knowledge/architecture/estimation]] | 90 | [[estimation]] |
 | [[src/mllm_shap/estimation/planning.py]] | Budget planning from a target error (Maleki et al. 2013, Hoeffding bound). | estimation | [[knowledge/architecture/estimation]] | 76 | [[estimation]] |
