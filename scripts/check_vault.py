@@ -5,10 +5,10 @@ Usage:
 
 Prints ``path:line: message`` per finding and exits 1 on any error. Shared checks:
 wikilinks and Markdown links, stray files Obsidian creates, isolated and duplicate
-notes, secrets (``secrets = false`` skips them) and the frontmatter schema, all set in
-``[tool.agent-kit.vault]``. Project rules live in ``scripts/vault_rules.py``
-(``check_file``, ``check_vault``, ``code_files``). ``--strict`` promotes warnings of
-group ``strict``, ``--strict-tags`` those of ``tags``.
+notes, secrets (``secrets = false`` skips them), the frontmatter schema and plan
+status against folder, all set in ``[tool.agent-kit.vault]``. Project rules live in
+``scripts/vault_rules.py`` (``check_file``, ``check_vault``, ``code_files``).
+``--strict`` promotes warnings of group ``strict``, ``--strict-tags`` those of ``tags``.
 """
 
 import argparse
@@ -45,9 +45,12 @@ DEFAULTS: dict[str, Any] = {
     "skip-dirs": ["_templates"],
     "skip-names": ["AGENTS.md", "CLAUDE.md"],
     "isolated": ["knowledge"],
+    "brief-words": 300,
     "link-dirs": [],
     "stray-skip": [],
     "secrets": True,
+    "done-statuses": ["realized", "done"],
+    "shelved-statuses": ["rejected", "deferred", "merged", "superseded"],
 }
 """Vault layout used when ``[tool.agent-kit.vault]`` leaves a key out."""
 
@@ -56,6 +59,9 @@ AGENT_FILES = frozenset(DEFAULTS["skip-names"])
 
 SKIPPED_FOLDERS = frozenset(DEFAULTS["skip-dirs"])
 """Folders under the note folders that hold no notes: Templater templates."""
+
+PLAN_FOLDERS = ("done", "shelved")
+"""Subfolders of a plan folder for finished and for dropped plans."""
 
 LINK = re.compile(r"\[\[([^\]|#\\]+)(?:#([^\]|\\]*))?(?:\\?\|[^\]]*)?\]\]")
 """Wikilink target and optional heading (``\\|`` is the escaped alias pipe)."""
@@ -102,13 +108,19 @@ def settings(root: Path) -> dict[str, Any]:
 
 
 def _collect(root: Path, folders: list[str], cfg: dict[str, Any]) -> list[Path]:
-    """Return the notes of ``folders`` in order; direct children for ``flat`` ones."""
+    """Return the notes of ``folders`` in order.
+
+    A ``flat`` folder gives its direct children and those of ``done/`` and ``shelved/``.
+    """
     found: list[Path] = []
     for name in folders:
         folder = root / name
-        pattern = "*.md" if name in cfg["flat"] else "**/*.md"
+        patterns = ["**/*.md"]
+        if name in cfg["flat"]:
+            patterns = ["*.md", *(f"{sub}/*.md" for sub in PLAN_FOLDERS)]
         found += sorted(
             path
+            for pattern in patterns
             for path in folder.glob(pattern)
             if path.name not in cfg["skip-names"]
             and not set(cfg["skip-dirs"]) & set(path.relative_to(root).parts)
@@ -296,6 +308,27 @@ def check_markdown_links(vault: Vault, path: Path, text: str) -> list[Finding]:
     return findings
 
 
+def check_plan_brief(vault: Vault, path: Path, text: str) -> list[Finding]:
+    """Return a finding when an active plan lacks a short ``## Brief``."""
+    rel = vault.rel(path)
+    skipped = {"ideas", "done", "shelved"} & set(Path(rel).parts)
+    if skipped or path.stem.endswith(" - implementation"):
+        return []
+    try:
+        if not frontmatter(text).get("status"):
+            return []
+    except yaml.YAMLError:
+        return []
+    match = re.search(r"(?ms)^## Brief\s*$(.*?)(?=^#{1,2} |\Z)", text)
+    if match is None:
+        return [Finding(rel, 1, "plan has no '## Brief' section")]
+    count, limit = len(match.group(1).split()), vault.cfg["brief-words"]
+    if count <= limit:
+        return []
+    line = line_of(text, match.start())
+    return [Finding(rel, line, f"plan brief has {count} words (max {limit})")]
+
+
 def check_schema(vault: Vault, path: Path, text: str) -> list[Finding]:
     """Return frontmatter findings for a note in the schema folders.
 
@@ -345,6 +378,35 @@ def check_schema(vault: Vault, path: Path, text: str) -> list[Finding]:
             if heading not in present
         ]
     return findings
+
+
+def check_plan_folder(vault: Vault, path: Path, text: str) -> list[Finding]:
+    """Return a finding when a plan's ``status`` does not match its folder.
+
+    A status starting with one of ``done-statuses`` belongs in ``done/``, one of
+    ``shelved-statuses`` in ``shelved/``, any other outside both. Plans under
+    ``ideas/`` and plans without a status are skipped.
+    """
+    rel = vault.rel(path)
+    try:
+        status = str(frontmatter(text).get("status") or "").lower()
+    except yaml.YAMLError:
+        return []
+    if not status or "ideas" in Path(rel).parts:
+        return []
+    wanted = next(
+        (
+            sub
+            for sub in PLAN_FOLDERS
+            if status.startswith(tuple(s.lower() for s in vault.cfg[f"{sub}-statuses"]))
+        ),
+        "",
+    )
+    actual = path.parent.name if path.parent.name in PLAN_FOLDERS else ""
+    if wanted == actual:
+        return []
+    where = f"in {wanted}/" if wanted else f"at the top of its folder, not in {actual}/"
+    return [Finding(rel, 1, f"plan status '{status}' belongs {where}")]
 
 
 def check_privacy(
@@ -495,9 +557,13 @@ def run(
         findings += check_links(vault, path, path.read_text(encoding="utf-8"))
     for path in vault.notes + vault.plans:
         text = path.read_text(encoding="utf-8")
+        if path in vault.plans:
+            findings += check_plan_brief(vault, path, text)
         findings += check_links(vault, path, text)
         findings += check_markdown_links(vault, path, text)
         findings += check_schema(vault, path, text)
+        if path in vault.plans:
+            findings += check_plan_folder(vault, path, text)
         if vault.cfg["secrets"] and path in vault.notes:
             findings += check_privacy(vault, path, text, emails)
         if rules is not None:
