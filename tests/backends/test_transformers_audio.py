@@ -438,6 +438,16 @@ def test_collate_left_pads_ids_and_stacks_only_the_rows_that_have_features() -> 
     assert both["input_features"][:, 0, 0].tolist() == [1.0, 7.0]
 
 
+def test_collate_left_pads_per_token_type_ids_with_text_type() -> None:
+    torch = pytest.importorskip("torch")
+    rows = [_row([1, 2, 3], features=False), _row([4, 5], features=False)]
+    rows += [_row([6, 7], features=False)]
+    rows[0]["mm_token_type_ids"] = torch.tensor([[0, 1, 0]])
+    rows[1]["mm_token_type_ids"] = torch.tensor([[1, 0]])
+    batch = transformers_text.collate_inputs(torch, rows, pad_id=9)
+    assert batch["mm_token_type_ids"].tolist() == [[0, 1, 0], [0, 1, 0], [0, 0, 0]]
+
+
 def test_audio_requests_are_generated_in_one_batch() -> None:
     torch = pytest.importorskip("torch")
 

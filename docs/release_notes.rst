@@ -3,6 +3,19 @@ Release notes
 
 Changes in each published ``mllm-shap`` version. Newest first.
 
+.. _release-unreleased:
+
+Unreleased
+----------
+
+Fixed
+~~~~~
+
+- Batched transformers generation of image prompts of different lengths works on
+  Qwen2.5-VL. ``collate_inputs`` stacked the per-token ``mm_token_type_ids`` unpadded,
+  so the batch failed with a size mismatch; they are now left-padded with the text type,
+  and text-only rows get all-text types.
+
 .. _release-0-11-4:
 
 0.11.4 (2026-12-02)

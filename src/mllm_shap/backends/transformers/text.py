@@ -669,10 +669,12 @@ def collate_inputs(  # pragma: no cover
     """Left-pad ids and masks to one width and stack the other tensors of ``rows``.
 
     A key such as ``input_features`` is stacked over the rows that carry it, in
-    row order, which is the order of their audio tokens.
+    row order, which is the order of their audio tokens; per-token type ids
+    (``mm_token_type_ids``) are left-padded with 0, the type of text tokens.
     """
     width = max(int(row["input_ids"].shape[1]) for row in rows)
     padded: dict[str, list[Any]] = {"input_ids": [], "attention_mask": []}
+    type_keys = _TOKEN_TYPE_KEYS & {k for row in rows for k in row}
     for row in rows:
         gap = width - int(row["input_ids"].shape[1])
         mask = row.get("attention_mask", torch.ones_like(row["input_ids"]))
@@ -682,6 +684,11 @@ def collate_inputs(  # pragma: no cover
         padded["attention_mask"].append(
             torch.nn.functional.pad(mask, (gap, 0), value=0)
         )
+        for key in type_keys:  # a text-only row is all text type
+            types = row.get(key, torch.zeros_like(row["input_ids"]))
+            padded.setdefault(key, []).append(
+                torch.nn.functional.pad(types, (gap, 0), value=0)
+            )
     batch = {key: torch.cat(parts) for key, parts in padded.items()}
     for key in sorted({k for row in rows for k in row} - set(batch)):
         batch[key] = torch.cat([row[key] for row in rows if key in row])
