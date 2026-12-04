@@ -26,7 +26,13 @@ import yaml
 from mllm_shap import ExplainConfig, ExplainRunner, explain_config_to_yaml
 from mllm_shap.backends.api import ApiBackend
 from mllm_shap.backends.transformers.text import TransformersTextBackend
-from mllm_shap.domain.conversation import ConversationSnapshot, Message, Turn
+from mllm_shap.domain.conversation import (
+    ConversationSnapshot,
+    ImagePart,
+    Message,
+    TextPart,
+    Turn,
+)
 from mllm_shap.domain.enums import Role
 from mllm_shap.pipeline.config import BackendConfig
 from mllm_shap.pipeline.result import ExplainRunOutput
@@ -37,6 +43,9 @@ from ._cache import DEFAULT_PATH, CachedBackend, PracticalCache
 from ._judge import Judge, LmStudioJudge, LogitJudge
 
 HERE = Path(__file__).parent
+
+ROOT = HERE.parents[1]
+"""Repository root, where the example media live."""
 
 RUN_INFO: dict[str, Any] = {"device": None, "models": {}, "judges": {}}
 """Device, loaded model pins and judges, written into the results file."""
@@ -239,6 +248,16 @@ def run_cli(*args: str) -> None:
     assert done.returncode == 0, done.stderr[-2000:]
 
 
+def image_snapshot(scenario: Scenario, text: str | None = None) -> ConversationSnapshot:
+    """Return the scenario's first message with ``expect.image`` before its text."""
+    message = scenario.snapshot.messages()[0]
+    picture = ImagePart(ROOT / scenario.expect["image"])
+    content = (picture, TextPart(text or message.text))
+    return ConversationSnapshot.from_turns((
+        Turn(messages=(Message(role=message.role, content=content),)),
+    ))
+
+
 def labels(output: ExplainRunOutput) -> list[str]:
     """Return each player's display label, in value order."""
     return [str(label["label"]) for label in output.to_dict()["labels"]]
@@ -273,7 +292,7 @@ class ModelPool:
         if tier not in self._models:
             spec = MODELS[tier]
             if spec.kind == "api":
-                self._models[tier] = self._load_lmstudio(spec)
+                self._models[tier] = self._load_lmstudio(tier, spec)
             else:
                 self._models[tier] = self._load_transformers(tier, spec)
             RUN_INFO["models"][tier] = f"{spec.model_id}@{spec.revision or spec.kind}"
@@ -300,8 +319,8 @@ class ModelPool:
             spec, backend, CachedBackend(backend, self.cache, identity), judge, identity
         )
 
-    def _load_lmstudio(self, spec: ModelSpec) -> PracticalModel:
-        key = os.environ.get("MLLM_SHAP_PRACTICAL_DEEP_MODEL")
+    def _load_lmstudio(self, tier: str, spec: ModelSpec) -> PracticalModel:
+        key = os.environ.get("MLLM_SHAP_PRACTICAL_DEEP_MODEL") if tier == "deep" else ""
         spec = dataclasses.replace(spec, model_id=key) if key else spec
         info = require_lmstudio(spec)
         judge_key = os.environ.get("MLLM_SHAP_PRACTICAL_DEEP_JUDGE")
@@ -318,7 +337,7 @@ class ModelPool:
         }
         RUN_INFO["device"] = RUN_INFO["device"] or "lmstudio"
         judge = LmStudioJudge(judge_spec.model_id, self.cache)
-        RUN_INFO["judges"]["deep"] = judge.name
+        RUN_INFO["judges"][tier] = judge.name
         return PracticalModel(
             spec, backend, CachedBackend(backend, self.cache, identity), judge, identity
         )
@@ -373,8 +392,8 @@ def vram_gb() -> dict[str, float]:
     return {}
 
 
-WEIGHT_FILES = ("*.json", "*.safetensors", "*.txt", "*.model")
-"""Files transformers loads; it never fetches README, LICENSE or .gitattributes."""
+CONFIG_FILES = ("*.json", "*.txt", "*.model")
+"""Files transformers loads besides weights; never README, LICENSE or .gitattributes."""
 
 
 def require_weights(spec: ModelSpec) -> None:
@@ -382,12 +401,22 @@ def require_weights(spec: ModelSpec) -> None:
     if os.environ.get("MLLM_SHAP_PRACTICAL_DOWNLOAD") == "1":
         return
     hub = pytest.importorskip("huggingface_hub")
+    pinned = {"revision": spec.revision, "local_files_only": True}
     try:
+        folder = Path(
+            hub.snapshot_download(
+                spec.model_id, allow_patterns=list(CONFIG_FILES), **pinned
+            )
+        )
+        # Some revisions keep an old shard set beside the one the index names.
+        index = folder / "model.safetensors.index.json"
+        weights = (
+            sorted(set(json.loads(index.read_text())["weight_map"].values()))
+            if index.is_file()
+            else ["*.safetensors"]
+        )
         hub.snapshot_download(
-            spec.model_id,
-            revision=spec.revision,
-            local_files_only=True,
-            allow_patterns=list(WEIGHT_FILES),
+            spec.model_id, allow_patterns=[*weights, "adapter_*.safetensors"], **pinned
         )
     except hub.errors.LocalEntryNotFoundError:
         pytest.skip(
@@ -411,6 +440,22 @@ def require_lmstudio(spec: ModelSpec) -> dict[str, Any]:
     if response.status_code != 200 or info.get("type") not in {"llm", "vlm"}:
         pytest.skip(
             f"LM Studio has no chat model {spec.model_id!r} (download: lms get)"
+        )
+    # Listed is not served: a model on a linked device, or with JIT loading off,
+    # answers 400 until it is loaded.
+    probe = httpx.post(
+        f"{LMS_HOST}/chat/completions",
+        json={
+            "model": spec.model_id,
+            "messages": [{"role": "user", "content": "Hi"}],
+            "max_tokens": 1,
+        },
+        timeout=600.0,
+    )
+    if probe.status_code != 200:
+        pytest.skip(
+            f"LM Studio does not serve {spec.model_id!r} (lms load "
+            f"{spec.model_id}): {probe.text[:200]}"
         )
     return info
 

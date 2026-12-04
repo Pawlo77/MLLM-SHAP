@@ -188,7 +188,11 @@ scenarios:
       explanation:
         value_fn: judge_grade
         plugin_options:
-          judge_grade: {backend: transformers, model_id: Qwen/Qwen2.5-1.5B-Instruct}
+          judge_grade:
+            backend: transformers
+            model_id: Qwen/Qwen2.5-1.5B-Instruct
+            # pinned like the default tier, so an offline cache without refs/main loads
+            backend_options: {revision: 989aa7980e4cf806f80c7fef2b1adb7bc71aa306}
     expect: {finite: true}
   value.speech_bertscore:
     # Spoken answers need a backend that returns audio; none ships, so the test skips.
@@ -325,6 +329,41 @@ scenarios:
       image: examples/colour_squares.png
       colours: [red, green, blue, yellow]
       ask_yes: "Is there a red square? Answer yes or no."
+  masking.image_fills:
+    # Qwen2.5-VL-3B: the grid cell holding the red square is filled four ways; each
+    # fill must lower forced log P(Yes) to the red-square question by min_drop nats.
+    # A100, float32 (2026-12-04): full -0.206; drops grey 3.36, mean 3.25, noise 2.24,
+    # blur 1.66 (the blurred square keeps some red).
+    tier: vision
+    turns:
+      - [{role: user, text: "Is there a red square? Answer yes or no."}]
+    overrides:
+      explanation:
+        players: image_grid
+        absence_policy: pad
+        plugin_options: {image_grid: {rows: 2, cols: 3}}
+    expect:
+      image: examples/colour_squares.png
+      fills: [grey, mean, blur, noise]
+      min_drop: 1.0
+  faithfulness.image_control:
+    # Exact values of forced log P(Yes) on six cells under grey; the removal game
+    # fills with the mean colour, so the metrics are not circular.
+    # A100, float32 (2026-12-04): the red cell 3.32, the others -0.68 to 0.10;
+    # deletion and insertion win rates 1.0.
+    tier: vision
+    turns:
+      - [{role: user, text: "Is there a red square? Answer yes or no."}]
+    overrides:
+      generation: {max_new_tokens: 1}
+      explanation:
+        value_fn: tf_logprob
+        players: image_grid
+        absence_policy: pad
+        plugin_options: {image_grid: {rows: 2, cols: 3}, pad: {image_fill: grey}}
+    variants:
+      - {explanation: {plugin_options: {pad: {image_fill: mean}}}}
+    expect: {image: examples/colour_squares.png, min_win_rate: 0.8}
   backend.transformers:
     tier: default
     turns: *france
@@ -558,3 +597,22 @@ scenarios:
     turns: *oslo
     overrides: {explanation: {estimator: neyman_cc, budget: {evaluations: 128}}}
     expect: {}
+  deep.conversation.image:
+    # An LM Studio VLM sees the six squares through the OpenAI image payload and,
+    # in the variant, through the LM Studio SDK upload.
+    # qwen/qwen3-vl-8b (LM Studio, 2026-12-03): both paths answer the six colours and
+    # give identical values (0.09 to 0.33, the cyan cell highest); 3 min cold.
+    tier: deep_vision
+    turns:
+      - [{role: user, text: "Which colours do the squares have? Answer briefly."}]
+    overrides:
+      generation: {max_new_tokens: 24}
+      explanation:
+        players: image_grid
+        absence_policy: pad
+        plugin_options: {image_grid: {rows: 2, cols: 3}, pad: {image_fill: grey}}
+    variants:
+      - {backend: {kind: lmstudio, api_host: null, options: {auto_download: false}}}
+    expect:
+      image: examples/colour_squares.png
+      colours: [red, green, blue, yellow]
