@@ -129,6 +129,12 @@ def deep_model(practical_models: ModelPool) -> PracticalModel:
 
 
 @pytest.fixture
+def deep_vision_model(practical_models: ModelPool) -> PracticalModel:
+    """Return the deep vision tier: an LM Studio VLM, skipped when not served."""
+    return practical_models.get("deep_vision")
+
+
+@pytest.fixture
 def deep_hf_model(practical_models: ModelPool) -> PracticalModel:
     """Return in-process Qwen2.5-3B (KV cache); loading it releases the quick tiers."""
     return practical_models.get("deep_hf")

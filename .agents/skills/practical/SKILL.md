@@ -22,8 +22,8 @@ uv run hf cache ls | grep -E "Qwen2.5-(1.5B|3B)-Instruct|SmolLM2-360M-Instruct"
 - No GPU: stop and say so (`MLLM_SHAP_PRACTICAL_CPU=1` only if the user asks).
 - Weights missing: ask before downloading (quick 3.1 GB and 0.7 GB, `deep.runtime.kv_cache`
   6.2 GB; it skips without them); on yes, set `MLLM_SHAP_PRACTICAL_DOWNLOAD=1`.
-- Deep tier: `lms server start` and `lms ls` lists `qwen2.5-3b-instruct` (else the run
-  skips) and `gemma-3-4b-it` (the judge); `MLLM_SHAP_PRACTICAL_DEEP_MODEL` and
+- Deep tier: `lms server start`, then `lms load --parallel 1` `qwen2.5-3b-instruct`,
+  `gemma-3-4b-it` (the judge) and `qwen/qwen3-vl-8b` (image); a key that is not served skips; `MLLM_SHAP_PRACTICAL_DEEP_MODEL` and
   `MLLM_SHAP_PRACTICAL_DEEP_JUDGE` pick other keys. Keep LM Studio otherwise idle.
 - `backend.lmstudio` / `backend.api`: need `lms server start`; they skip without it.
   `make practical` sets `MLLM_SHAP_PRACTICAL_LMS_MODEL=qwen2-500m-instruct`.

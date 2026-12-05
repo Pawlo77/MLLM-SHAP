@@ -67,9 +67,9 @@ Pytest markers select tests that need extra resources and are excluded from `mak
 | Tier | Models | Memory | Cold / warm (M4 Pro) |
 |------|--------|--------|----------------------|
 | `quick` (default) | `Qwen/Qwen2.5-1.5B-Instruct` 3.1 GB, `SmolLM2-360M-Instruct` 0.7 GB | under 4 GB | 130 s / 70 s |
-| `deep` (`deep.*`, before a release) | LM Studio `qwen2.5-3b-instruct`, judge `gemma-3-4b-it`; `deep.runtime.kv_cache` loads `Qwen/Qwen2.5-3B-Instruct` 6.2 GB | 7.4 GB | 13 min / 4 min |
+| `deep` (`deep.*`, before a release) | LM Studio `qwen2.5-3b-instruct`, judge `gemma-3-4b-it`; `deep.conversation.image` LM Studio `qwen/qwen3-vl-8b` 5.8 GB; `deep.runtime.kv_cache` loads `Qwen/Qwen2.5-3B-Instruct` 6.2 GB | 7.4 GB | 13 min / 4 min |
 
-- Deep tier: `lms server start` (no server or key: skip); keep LM Studio idle otherwise. `MLLM_SHAP_PRACTICAL_DEEP_MODEL` and `_DEEP_JUDGE`: other keys.
+- Deep tier: `lms server start` and `lms load --parallel 1` each key (not served: skip); keep LM Studio idle otherwise. `MLLM_SHAP_PRACTICAL_DEEP_MODEL` and `_DEEP_JUDGE`: other keys.
 - `MLLM_SHAP_PRACTICAL_DOWNLOAD=1`: download missing weights.
 - `MLLM_SHAP_PRACTICAL_CPU=1`: run without a GPU (slow).
 - `MLLM_SHAP_PRACTICAL_LMS_MODEL`: LM Studio key (`make practical` default `qwen2-500m-instruct`).

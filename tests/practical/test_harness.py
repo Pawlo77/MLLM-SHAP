@@ -3,16 +3,18 @@
 @see [[src/mllm_shap/pipeline/config.py]]
 """
 
+import json
 import re
+from pathlib import Path
 
 import pytest
 
 from mllm_shap import ExplainConfig
 from tests.practical._harness import (
+    CONFIG_FILES,
     LMS_HOST,
     MODELS,
     SCENARIOS,
-    WEIGHT_FILES,
     feature_selected,
     require_lmstudio,
     require_weights,
@@ -71,18 +73,19 @@ def test_models_are_pinned_small_and_typed() -> None:
     """In-process tiers pin a commit sha: chat tiers float16 (quick < 4 GB, deep_hf
     < 8 GB), the audio model bfloat16 (its training dtype) under 8 GB, the CTC model
     float32 under 1 GB, the vision model float32 (exact batch and forced checks)
-    under 8 GB. The deep tier is an LM Studio key."""
+    under 8 GB. The deep tiers are LM Studio keys."""
     assert set(MODELS) == {
         "default",
         "fast",
         "deep",
         "deep_judge",
+        "deep_vision",
         "deep_hf",
         "alignment",
         "audio",
         "vision",
     }
-    assert MODELS["deep"].kind == "api"
+    assert MODELS["deep"].kind == MODELS["deep_vision"].kind == "api"
     for name, spec in MODELS.items():
         if spec.kind == "api":
             continue
@@ -95,8 +98,12 @@ def test_models_are_pinned_small_and_typed() -> None:
 
 def test_deep_scenarios_use_the_deep_tiers() -> None:
     """Every ``deep.*`` scenario runs on LM Studio, except the in-process KV cache."""
+    special = {
+        "deep.runtime.kv_cache": "deep_hf",
+        "deep.conversation.image": "deep_vision",
+    }
     for sid, scenario in SCENARIOS.items():
-        expected = {"deep.runtime.kv_cache": "deep_hf"}.get(sid, "deep")
+        expected = special.get(sid, "deep")
         if sid.startswith("deep."):
             assert scenario.tier == expected
         else:
@@ -118,24 +125,35 @@ def test_null_in_a_variant_deletes_the_key() -> None:
     assert config.explanation.plugin_options == {"focus_tokens": {"message_index": 5}}
 
 
+@pytest.mark.parametrize("indexed", [True, False])
 def test_require_weights_checks_only_the_files_the_backend_loads(
-    monkeypatch: pytest.MonkeyPatch,
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path, indexed: bool
 ) -> None:
-    """A snapshot without README or LICENSE (transformers skips them) is cached."""
+    """Configs, then the indexed shards (an old shard set may be missing); no README."""
     hub = pytest.importorskip("huggingface_hub")
+    if indexed:
+        index = {
+            "weight_map": {
+                "a": "model-1-of-2.safetensors",
+                "b": "model-2-of-2.safetensors",
+            }
+        }
+        (tmp_path / "model.safetensors.index.json").write_text(json.dumps(index))
     calls: list[object] = []
 
     def snapshot_download(*args: object, **kwargs: object) -> str:
         calls.append(kwargs.get("allow_patterns"))
-        if kwargs.get("allow_patterns") is None:
-            msg = "README.md, LICENSE missing"
-            raise hub.errors.LocalEntryNotFoundError(msg)
-        return "/cache"
+        return str(tmp_path)
 
     monkeypatch.delenv("MLLM_SHAP_PRACTICAL_DOWNLOAD", raising=False)
     monkeypatch.setattr(hub, "snapshot_download", snapshot_download)
     require_weights(MODELS["deep_hf"])
-    assert calls == [list(WEIGHT_FILES)]
+    shards = (
+        ["model-1-of-2.safetensors", "model-2-of-2.safetensors"]
+        if indexed
+        else ["*.safetensors"]
+    )
+    assert calls == [list(CONFIG_FILES), [*shards, "adapter_*.safetensors"]]
 
 
 def test_deep_tier_skips_when_lmstudio_is_not_serving(
@@ -150,6 +168,21 @@ def test_deep_tier_skips_when_lmstudio_is_not_serving(
 
     monkeypatch.setattr(httpx, "get", refuse)
     with pytest.raises(pytest.skip.Exception, match="lms server start"):
+        require_lmstudio(MODELS["deep"])
+
+
+def test_deep_tier_skips_a_listed_model_that_is_not_served(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A model on a linked device, listed but not loaded, is a skip naming lms load."""
+    httpx = pytest.importorskip("httpx")
+    listed = httpx.Response(200, json={"type": "llm"})
+    refused = httpx.Response(400, text="No models loaded.")
+    monkeypatch.setattr(httpx, "get", lambda *args, **kwargs: listed)
+    monkeypatch.setattr(httpx, "post", lambda *args, **kwargs: refused)
+    with pytest.raises(
+        pytest.skip.Exception, match=re.escape("lms load qwen2.5-3b-instruct")
+    ):
         require_lmstudio(MODELS["deep"])
 
 

@@ -2,10 +2,12 @@
 
 @see [[src/mllm_shap/backends/transformers/processor.py]]
 @see [[src/mllm_shap/backends/transformers/image.py]]
+@see [[src/mllm_shap/masking/image.py]]
+@see [[src/mllm_shap/pipeline/faithfulness.py]]
 """
 
 import asyncio
-from pathlib import Path
+import math
 from typing import Any
 
 import pytest
@@ -13,28 +15,29 @@ import pytest
 from mllm_shap import ExplainRunner, PadPolicy
 from mllm_shap.backends.transformers import TransformersTextBackend
 from mllm_shap.domain.coalition import CoalitionMask
-from mllm_shap.domain.conversation import (
-    ConversationSnapshot,
-    ImagePart,
-    Message,
-    TextPart,
-    Turn,
-)
+from mllm_shap.domain.conversation import ConversationSnapshot
+from mllm_shap.domain.players import PlayerSet
 from mllm_shap.masking.partitions import ImageGridPartitioner
+from mllm_shap.pipeline.config import ExplainConfig
+from mllm_shap.pipeline.faithfulness import image_removal_metrics
 from mllm_shap.plugins import PluginContext
-from tests.practical._harness import MODELS, PracticalModel, Scenario, scenario_cases
+from tests.practical._harness import (
+    MODELS,
+    PracticalModel,
+    Scenario,
+    image_snapshot,
+    scenario_cases,
+)
 
-ROOT = Path(__file__).parents[3]
-"""Repository root, where the example image lives."""
+RED = (42, 42)
+"""A pixel of the red square in ``examples/colour_squares.png``."""
 
 
-def _snapshot(scenario: Scenario, text: str | None = None) -> ConversationSnapshot:
-    picture = ImagePart(ROOT / scenario.expect["image"])
-    question = text or scenario.snapshot.messages()[0].text
-    message = Message(
-        role=scenario.snapshot.messages()[0].role, content=(picture, TextPart(question))
-    )
-    return ConversationSnapshot.from_turns((Turn(messages=(message,)),))
+def _cells(config: ExplainConfig, snapshot: ConversationSnapshot) -> PlayerSet:
+    options = config.explanation.plugin_options["image_grid"]
+    return ImageGridPartitioner(
+        PluginContext(config=config, options=options)
+    ).partition(snapshot)
 
 
 @pytest.mark.parametrize("scenario", scenario_cases("conversation.image"))
@@ -46,7 +49,7 @@ def test_vision_model_names_the_colours_and_explains_the_cells(
     """The full image yields the colours; exact values are efficient."""
     pytest.importorskip("torchvision")
     config = scenario.config(MODELS[scenario.tier])
-    snapshot = _snapshot(scenario)
+    snapshot = image_snapshot(scenario)
     output = ExplainRunner(config, backend=vision_model.backend).explain_sync(snapshot)
     answer = asyncio.run(
         vision_model.backend.generate(snapshot, config.generation)
@@ -72,7 +75,11 @@ def test_batched_generation_matches_one_prompt_at_a_time(
     vision_model: PracticalModel,
     practical_record: dict[str, Any],
 ) -> None:
-    """Six coalition renders give the same tokens at batch size 1 and 6 (float32)."""
+    """Six renders of two questions of different lengths match at batch size 1 and 6.
+
+    Rows of different lengths are padded, as 0.11.4 failed to do for the per-token
+    type ids of Qwen2.5-VL (float32).
+    """
     pytest.importorskip("torchvision")
     config = scenario.config(MODELS[scenario.tier])
     single = vision_model.backend
@@ -89,13 +96,14 @@ def test_batched_generation_matches_one_prompt_at_a_time(
     )
     batched._model, batched._processor = single._model, single._processor
     batched._tokenizer, batched._device = single._tokenizer, single._device
-    snapshot = _snapshot(scenario)
-    cells = ImageGridPartitioner(
-        PluginContext(config=config, options={"rows": 2, "cols": 3})
-    ).partition(snapshot)
+    snapshots = [
+        image_snapshot(scenario),
+        image_snapshot(scenario, scenario.expect["ask_yes"]),
+    ]
+    cells = _cells(config, snapshots[0])
     renders = [
         PadPolicy().apply(
-            snapshot,
+            snapshots[dropped % 2],
             cells,
             CoalitionMask.from_sequence(tuple(i != dropped for i in range(6))),
         )
@@ -122,7 +130,7 @@ def test_forced_score_matches_the_generated_answer(
     """The forced log-probability of the generated reply equals generate's (float32)."""
     pytest.importorskip("torchvision")
     config = scenario.config(MODELS[scenario.tier])
-    snapshot = _snapshot(scenario, scenario.expect["ask_yes"])
+    snapshot = image_snapshot(scenario, scenario.expect["ask_yes"])
     backend = vision_model.backend
     generation = config.generation.model_copy(update={"max_new_tokens": 1})
     record = asyncio.run(backend.generate(snapshot, generation))
@@ -133,3 +141,76 @@ def test_forced_score_matches_the_generated_answer(
     }
     assert record.text.lower().startswith("yes")
     assert forced.token_logprobs == pytest.approx(record.logprobs, abs=1e-3)
+
+
+@pytest.mark.parametrize("scenario", scenario_cases("masking.image_fills"))
+def test_every_fill_hides_the_red_square(
+    scenario: Scenario,
+    vision_model: PracticalModel,
+    practical_record: dict[str, Any],
+) -> None:
+    """Filling the red square's cell lowers forced log P(Yes), whatever the fill."""
+    pytest.importorskip("torchvision")
+    config = scenario.config(MODELS[scenario.tier])
+    snapshot = image_snapshot(scenario)
+    cells = _cells(config, snapshot)
+    red = next(
+        i
+        for i, span in enumerate(cells.spans)
+        if any(
+            left <= RED[0] < right and top <= RED[1] < bottom
+            for left, top, right, bottom in span.region or ()
+        )
+    )
+    without_red = CoalitionMask.from_sequence(
+        tuple(i != red for i in range(cells.num_players))
+    )
+
+    def log_yes(render: ConversationSnapshot) -> float:
+        backend = vision_model.backend
+        (score,) = asyncio.run(backend.score_continuations(render, ["Yes"]))
+        return float(score.token_logprobs[0])
+
+    full = log_yes(snapshot)
+    drops = {
+        fill: full
+        - log_yes(PadPolicy(image_fill=fill).apply(snapshot, cells, without_red))
+        for fill in scenario.expect["fills"]
+    }
+    practical_record["numbers"] = {"log_yes_full": full, **drops}
+
+    assert full > math.log(0.5)
+    assert min(drops.values()) >= scenario.expect["min_drop"]
+
+
+@pytest.mark.parametrize("scenario", scenario_cases("faithfulness.image_control"))
+def test_top_cells_beat_area_matched_random_regions(
+    scenario: Scenario,
+    vision_model: PracticalModel,
+    practical_record: dict[str, Any],
+) -> None:
+    """Removing the top-ranked cells lowers v more than random regions of equal area."""
+    pytest.importorskip("torchvision")
+    config = scenario.config(MODELS[scenario.tier])
+    snapshot = image_snapshot(scenario)
+    backend = vision_model.backend
+    output = ExplainRunner(config, backend=backend).explain_sync(snapshot)
+    assert output.player_set is not None
+    metrics = asyncio.run(
+        image_removal_metrics(
+            scenario.config(MODELS[scenario.tier], scenario.variants[0]),
+            snapshot,
+            output.player_set,
+            output.result.values,
+            explained_with=config,
+            backend=backend,
+        )
+    )
+    practical_record["numbers"] = {
+        "values": list(output.result.values),
+        "deletion_win_rate": metrics.deletion_win_rate,
+        "insertion_win_rate": metrics.insertion_win_rate,
+    }
+
+    assert not metrics.circular
+    assert (metrics.deletion_win_rate or 0.0) >= scenario.expect["min_win_rate"]

@@ -34,6 +34,10 @@ deep_judge:  # deep tier judge: qwen2.5-3b-instruct (MLX 4-bit) answers the day 
   kind: api  # wrongly (margins -12 to +8 for one reply), gemma-3-4b-it separates them
   model_id: gemma-3-4b-it  # MLLM_SHAP_PRACTICAL_DEEP_JUDGE overrides it
   size_gb: 3.44
+deep_vision:  # deep.conversation.image: an LM Studio VLM over the api and lmstudio backends
+  kind: api
+  model_id: qwen/qwen3-vl-8b
+  size_gb: 5.78
 deep_hf:  # deep.runtime.kv_cache only: the prefix cache exists in-process, not in LM Studio
   model_id: Qwen/Qwen2.5-3B-Instruct
   revision: aa8e72537993ba99e69dfaafa59ed015b17504d1
