@@ -8,7 +8,7 @@
 from enum import StrEnum
 from typing import Literal
 
-EstimandWire = Literal["shapley", "banzhaf", "beta_shapley", "weighted_banzhaf"]
+EstimandWire = Literal["shapley", "banzhaf", "beta_shapley", "weighted_banzhaf", "owen"]
 """Wire values used in manifests and configuration payloads."""
 
 
@@ -27,6 +27,9 @@ class Estimand(StrEnum):
     WEIGHTED_BANZHAF = "weighted_banzhaf"
     """Weighted Banzhaf semivalue; each other player is present with probability p."""
 
+    OWEN = "owen"
+    """Owen value of a nested grouping; Shapley weights among siblings at each level."""
+
 
 def estimand_to_wire(estimand: Estimand) -> EstimandWire:
     """Serialize an estimand enum member to its wire value."""
@@ -39,6 +42,8 @@ def estimand_to_wire(estimand: Estimand) -> EstimandWire:
             return "beta_shapley"
         case Estimand.WEIGHTED_BANZHAF:
             return "weighted_banzhaf"
+        case Estimand.OWEN:
+            return "owen"
         case _ as unreachable:
             msg = f"unsupported estimand: {unreachable!r}"
             raise AssertionError(msg)

@@ -14,6 +14,7 @@ Newest first.
 
 | Date | Domain | Decision | Status |
 |---|---|---|---|
+| 2026-12-07 | domain | [[Domain decisions#2026-12-07 — Owen value over a nested grouping\|Owen value over a nested grouping]] | accepted |
 | 2026-10-18 | estimation | [[Estimation decisions#2026-10-18 — Stratified aggregation for mc\|Stratified aggregation for mc]] | accepted |
 | 2026-10-18 | estimation | [[Estimation decisions#2026-10-18 — Regression estimators and hierarchical runs\|Regression estimators and hierarchical runs]] | accepted |
 | 2026-10-18 | value | [[Value decisions#2026-10-18 — Teacher-forced value functions score y_N without generating\|Teacher-forced value functions score y_N without generating]] | accepted |

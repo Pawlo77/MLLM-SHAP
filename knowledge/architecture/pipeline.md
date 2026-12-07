@@ -5,7 +5,7 @@ domain: pipeline
 parent: "[[mllm-shap]]"
 tags: [architecture, pipeline]
 created: 2026-10-07
-updated: 2026-12-01
+updated: 2026-12-07
 related-code:
   - "[[src/mllm_shap/pipeline/__init__.py]]"
   - "[[src/mllm_shap/pipeline/config.py]]"
@@ -31,9 +31,9 @@ Walkthrough: [[How a run works]]
 
 Signatures: [[Public API]]; keys: [[Config keys]].
 
-- `ExplainConfig`: `backend`, `generation` and `explanation` sections. `BudgetConfig` takes one of `fraction`, `evaluations` and `per_player`. Unset keys, `efficiency: none` and `hierarchical` are not serialised, so older configurations keep their [[Run id]] ([[Pipeline decisions#2026-10-08 — Absolute budget passed to samplers as an exact fraction|Absolute budget passed to samplers as an exact fraction]]).
-- `ExplanationConfig` cross-field rules raise `ConfigError`: `exact` needs `budget.fraction: 1.0`, `complementary`, `neyman_cc` and `leverage` need the Shapley estimand and `kernel_banzhaf` Banzhaf. `efficiency: additive` needs Shapley without `loo`, `hierarchical` the `sentences` players, `neyman_cc` no `include_minimal_masks`. `explain_config_from_yaml` raises `ConfigError` for an invalid document.
-- `ExplainRunner`: `explain`, `explain_sync` (a `RuntimeError` inside a running loop), `explain_hierarchical` (returns `HierarchicalRunOutput`), `reanalyze`, `rescore`. `close`, `aclose` and context managers close an injected backend and loop.
+- `ExplainConfig`: `backend`, `generation` and `explanation` sections. `BudgetConfig` takes one of `fraction`, `evaluations` and `per_player`. Unset keys, `efficiency: none`, `hierarchical` and `groups` are not serialised, so older configurations keep their [[Run id]] ([[Pipeline decisions#2026-10-08 — Absolute budget passed to samplers as an exact fraction|Absolute budget passed to samplers as an exact fraction]]).
+- `ExplanationConfig` cross-field rules raise `ConfigError`: `exact` needs `budget.fraction: 1.0`, `complementary`, `neyman_cc` and `leverage` need Shapley, `kernel_banzhaf` Banzhaf, `owen` `exact` or `permutation`. `efficiency: additive` needs Shapley without `loo`, `hierarchical` the `sentences` players, `neyman_cc` no `include_minimal_masks`. `explain_config_from_yaml` raises `ConfigError` for an invalid document.
+- `ExplainRunner`: `explain`, `explain_sync` (raises inside a running loop), `explain_hierarchical` (returns `HierarchicalRunOutput`), `reanalyze`, `rescore`. `close`, `aclose` and context managers close an injected backend and loop.
 - `ExplainOrchestrator.run()`: see Data flow. `score_coalitions` fits a `FittableValueFunction` and scores each coalition; `reanalyze` uses it too.
 - `reanalyze_sync` ([[Reanalyze]]): for a run scored with backend embeddings and a `RequiresEmbeddings` value function it logs a `WARNING`, or raises `ReanalyzeMismatchError` with `strict`; a `RequiresLogprobs` or `RequiresTeacherForcing` value function on rows without logprobs or `forced` scores raises `ReanalyzeMismatchError`. `rescore` rebuilds prompts from archived masks, runs `score_continuations` only and reanalyzes ([[Value decisions#2026-10-18 — Teacher-forced value functions score y_N without generating|decision]]).
 - `ExplainResult`; `ExplainRunOutput` with `to_dict()` (`ExplainRunPayload`; each label adds `speaker` and `label`, the span's `display_label`); `player_set` is `None` after `reanalyze`.

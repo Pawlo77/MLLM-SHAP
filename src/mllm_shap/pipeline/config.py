@@ -211,6 +211,10 @@ class HierarchicalConfig(BaseModel):
 
 _SEMIVALUES = (Estimand.BETA_SHAPLEY, Estimand.WEIGHTED_BANZHAF)
 _SEMIVALUE_ESTIMATORS = ("exact", "mc", "loo", "lime", "permutation")
+_OWEN_ESTIMATORS = ("exact", "permutation")
+
+type Group = int | list[Group]
+"""A player index, or a group of player indices and groups."""
 
 
 class ExplanationConfig(BaseModel):
@@ -253,6 +257,10 @@ class ExplanationConfig(BaseModel):
     neyman: NeymanConfig = NeymanConfig()
     """Neyman-CC controls applied when the Neyman estimator is selected."""
 
+    groups: list[Group] | None = None
+    """Nested grouping of player indices for the ``owen`` estimand, for example
+    ``[[0, 1], [2, [3, 4]]]``; it must hold each player once. Only written when set."""
+
     hierarchical: HierarchicalConfig | None = None
     """Settings of :meth:`~mllm_shap.ExplainRunner.explain_hierarchical`; needs the
     ``sentences`` players and is only written when set."""
@@ -294,7 +302,47 @@ class ExplanationConfig(BaseModel):
             dumped.pop("stderr", None)
         if dumped.get("hierarchical") is None:
             dumped.pop("hierarchical", None)
+        if dumped.get("groups") is None:
+            dumped.pop("groups", None)
         return dumped
+
+    @model_validator(mode="after")
+    def _check_owen_and_errors(self) -> Self:
+        owen = self.estimand is Estimand.OWEN
+        if owen and (self.groups is None or self.estimator not in _OWEN_ESTIMATORS):
+            msg = (
+                "estimand 'owen' needs explanation.groups and estimator 'exact' or "
+                f"'permutation'; got {self.estimator!r}"
+            )
+            raise ConfigError(msg)
+        if self.groups is not None and (not owen or self.hierarchical is not None):
+            msg = "explanation.groups needs estimand 'owen' and no hierarchical"
+            raise ConfigError(msg)
+        with_errors = ("exact", "mc", "permutation") if owen else ("exact", "mc")
+        if self.stderr and (
+            self.estimator not in with_errors
+            or self.efficiency != "none"
+            or self.normalizer != "identity"
+        ):
+            msg = (
+                "explanation.stderr needs estimator 'exact' or 'mc' ('permutation' "
+                "too for owen), efficiency 'none' and the 'identity' normalizer"
+            )
+            raise ConfigError(msg)
+        stop = self.budget.stop
+        width_estimators = ("mc", "permutation") if owen else ("mc",)
+        if stop is not None and (
+            self.estimator not in ("mc", "permutation")
+            or (
+                stop.max_ci_width is not None and self.estimator not in width_estimators
+            )
+        ):
+            msg = (
+                "budget.stop needs estimator 'mc' (max_ci_width; 'permutation' too "
+                "for owen) or 'mc' and 'permutation' (top_k_stable)"
+            )
+            raise ConfigError(msg)
+        return self
 
     @model_validator(mode="after")
     def _check_estimator_settings(self) -> Self:
@@ -310,26 +358,6 @@ class ExplanationConfig(BaseModel):
             msg = (
                 f"estimand {self.estimand.value!r} needs estimator 'exact', 'mc', "
                 f"'loo', 'lime' or 'permutation'; got {self.estimator!r}"
-            )
-            raise ConfigError(msg)
-        if self.stderr and (
-            self.estimator not in ("exact", "mc")
-            or self.efficiency != "none"
-            or self.normalizer != "identity"
-        ):
-            msg = (
-                "explanation.stderr needs estimator 'exact' or 'mc', efficiency "
-                "'none' and the 'identity' normalizer"
-            )
-            raise ConfigError(msg)
-        stop = self.budget.stop
-        if stop is not None and (
-            self.estimator not in ("mc", "permutation")
-            or (stop.max_ci_width is not None and self.estimator != "mc")
-        ):
-            msg = (
-                "budget.stop needs estimator 'mc' (max_ci_width) or 'mc' and "
-                "'permutation' (top_k_stable)"
             )
             raise ConfigError(msg)
         if self.estimator == "exact" and self.budget.fraction != 1.0:

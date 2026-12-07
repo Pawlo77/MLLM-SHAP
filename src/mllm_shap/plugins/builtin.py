@@ -15,6 +15,7 @@ from ..estimation.complementary import ComplementaryEstimator
 from ..estimation.estimands import (
     BanzhafAggregator,
     BetaShapleyAggregator,
+    OwenAggregator,
     ShapleyAggregator,
     WeightedBanzhafAggregator,
 )
@@ -76,6 +77,7 @@ BUILTIN_PLUGINS: dict[PluginGroup, dict[str, PluginFactory]] = {
         "banzhaf": BanzhafAggregator,
         "beta_shapley": BetaShapleyAggregator,
         "weighted_banzhaf": WeightedBanzhafAggregator,
+        "owen": OwenAggregator,
     },
     PluginGroup.VALUE_FNS: {
         "tfidf_cosine": TfIdfCosineValue,
