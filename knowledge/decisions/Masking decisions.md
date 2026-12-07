@@ -22,9 +22,9 @@ Architecture: [[masking]]. Related: [[Player span]].
 
 Decision: `llm_fill` asks for one word per blank, one per line, and writes them in; `KeptWordsFiller` stays as guard.
 
-Why: in the LM Studio check of mllm-xai plan `2026-12-07-mllm-shap-sampled-fills` (100 rows), models asked to copy the text back rewrote kept words: the `roberta-base` fallback filled 82–97% of messages (Qwen2.5-3B, Gemma-3-4B), against 6–9% (Gemma-3-4B) and about half (Qwen2.5-3B) with words only.
+Why: in the LM Studio check (mllm-xai plan `2026-12-07-mllm-shap-sampled-fills`), models copying the text back rewrote kept words; the fallback filled 83–98%. With words only it filled 17–45% (Gemma-3-4B) and 62–80% (Qwen2.5-3B) with word players, and nearly all with sentence players.
 
-Consequences: only the word count can fail; small models stay weak, so the default became `Qwen/Qwen3-4B-Instruct-2507` (text-only, ungated).
+Consequences: only the word count can fail. Default `Qwen/Qwen3-4B-Instruct-2507` (text-only, ungated) fell back on 21–26% of 300 single-sentence fills, Qwen2.5-3B on 54–65%.
 
 ## 2026-12-07 — Sampled fills are drawn per coalition draw and archived
 
