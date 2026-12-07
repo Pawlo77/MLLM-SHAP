@@ -160,8 +160,9 @@ def test_archived_fills_replace_the_filler(
         sample_snapshot, players, mask, 1, fills
     )
     assert (replayed, again, filler.calls) == (live, fills, [])
-    with pytest.raises(ValueError, match="archived fills do not match"):
-        _sampled(filler).apply_draw(sample_snapshot, players, mask, 1, [["one"]])
+    for wrong in ([["one"]], [*fills, ("extra",)]):
+        with pytest.raises(ValueError, match="archived fills do not match"):
+            _sampled(filler).apply_draw(sample_snapshot, players, mask, 1, wrong)
 
 
 def test_masks_are_filled_left_to_right_each_seeing_earlier_words() -> None:

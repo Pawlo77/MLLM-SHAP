@@ -76,9 +76,9 @@ fill model, and the manifest lists every policy option under ``absence_options``
        infill: {temperature: 0.7, seed: 1}
 
 ``llm_fill`` asks a causal language model to fill the blanks of each message (extra
-``infill``). Option ``model`` names it; ``self: true`` takes the explained model
-(``transformers`` backend, text models only, loaded a second time at the backend's
-revision). A reply that changes a kept word or leaves a blank is retried once above
+``infill``). Option ``model`` names it (default ``Qwen/Qwen2.5-0.5B-Instruct``);
+``self: true`` takes the explained model (``transformers`` backend, text models only,
+loaded a second time at the backend's revision). A reply that changes a kept word or leaves a blank is retried once above
 temperature 0, then replaced by the ``roberta-base`` fill at temperature 0 and logged as
 a warning.
 
@@ -106,8 +106,8 @@ a warning.
        ``image_fill``
    * - ``llm_fill``
      - A causal language model's word; kept words never change
-     - ``model`` or ``self``, ``revision``, ``temperature`` (0), ``seed``,
-       ``image_fill``
+     - ``model`` (``Qwen/Qwen2.5-0.5B-Instruct``) or ``self``, ``revision``,
+       ``temperature`` (0), ``seed``, ``image_fill``
 
 Policies edit only the partitioner's spans (``PlayerSet.spans``) and never re-tokenise;
 other text and whitespace stay. ``delete`` cuts audio players (:doc:`alignment`), the

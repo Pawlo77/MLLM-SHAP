@@ -41,7 +41,7 @@ FILL_INSTRUCTION = (
 class LlmFillOptions(PluginOptions):
     """Options of the ``llm_fill`` absence policy."""
 
-    model: str | None = None
+    model: str = "Qwen/Qwen2.5-0.5B-Instruct"
     """Hugging Face causal language model that writes the fills; unset with ``self``."""
 
     revision: str | None = None
@@ -221,9 +221,8 @@ class LlmFillPolicy(InfillPolicy):
         """Use ``filler`` or the language model the options name.
 
         Raises:
-            ConfigError: If neither or both of ``model`` and ``self`` are set, or
-                ``self`` is set with ``revision`` or a backend other than
-                ``transformers``.
+            ConfigError: If ``self`` is set with ``model``, ``revision`` or a
+                backend other than ``transformers``.
         """
         options = LlmFillOptions.model_validate(
             {} if context is None else dict(context.options)
@@ -248,11 +247,8 @@ def _fill_model(
 ) -> tuple[str, str | None]:
     """Return the model and revision that write the fills: options or the backend's."""
     if not options.self:
-        if options.model is None:
-            msg = "absence policy 'llm_fill' needs option 'model' or 'self: true'"
-            raise ConfigError(msg)
         return options.model, options.revision
-    if options.model is not None or options.revision is not None:
+    if {"model", "revision"} & options.model_fields_set:
         msg = (
             "absence policy 'llm_fill' with 'self: true' takes the backend's model "
             "and revision; drop options 'model' and 'revision'"

@@ -10,8 +10,9 @@ import pytest
 from mllm_shap import ExplainConfig
 from mllm_shap.domain.coalition import CoalitionMask
 from mllm_shap.domain.conversation import ConversationSnapshot
-from mllm_shap.errors import ConfigError
+from mllm_shap.errors import BackendUnavailableError, ConfigError
 from mllm_shap.masking.llm_fill import (
+    HfCausalLmFiller,
     KeptWordsFiller,
     LlmFillOptions,
     LlmFillPolicy,
@@ -96,15 +97,25 @@ def _context(kind: str, **options: object) -> PluginContext:
     return PluginContext(config=config, options=options)
 
 
-def test_self_fill_loads_the_explained_model_at_the_backends_revision() -> None:
+def test_the_fill_model_is_the_option_or_the_explained_model() -> None:
+    assert LlmFillPolicy(_context("mock")).name == "llm_fill"
+    default = ("Qwen/Qwen2.5-0.5B-Instruct", None)
+    assert _fill_model(LlmFillOptions(), _context("mock")) == default
     options = LlmFillOptions(self=True)
     assert _fill_model(options, _context("transformers")) == ("explained/model", "abc")
+
+
+def test_a_missing_transformers_install_names_the_extra() -> None:
+    try:
+        import transformers  # noqa: F401
+    except ImportError:
+        with pytest.raises(BackendUnavailableError, match=r"mllm-shap\[infill\]"):
+            HfCausalLmFiller("model-that-does-not-exist-locally").complete("[BLANK]", 0)
 
 
 @pytest.mark.parametrize(
     ("kind", "options", "error"),
     [
-        ("transformers", {}, "needs option 'model' or 'self: true'"),
         ("transformers", {"model": "m", "self": True}, "drop options"),
         ("transformers", {"revision": "r", "self": True}, "drop options"),
         ("mock", {"self": True}, "needs the transformers backend"),

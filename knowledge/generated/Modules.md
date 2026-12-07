@@ -84,7 +84,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/masking/hierarchy.py]] | Two-level players: sentence groups (paragraphs or messages) and their members. | masking | [[knowledge/architecture/masking]] | 75 | [[masking]] |
 | [[src/mllm_shap/masking/image.py]] | Image bytes to pixels and back; render image players by filling absent regions. | masking | [[knowledge/architecture/masking]] | 158 | [[masking]] |
 | [[src/mllm_shap/masking/infill.py]] | Infill absence policy: absent words are replaced by a masked language model's fill. | masking | [[knowledge/architecture/masking]] | 289 | [[masking]] |
-| [[src/mllm_shap/masking/llm_fill.py]] | LLM fill absence policy: a causal language model fills the gaps of the prompt. | masking | [[knowledge/architecture/masking]] | 270 | [[masking]] |
+| [[src/mllm_shap/masking/llm_fill.py]] | LLM fill absence policy: a causal language model fills the gaps of the prompt. | masking | [[knowledge/architecture/masking]] | 266 | [[masking]] |
 | [[src/mllm_shap/masking/partitions.py]] | Player partition plugins: tokens, sentences, whole messages and image regions. | masking | [[knowledge/architecture/masking]] | 467 | [[masking]] |
 | [[src/mllm_shap/masking/policies.py]] | Absence policies for rendering masked conversation snapshots. | masking | [[knowledge/architecture/masking]] | 194 | [[masking]] |
 | [[src/mllm_shap/masking/space.py]] | Mask-space utilities for explainable feature indexing. | masking | [[knowledge/architecture/masking]] | 61 | [[masking]] |
