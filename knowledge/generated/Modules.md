@@ -74,7 +74,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/estimation/monte_carlo.py]] | Monte Carlo coalition sampling estimator. | estimation | [[knowledge/architecture/estimation]] | 110 | [[estimation]] |
 | [[src/mllm_shap/estimation/neyman.py]] | Neyman complementary allocation estimator. | estimation | [[knowledge/architecture/estimation]] | 453 | [[estimation]] |
 | [[src/mllm_shap/estimation/normalizers.py]] | Post-aggregation attribution normalizers. | estimation | [[knowledge/architecture/estimation]] | 151 | [[estimation]] |
-| [[src/mllm_shap/estimation/permutation.py]] | Permutation sampling with antithetic orderings. | estimation | [[knowledge/architecture/estimation]] | 249 | [[estimation]] |
+| [[src/mllm_shap/estimation/permutation.py]] | Permutation sampling with antithetic orderings. | estimation | [[knowledge/architecture/estimation]] | 247 | [[estimation]] |
 | [[src/mllm_shap/estimation/planning.py]] | Budget planning from a target error (Maleki et al. 2013, Hoeffding bound). | estimation | [[knowledge/architecture/estimation]] | 76 | [[estimation]] |
 | [[src/mllm_shap/estimation/proxy.py]] | ProxySHAP (order 1): a boosted-tree proxy with exact values and a residual fix. | estimation | [[knowledge/architecture/estimation]] | 143 | [[estimation]] |
 | [[src/mllm_shap/estimation/stopping.py]] | Stopping rule: end sampling once the estimate is narrow or its top set is stable. | estimation | [[knowledge/architecture/estimation]] | 55 | [[estimation]] |

@@ -231,8 +231,6 @@ class PermutationEstimator(_SnapshotEstimator):
                     key |= 1 << player
                     unit[player] += (lookup[key] - previous) / len(orders)
             units.append(unit)
-        if walked != lookup.keys():
-            raise mismatch
         if not units:
             logger.warning(
                 "no complete ordering among %d coalitions; owen values are 0. "

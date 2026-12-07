@@ -37,3 +37,9 @@ def test_estimand_to_wire_matches_enum_values() -> None:
 def test_every_estimand_has_its_wire_value(estimand: Estimand) -> None:
     """Every member serializes to its own value."""
     assert estimand_to_wire(estimand) == estimand.value
+
+
+def test_estimand_to_wire_refuses_a_non_member() -> None:
+    """A value outside the enum reaches the unreachable branch and raises."""
+    with pytest.raises(AssertionError, match="unsupported estimand"):
+        estimand_to_wire("marginal")  # type: ignore[arg-type]
