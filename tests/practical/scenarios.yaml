@@ -115,6 +115,15 @@ scenarios:
     variants:
       - {explanation: {estimator: mc, budget: {evaluations: 28}}}
     expect: {mc_top_k: 3}
+  # "The capital" and "of France is": 20 grouped prefixes, so 28 evaluations of
+  # permutation cover them all and must match exact. Not measured on a real model yet.
+  estimand.owen:
+    tier: default
+    turns: *france
+    overrides: {explanation: {estimand: owen, groups: [[0, 1], [2, 3, 4]]}}
+    variants:
+      - {explanation: {estimator: permutation, budget: {evaluations: 28}}}
+    expect: {efficiency: 1.0e-9, max_abs: 1.0e-9}
 
   value.tfidf_cosine:
     tier: default

@@ -71,7 +71,7 @@ and manifest carry the label:
 .. guide-result:: estimands_run_label
 
 JSON manifests use :data:`~mllm_shap.domain.estimands.EstimandWire`: ``"shapley"``,
-``"banzhaf"``, ``"beta_shapley"`` or ``"weighted_banzhaf"``.
+``"banzhaf"``, ``"beta_shapley"``, ``"weighted_banzhaf"`` or ``"owen"``.
 
 Below the full table both are estimated per coalition size:
 :ref:`theory-partial-samples`.
@@ -94,6 +94,26 @@ Semivalues
 ``weighted_banzhaf`` takes ``p`` (default 0.3; 0.5 is Banzhaf). Both read the coalitions
 Shapley reads, so an archived run can be reanalyzed or replayed for another estimand with
 the same estimator.
+
+Owen values
+-----------
+
+``owen`` gives values that respect a nested grouping of the players
+(:doc:`../theory/estimands`). ``explanation.groups`` lists player indices in nested
+lists, each player once; it runs with ``exact`` or ``permutation``:
+
+.. code-block:: yaml
+
+   explanation:
+     estimand: owen
+     estimator: permutation
+     groups: [[0, 1, 2], [3, [4, 5]], [6, 7]]   # [0, 1, ..., 7] is Shapley
+     stderr: true
+     budget: {evaluations: 400, stop: {max_ci_width: 0.05}}
+
+With ``permutation`` it reports standard errors and stops on ``max_ci_width``. Reanalysis
+needs the archived seed and grouping; an ``exact`` archive can be reanalyzed under any
+grouping.
 
 Notebooks: :doc:`../notebooks/estimands_toy_game` (majority and additive games) and
 :doc:`../notebooks/estimators_semivalues_uncertainty`. Theory:

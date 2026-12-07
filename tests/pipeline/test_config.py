@@ -120,3 +120,73 @@ def test_api_backend_requires_api_host() -> None:
         explain_config_from_yaml(text)
     assert not isinstance(excinfo.value, ValidationError)
     assert BackendConfig(kind="mock", model_id="m").api_host is None
+
+
+def _owen(explanation: dict[str, object]) -> str:
+    return explain_config_to_yaml(
+        explain_config_from_yaml(
+            "backend: {kind: mock, model_id: mock}\nexplanation: "
+            + str({"estimand": "owen", **explanation}).replace("'", '"')
+        )
+    )
+
+
+def test_owen_groups_round_trip_and_are_dropped_when_unset() -> None:
+    text = _owen({"estimator": "permutation", "groups": [[0, 1], [2, [3, 4]]]})
+    assert "groups:" in text
+    restored = explain_config_from_yaml(text)
+    assert restored.explanation.groups == [[0, 1], [2, [3, 4]]]
+    assert "groups" not in explain_config_to_yaml(
+        explain_config_from_yaml("backend: {kind: mock, model_id: mock}")
+    )
+
+
+@pytest.mark.parametrize(
+    ("explanation", "match"),
+    [
+        ({"estimator": "permutation"}, "needs explanation.groups"),
+        ({"estimator": "mc", "groups": [0, 1]}, "estimator 'exact' or"),
+        ({"estimator": "neyman_cc", "groups": [0, 1]}, "estimator 'exact' or"),
+        (
+            {"estimand": "shapley", "estimator": "mc", "groups": [0, 1]},
+            "needs estimand",
+        ),
+        (
+            {
+                "estimator": "exact",
+                "budget": {"fraction": 1.0},
+                "groups": [0, 1],
+                "players": "sentences",
+                "hierarchical": {},
+            },
+            "no hierarchical",
+        ),
+        (
+            {
+                "estimator": "permutation",
+                "groups": [0, 1],
+                "normalizer": "abs_sum",
+                "stderr": True,
+            },
+            "explanation.stderr",
+        ),
+    ],
+)
+def test_owen_settings_are_checked(explanation: dict[str, object], match: str) -> None:
+    with pytest.raises(ConfigError, match=match):
+        _owen(explanation)
+
+
+def test_owen_permutation_reports_errors_and_stops_on_width() -> None:
+    text = _owen({
+        "estimator": "permutation",
+        "groups": [0, 1],
+        "stderr": True,
+        "budget": {"stop": {"max_ci_width": 0.1}},
+    })
+    assert "max_ci_width" in text
+    with pytest.raises(ConfigError, match="max_ci_width"):
+        explain_config_from_yaml(
+            "backend: {kind: mock, model_id: mock}\nexplanation: "
+            '{"estimator": "permutation", "budget": {"stop": {"max_ci_width": 0.1}}}'
+        )

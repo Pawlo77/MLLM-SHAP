@@ -14,6 +14,7 @@ from typing import Self, cast
 from ..domain.conversation import ConversationSnapshot
 from ..domain.players import PlayerSet
 from ..errors import ConfigError
+from ..estimation.estimands.owen import group_tree
 from ..masking.hierarchy import coarse_player_set, group_players, refined_player_set
 from ..plugins import (
     PluginContext,
@@ -288,6 +289,8 @@ class ExplainRunner:
             player_set = self._partition(snapshot)
         explanation = self._config.explanation
         num_players = player_set.num_players
+        if explanation.groups is not None:
+            group_tree(explanation.groups, num_players)
         budget = explanation.budget
         # Every builtin estimator plans about fraction * 2^n coalitions, or the
         # absolute count capped at 2^n; compare in log2 so huge player counts do

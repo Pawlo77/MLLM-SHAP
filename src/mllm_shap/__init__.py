@@ -48,6 +48,7 @@ from .estimation.complementary import ComplementaryEstimator
 from .estimation.estimands import (
     BanzhafAggregator,
     BetaShapleyAggregator,
+    OwenAggregator,
     ShapleyAggregator,
     WeightedBanzhafAggregator,
 )
@@ -197,6 +198,7 @@ __all__ = [
     "NeymanEstimator",
     "NliLogOddsValue",
     "ObservabilitySink",
+    "OwenAggregator",
     "PadPolicy",
     "PairwiseInteractions",
     "PermutationEstimator",
