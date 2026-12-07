@@ -5,7 +5,7 @@ domain: masking
 parent: "[[mllm-shap]]"
 tags: [architecture, masking]
 created: 2026-10-07
-updated: 2026-11-29
+updated: 2026-12-07
 related-code:
   - "[[src/mllm_shap/masking/hierarchy.py]]"
   - "[[src/mllm_shap/masking/__init__.py]]"
@@ -14,6 +14,7 @@ related-code:
   - "[[src/mllm_shap/masking/codec.py]]"
   - "[[src/mllm_shap/masking/image.py]]"
   - "[[src/mllm_shap/masking/partitions.py]]"
+  - "[[src/mllm_shap/masking/phrases.py]]"
   - "[[src/mllm_shap/masking/infill.py]]"
   - "[[src/mllm_shap/masking/policies.py]]"
   - "[[src/mllm_shap/masking/space.py]]"
@@ -32,6 +33,7 @@ related-code:
 - `SentencePartitioner` (`sentences`): one player per sentence (ends at `.`, `!`, `?` before whitespace, or at a paragraph end); ids `"{snapshot_id}:{turn}:{message}:{sentence}"`. `hierarchy.group_players`, `coarse_player_set` and `refined_player_set` build the two levels of `explain_hierarchical`; text no player covers stays present.
 - `MessagePartitioner` (`messages`): one player per non-empty message of the roles in `MessagesOptions.roles` (an alias of `RolesOptions`; default all); span = whole text, label `"<role>[/<speaker>] <n>: "` plus the first `LABEL_PREVIEW_CHARS` (30) characters; ids `"{snapshot_id}:{turn}:{message}"` ([[Masking decisions#2026-10-08 — Message players keep their slot when deleted|message players]]).
 - `ImageGridPartitioner` (`image_grid`: `rows`, `cols`, `snap_px`, `question`) cuts every image into cells on `snap_px` steps (`snapped_edges`); `ImageBoxPartitioner` (`image_boxes`: `boxes`, `background`, `question`) makes each box category of the first image a player, smaller categories winning overlaps. Spans carry disjoint `region` boxes and the image as `part`; `image.decode_image` and `encode_png` need the `image` extra.
+- `PhrasePartitioner` (`phrases`, extra `syntax`): the players of `tokens` or `sgpa_segments` (option `words`, their options `words_options`). `PlayerSet.groups` nests them by message, sentence and the dependency subtree `depth` levels below the root of spaCy pipeline `model`. A player joins the phrase of its first non-punctuation parsed word ([[Masking decisions#2026-12-07 — Phrases are dependency subtrees over word players|decision]]).
 - `DeletePolicy` (`delete`): removes absent spans together with the whitespace that separated them.
 - `PadPolicy` (`pad`): replaces absent spans with `placeholder` (default `[MASK]`, plugin option `PadOptions.placeholder`).
 - `NeutralPolicy` (`neutral`): replaces each absent span with `fill_char` (default `_`, plugin option `NeutralOptions.fill_char`) repeated to the span's width.

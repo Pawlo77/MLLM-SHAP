@@ -259,7 +259,8 @@ class ExplanationConfig(BaseModel):
 
     groups: list[Group] | None = None
     """Nested grouping of player indices for the ``owen`` estimand, for example
-    ``[[0, 1], [2, [3, 4]]]``; it must hold each player once. Only written when set."""
+    ``[[0, 1], [2, [3, 4]]]``; it must hold each player once. Unset, a grouping
+    partition (``phrases``) supplies it. Only written when set."""
 
     hierarchical: HierarchicalConfig | None = None
     """Settings of :meth:`~mllm_shap.ExplainRunner.explain_hierarchical`; needs the
@@ -309,10 +310,10 @@ class ExplanationConfig(BaseModel):
     @model_validator(mode="after")
     def _check_owen_and_errors(self) -> Self:
         owen = self.estimand is Estimand.OWEN
-        if owen and (self.groups is None or self.estimator not in _OWEN_ESTIMATORS):
+        if owen and self.estimator not in _OWEN_ESTIMATORS:
             msg = (
-                "estimand 'owen' needs explanation.groups and estimator 'exact' or "
-                f"'permutation'; got {self.estimator!r}"
+                "estimand 'owen' needs estimator 'exact' or 'permutation'; "
+                f"got {self.estimator!r}"
             )
             raise ConfigError(msg)
         if self.groups is not None and (not owen or self.hierarchical is not None):

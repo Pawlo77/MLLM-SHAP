@@ -75,6 +75,7 @@ from .masking import (
     MessagePartitioner,
     NeutralPolicy,
     PadPolicy,
+    PhrasePartitioner,
     SentencePartitioner,
     TokenPartitioner,
 )
@@ -202,6 +203,7 @@ __all__ = [
     "PadPolicy",
     "PairwiseInteractions",
     "PermutationEstimator",
+    "PhrasePartitioner",
     "PlayerSet",
     "PlayerSpan",
     "PluginConflictError",

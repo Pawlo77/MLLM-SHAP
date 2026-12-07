@@ -17,15 +17,13 @@ from typing import TYPE_CHECKING, ClassVar
 import numpy as np
 
 from ...domain.estimands import Estimand
+from ...domain.players import GroupTree
 from ...errors import ConfigError
 from ...protocols.plugin import PluginOptions
 from ._weights import shapley_weight
 
 if TYPE_CHECKING:
     from ...plugins.context import PluginContext
-
-type GroupTree = int | tuple[GroupTree, ...]
-"""A player index, or a group of subtrees."""
 
 
 def group_tree(groups: Sequence[object] | None, num_players: int) -> GroupTree:
@@ -37,7 +35,10 @@ def group_tree(groups: Sequence[object] | None, num_players: int) -> GroupTree:
             ``num_players`` indices exactly once.
     """
     if groups is None:
-        msg = "estimand 'owen' needs explanation.groups"
+        msg = (
+            "estimand 'owen' needs explanation.groups or a partition that groups "
+            "its players, such as 'phrases'"
+        )
         raise ConfigError(msg)
     leaves: list[int] = []
 
@@ -58,6 +59,13 @@ def group_tree(groups: Sequence[object] | None, num_players: int) -> GroupTree:
         )
         raise ConfigError(msg)
     return tree
+
+
+def group_lists(tree: GroupTree) -> list[object]:
+    """Return ``tree`` as the nested lists of ``explanation.groups``."""
+    if isinstance(tree, int):
+        return [tree]
+    return [c if isinstance(c, int) else group_lists(c) for c in tree]
 
 
 def leaves(node: GroupTree) -> list[int]:

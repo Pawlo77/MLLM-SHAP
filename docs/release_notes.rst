@@ -16,6 +16,10 @@ Added
   samples orders that keep every group together, with standard errors
   (``explanation.stderr``) and the ``max_ci_width`` stopping rule, and is exact once
   every grouped prefix is evaluated.
+- Partition ``phrases`` (extra ``syntax``, spaCy): the word players of ``tokens`` or
+  ``sgpa_segments`` grouped by message, sentence and dependency subtree. An ``owen`` run
+  without ``explanation.groups`` uses this grouping and archives it; plots number each
+  label with its top-level group.
 
 .. _release-0-11-5:
 

@@ -78,6 +78,7 @@ sgpa_segments = "mllm_shap.alignment.partitions:SgpaSegmentPartitioner"
 uniform_segments = "mllm_shap.alignment.partitions:UniformSegmentPartitioner"
 image_grid = "mllm_shap.masking.partitions:ImageGridPartitioner"
 image_boxes = "mllm_shap.masking.partitions:ImageBoxPartitioner"
+phrases = "mllm_shap.masking.phrases:PhrasePartitioner"
 
 [project.entry-points."mllm_shap.absence_policies"]
 delete = "mllm_shap.masking.policies:DeletePolicy"
@@ -154,6 +155,11 @@ image = [
 infill = [
     "torch>=2.5.0",
     "transformers>=4.56.0",
+]
+# spaCy: the dependency parse behind the 'phrases' partition; the pipeline itself
+# (en_core_web_sm by default) is installed with python -m spacy download.
+syntax = [
+    "spacy>=3.8.0",
 ]
 # shapiq: exact pairwise interaction indices of a full coalition table.
 interactions = [
@@ -277,6 +283,10 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["sklearn", "sklearn.*", "shapiq", "shapiq.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["spacy", "spacy.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

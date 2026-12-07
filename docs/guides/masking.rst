@@ -135,8 +135,8 @@ prompt, always present; ``players: tokens`` takes it too:
 Resolve plugins from config
 ---------------------------
 
-Built-ins: the ``tokens``, ``sentences`` and ``messages`` partitions (audio and image:
-:doc:`alignment`, :doc:`image_backends`) and the four policies above.
+Built-ins: the ``tokens``, ``sentences``, ``messages`` and ``phrases`` partitions (audio
+and image: :doc:`alignment`, :doc:`image_backends`) and the four policies above.
 :class:`~mllm_shap.ExplainRunner` resolves them from ``explanation.players`` and
 ``explanation.absence_policy``:
 

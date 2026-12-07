@@ -111,7 +111,23 @@ lists, each player once; it runs with ``exact`` or ``permutation``:
      stderr: true
      budget: {evaluations: 400, stop: {max_ci_width: 0.05}}
 
-With ``permutation`` it reports standard errors and stops on ``max_ci_width``. Reanalysis
+Without ``groups``, the ``phrases`` partition supplies them: its players are the words of
+``tokens`` or ``sgpa_segments`` (option ``words``, their options in ``words_options``),
+nested by message, sentence and phrase from a spaCy dependency parse (extra ``syntax``,
+pipeline ``model``, default ``en_core_web_sm``). A phrase is a subtree ``depth`` levels
+below the sentence root (default 1); the same text typed or spoken gets the same groups.
+
+.. code-block:: yaml
+
+   explanation:
+     estimand: owen
+     estimator: exact
+     players: phrases
+     plugin_options:
+       phrases: {words: sgpa_segments, words_options: {transcript: align_only}}
+
+Plots number each label with its top-level group, as in ``[2] France``. With
+``permutation`` it reports standard errors and stops on ``max_ci_width``. Reanalysis
 needs the archived seed and grouping; an ``exact`` archive can be reanalyzed under any
 grouping.
 

@@ -11,11 +11,11 @@ import pytest
 from hypothesis import given, settings
 from hypothesis import strategies as st
 
+from mllm_shap.domain.players import GroupTree
 from mllm_shap.errors import ConfigError
 from mllm_shap.estimation.estimands import OwenAggregator
 from mllm_shap.estimation.estimands._weights import aggregate_shapley_exact
 from mllm_shap.estimation.estimands.owen import (
-    GroupTree,
     group_tree,
     leaves,
     owen_values_exact,

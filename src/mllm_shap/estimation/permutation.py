@@ -19,7 +19,7 @@ import numpy as np
 
 from ..domain.coalition import CoalitionMask
 from ..domain.estimands import Estimand
-from ..domain.players import PlayerSet
+from ..domain.players import GroupTree, PlayerSet
 from ..protocols.estimand import EstimandAggregator
 from ..protocols.plugin import PluginOptions
 from ._shared import (
@@ -28,7 +28,7 @@ from ._shared import (
     mask_int_to_present,
     present_to_mask_int,
 )
-from .estimands.owen import GroupTree, group_tree, owen_values_exact
+from .estimands.owen import group_tree, owen_values_exact
 
 if TYPE_CHECKING:
     from ..plugins.context import PluginContext

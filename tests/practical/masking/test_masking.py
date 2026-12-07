@@ -8,6 +8,7 @@ from typing import Any, cast
 import pytest
 
 from mllm_shap.domain.coalition import CoalitionMask
+from mllm_shap.estimation.estimands.owen import group_tree, leaves
 from mllm_shap.plugins import PluginContext, PluginGroup, default_registry
 from mllm_shap.protocols.masking import AbsencePolicy
 from mllm_shap.protocols.partition import PlayerPartitioner
@@ -82,6 +83,31 @@ def test_sentence_players_are_labelled_with_the_sentence(
     practical_record["numbers"] = summary(output)
 
     assert labels(output) == scenario.expect["labels"]
+
+
+@pytest.mark.parametrize("scenario", scenario_cases("partition.phrases"))
+def test_phrase_groups_hold_a_noun_phrase_together(
+    scenario: Scenario, default_model: PracticalModel, practical_record: dict[str, Any]
+) -> None:
+    """Exact Owen over phrases is efficient; "capital of France" shares a group."""
+    spacy = pytest.importorskip("spacy")
+    if not spacy.util.is_package("en_core_web_sm"):
+        pytest.skip("spaCy pipeline en_core_web_sm is not installed")
+    output = default_model.explain(scenario)
+    config = output.manifest.config
+    assert config is not None
+    groups = config.explanation.groups
+    assert groups is not None
+    result = output.result
+    practical_record["numbers"] = summary(output)
+    practical_record["properties"] = {"groups": groups}
+
+    first, second = scenario.expect["together"]
+    assert any(
+        first in leaves(g) and second in leaves(g) for g in group_tree(groups, 5)
+    )
+    gap = abs(sum(result.values) - (result.grand_value - result.base_value))
+    assert gap <= scenario.expect["efficiency"]
 
 
 @pytest.mark.parametrize("scenario", scenario_cases("partition.messages"))

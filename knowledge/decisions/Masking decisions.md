@@ -4,16 +4,25 @@ type: decision-log
 domain: masking
 parent: "[[mllm-shap]]"
 created: 2026-10-08
-updated: 2026-10-12
+updated: 2026-12-07
 tags: [decisions, masking]
 related-code:
   - "[[src/mllm_shap/masking/partitions.py]]"
   - "[[src/mllm_shap/masking/policies.py]]"
   - "[[src/mllm_shap/masking/audio.py]]"
+  - "[[src/mllm_shap/masking/phrases.py]]"
 ---
 # Masking decisions
 
 Architecture: [[masking]]. Related: [[Player span]].
+
+## 2026-12-07 — Phrases are dependency subtrees over word players
+
+Decision: `phrases` keeps the word players of `tokens` or `sgpa_segments` and only adds `PlayerSet.groups`: message, sentence, then the dependency subtree `depth` levels below the sentence root. A player joins the phrase of the first non-punctuation parsed word its text covers; one-member groups collapse.
+
+Why: Owen values over words need groups between word and sentence, and the same text typed or spoken must get the same groups; SGPA spans point into the transcript, so grouping by text offsets serves both.
+
+Consequences: a word SGPA cannot align is no player and drops out of its phrase. The parser is spaCy (extra `syntax`, a pipeline such as `en_core_web_sm` installed separately); tests use a fake parse. Rejected: noun chunks (they leave verbs and function words ungrouped); a target group count (depth is one parameter and follows the parse).
 
 ## 2026-10-12 — Alignment-only transcripts are hidden by the policies
 

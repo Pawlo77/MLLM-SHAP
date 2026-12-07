@@ -73,6 +73,7 @@ parent: "[[mllm-shap]]"
 | `PadPolicy` | [[src/mllm_shap/masking/policies.py]] | Replace absent players with a fixed mask placeholder. |
 | `PairwiseInteractions` | [[src/mllm_shap/pipeline/interactions.py]] | Order-2 interaction values between the players of one run. |
 | `PermutationEstimator` | [[src/mllm_shap/estimation/permutation.py]] | Sample orderings, evaluate their prefixes and delegate to the estimand. |
+| `PhrasePartitioner` | [[src/mllm_shap/masking/phrases.py]] | Group word players into phrases, sentences and messages. |
 | `PlayerSet` | [[src/mllm_shap/domain/players.py]] | Ordered explainability players aligned with coalition masks. |
 | `PlayerSpan` | [[src/mllm_shap/domain/players.py]] | Where one player sits in the conversation it was partitioned from. |
 | `PluginConflictError` | [[src/mllm_shap/errors.py]] | Raised when a plugin name is registered twice without ``replace=True``. |

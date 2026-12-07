@@ -144,7 +144,6 @@ def test_owen_groups_round_trip_and_are_dropped_when_unset() -> None:
 @pytest.mark.parametrize(
     ("explanation", "match"),
     [
-        ({"estimator": "permutation"}, "needs explanation.groups"),
         ({"estimator": "mc", "groups": [0, 1]}, "estimator 'exact' or"),
         ({"estimator": "neyman_cc", "groups": [0, 1]}, "estimator 'exact' or"),
         (

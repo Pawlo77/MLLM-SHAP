@@ -47,6 +47,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.partitions | explanation.players | `image_boxes` | `ImageBoxPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Make each box category of the first image a player, plus the background. |
 | mllm_shap.partitions | explanation.players | `image_grid` | `ImageGridPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Cut every image into a grid of cells, one player each. |
 | mllm_shap.partitions | explanation.players | `messages` | `MessagePartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into one player per non-empty message. |
+| mllm_shap.partitions | explanation.players | `phrases` | `PhrasePartitioner` | [[src/mllm_shap/masking/phrases.py]] | entry point | Group word players into phrases, sentences and messages. |
 | mllm_shap.partitions | explanation.players | `sentences` | `SentencePartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into sentences, never crossing a blank line. |
 | mllm_shap.partitions | explanation.players | `sgpa_segments` | `SgpaSegmentPartitioner` | [[src/mllm_shap/alignment/partitions.py]] | entry point | Make each spellable word of every audio message's transcript a player. |
 | mllm_shap.partitions | explanation.players | `tokens` | `TokenPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into whitespace-delimited text tokens. |
