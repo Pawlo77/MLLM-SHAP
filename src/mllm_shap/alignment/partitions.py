@@ -8,8 +8,9 @@ One player per spoken word, or one per equal-duration piece (the matched control
 """
 
 import functools
+import logging
 import re
-from typing import TYPE_CHECKING, ClassVar, Literal
+from typing import TYPE_CHECKING, Any, ClassVar, Literal
 
 from pydantic import Field
 
@@ -18,11 +19,21 @@ from ..domain.enums import RoleName
 from ..domain.players import PlayerSet, PlayerSpan
 from ..masking.partitions import sentence_bounds, snapped_edges
 from ..protocols.plugin import PluginOptions
-from .io import decode_audio
-from .sgpa import DEFAULT_MODEL, SpectrogramGuidedAligner, Wav2Vec2Ctc
+from .io import decode_audio, require
+from .sgpa import (
+    DEFAULT_MODEL,
+    EDGE_WINDOW_S,
+    GAP_PAD_S,
+    SILENCE_RATIO,
+    MmsCtc,
+    SpectrogramGuidedAligner,
+    Wav2Vec2Ctc,
+)
 
 if TYPE_CHECKING:
     from ..plugins.context import PluginContext
+
+logger = logging.getLogger(__name__)
 
 _TOKEN_RE = re.compile(r"\S+")
 
@@ -75,10 +86,20 @@ class SgpaOptions(PluginOptions):
     """Options of the ``sgpa_segments`` partition."""
 
     model_id: str = DEFAULT_MODEL
-    """Hugging Face id of the Wav2Vec2 CTC model."""
+    """Hugging Face id of the Wav2Vec2 CTC model of English speech."""
 
     revision: str | None = None
-    """Hub commit to load; pin it for reproducible players."""
+    """Hub commit of ``model_id``; pin it for reproducible players. Other languages
+    use ``MMS_MODEL`` at ``MMS_REVISION``."""
+
+    language: str = "en"
+    """Language of every clip without its own ``AudioPart.language``: an ISO 639-1 or
+    639-3 code, or ``auto`` to detect it from the clip's transcript. Other languages
+    than English use the multilingual ``MMS_MODEL``."""
+
+    detect_min_confidence: float = Field(default=0.9, ge=0.0, le=1.0)
+    """Least detection confidence ``auto`` accepts; below it a clip is English and a
+    warning names it."""
 
     device: str = "cpu"
     """Torch device the model runs on."""
@@ -88,6 +109,15 @@ class SgpaOptions(PluginOptions):
 
     flux_weight: float = Field(default=0.2, ge=0.0)
     """Weight of spectral flux in the boundary cost."""
+
+    edge_window_s: float = Field(default=EDGE_WINDOW_S, ge=0.0)
+    """Search half-width around the first and last edge, in seconds."""
+
+    gap_pad_s: float = Field(default=GAP_PAD_S, ge=0.0)
+    """Extra search width on each side of a gap between words, in seconds."""
+
+    silence_ratio: float = Field(default=SILENCE_RATIO, ge=0.0)
+    """A cut needs RMS at most this share of its search window's mean RMS."""
 
     text_roles: list[RoleName] = Field(default_factory=list)
     """Roles whose text-only messages also give one player per word, so typed and
@@ -143,7 +173,7 @@ class SgpaSegmentPartitioner:
         for turn_index, turn in enumerate(snapshot.turns):
             for local_index, message in enumerate(turn.messages):
                 prefix = f"{snapshot.snapshot_id}:{turn_index}:{local_index}"
-                for token_index, span in self._players(message, message_index):
+                for token_index, span in self._players(message, message_index, prefix):
                     ids.append(f"{prefix}:{token_index}")
                     spans.append(span)
                 if self._options.transcript == "align_only" and any(
@@ -159,7 +189,7 @@ class SgpaSegmentPartitioner:
         )
 
     def _players(
-        self, message: Message, message_index: int
+        self, message: Message, message_index: int, prefix: str
     ) -> list[tuple[int, PlayerSpan]]:
         clips = [p for p in message.content if isinstance(p, AudioPart)]
         if not clips:
@@ -179,7 +209,15 @@ class SgpaSegmentPartitioner:
             if not words:
                 msg = "an audio message needs its transcript as text for sgpa_segments"
                 raise ValueError(msg)
-            segments = self._get_aligner().align([w.group() for w in words], clip)
+            tokens = [w.group() for w in words]
+            language = clip.language or self._options.language
+            if language == "auto":
+                language = detect_language(
+                    " ".join(tokens),
+                    self._options.detect_min_confidence,
+                    f"{prefix} clip {part}",
+                )
+            segments = self._get_aligner().align(tokens, clip, language=language)
             players.extend(
                 (
                     first + segment.token_index,
@@ -206,6 +244,9 @@ class SgpaSegmentPartitioner:
                 options.device,
                 options.energy_weight,
                 options.flux_weight,
+                options.edge_window_s,
+                options.gap_pad_s,
+                options.silence_ratio,
             )
         return self._aligner
 
@@ -217,10 +258,61 @@ def default_aligner(
     device: str,
     energy_weight: float,
     flux_weight: float,
+    edge_window_s: float,
+    gap_pad_s: float,
+    silence_ratio: float,
 ) -> SpectrogramGuidedAligner:
-    """One aligner per model and weights in a process, with its model and alignments."""
-    model = Wav2Vec2Ctc(model_id, revision, device)
-    return SpectrogramGuidedAligner(model, energy_weight, flux_weight)
+    """One aligner per model and settings in a process, with its models and cache."""
+    return SpectrogramGuidedAligner(
+        Wav2Vec2Ctc(model_id, revision, device),
+        energy_weight,
+        flux_weight,
+        edge_window_s=edge_window_s,
+        gap_pad_s=gap_pad_s,
+        silence_ratio=silence_ratio,
+        language_model=functools.partial(MmsCtc, device=device),
+    )
+
+
+_NO_MMS_VOCABULARY = (
+    "AZERBAIJANI",
+    "CHINESE",
+    "MALAY",
+    "SERBIAN",
+    "SOTHO",
+    "SWAHILI",
+    "TSWANA",
+    "URDU",
+)
+"""``lingua`` languages whose ISO 639-3 code has no vocabulary in ``MMS_MODEL``."""
+
+
+@functools.cache
+def _language_detector() -> Any:
+    """The transcript language detector over every language ``MMS_MODEL`` can spell."""
+    lingua = require("lingua")
+    missing = [getattr(lingua.Language, name) for name in _NO_MMS_VOCABULARY]
+    return lingua.LanguageDetectorBuilder.from_all_languages_without(*missing).build()
+
+
+def detect_language(transcript: str, min_confidence: float, clip: str) -> str:
+    """Return the ISO 639-3 code of ``transcript``'s most likely language.
+
+    Below ``min_confidence`` the clip is English (``eng``) and a warning names
+    ``clip``, so a short or mixed transcript never picks a wrong model silently.
+    """
+    best = _language_detector().compute_language_confidence_values(transcript)[0]
+    if best.value < min_confidence:
+        logger.warning(
+            "%s: transcript language unsure (%s at %.2f, below %.2f); aligned as "
+            "English",
+            clip,
+            best.language.name.lower(),
+            best.value,
+            min_confidence,
+        )
+        return "eng"
+    return str(best.language.iso_code_639_3.name.lower())
 
 
 class UniformOptions(PluginOptions):

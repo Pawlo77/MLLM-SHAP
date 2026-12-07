@@ -12,8 +12,8 @@ Install
 
    pip install "mllm-shap[audio,transformers]"
 
-``audio`` decodes (``soundfile``) and refines boundaries (``librosa``); ``transformers``
-runs the default Wav2Vec2 model.
+``audio`` decodes (``soundfile``), refines boundaries (``librosa``) and detects transcript
+languages (``lingua``); ``transformers`` runs the Wav2Vec2 models.
 
 Align a transcript
 ------------------
@@ -44,10 +44,10 @@ How it works
    word separator between tokens.
 3. A token spans its first to last character. Each boundary moves, within the gap between
    two tokens, to the minimum of ``energy_weight * rms + flux_weight * flux`` (normalised
-   RMS energy and spectral flux). The first and last edges search 80 ms around their rough
-   position.
-4. A boundary moves only to a quiet point (RMS at most half the window mean);
-   ``AudioSegment.boundary_refined`` says whether both edges moved.
+   RMS energy and spectral flux), searched 40 ms (``gap_pad_s``) past each side of the gap.
+   The first and last edges search 80 ms (``edge_window_s``) around their rough position.
+4. A boundary moves only to a quiet point (RMS at most ``silence_ratio``, default half, of
+   the window mean); ``AudioSegment.boundary_refined`` says whether both edges moved.
 
 .. figure:: /_static/notebook_figures/alignment_refinement.png
    :alt: Waveform of a 3.4 s sentence with nine word segments, dashed CTC edges,
@@ -91,11 +91,26 @@ transcript and its audio (``samples``), so policies mask both: ``delete`` cuts t
    Words as players, coloured by attribution. The mock backend scores every word alike,
    so the colours match.
 
-Options: ``model_id``, ``revision``, ``device``, ``energy_weight``, ``flux_weight``,
+Options: ``model_id``, ``revision``, ``device``, ``language``, ``detect_min_confidence``,
+``energy_weight``, ``flux_weight``, ``edge_window_s``, ``gap_pad_s``, ``silence_ratio``,
 ``text_roles`` (roles whose typed words are players too; none by default) and
 ``transcript``. ``transcript: send`` (default) sends the masked transcript with the masked
 audio; ``align_only`` sends the audio alone, so values reflect what the model hears.
 Backends that hear audio: :doc:`audio_backends`.
+
+Languages
+---------
+
+``language`` (default ``en``) is an ISO 639-1 or 639-3 code, or ``auto``. A clip's own
+``AudioPart(..., language="fr")`` (``"language"`` in snapshot JSON) wins over it.
+English uses ``model_id`` and ``revision``; every other language uses
+:class:`~mllm_shap.alignment.MmsCtc`, one ``facebook/mms-1b-all`` checkpoint per process
+that switches a small adapter per language, so a code needs an MMS vocabulary (ISO
+639-3, such as ``fra`` or ``pol``). ``auto`` detects the language from the clip's
+transcript; below ``detect_min_confidence`` (default 0.9) the clip is aligned as English
+and a warning names it. A character matches the model's vocabulary as written, then in
+lower or upper case, and loses its accents only when none of those matches, so ``ą`` and
+``é`` survive in vocabularies that hold them.
 
 Equal-duration players
 ----------------------

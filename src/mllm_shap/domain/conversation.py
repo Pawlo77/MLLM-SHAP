@@ -35,6 +35,9 @@ class AudioPart:
     sample_rate: int
     """Sample rate of the audio in hertz."""
 
+    language: str | None = None
+    """ISO 639-1 or 639-3 code of the speech; it overrides the aligner's language."""
+
     def data(self) -> bytes:
         """Return the encoded audio bytes, reading ``source`` when it is a path."""
         if isinstance(self.source, bytes):
@@ -196,6 +199,9 @@ class PartPayload(TypedDict):
     sample_rate: NotRequired[int]
     """Sample rate of an audio part in hertz."""
 
+    language: NotRequired[str]
+    """Language code of an audio part; omitted when it has none."""
+
 
 class MessagePayload(TypedDict):
     """JSON form of a message: ``text`` for one text part, else ``content``."""
@@ -264,7 +270,8 @@ class ConversationSnapshot:
 
         A message may add ``"speaker"``, and gives either ``"text"`` or a
         ``"content"`` list of ``{"type": "text", "text": ...}`` and
-        ``{"type": "audio", "path" or "data": ..., "sample_rate": ...}`` and
+        ``{"type": "audio", "path" or "data": ..., "sample_rate": ...}`` (with an
+        optional ``"language"``) and
         ``{"type": "image", "path" or "data": ...}`` parts; relative paths
         resolve against ``base_dir`` (default: the working directory) and
         ``"data"`` is base64. An optional top-level
@@ -326,14 +333,15 @@ def _part_to_payload(part: ContentPart) -> PartPayload:
         if isinstance(part.source, Path):
             return {"type": "image", "path": str(part.source)}
         return {"type": "image", "data": base64.b64encode(part.source).decode("ascii")}
+    payload: PartPayload = {"type": "audio"}
     if isinstance(part.source, Path):
-        return {
-            "type": "audio",
-            "path": str(part.source),
-            "sample_rate": part.sample_rate,
-        }
-    encoded = base64.b64encode(part.source).decode("ascii")
-    return {"type": "audio", "data": encoded, "sample_rate": part.sample_rate}
+        payload["path"] = str(part.source)
+    else:
+        payload["data"] = base64.b64encode(part.source).decode("ascii")
+    payload["sample_rate"] = part.sample_rate
+    if part.language is not None:
+        payload["language"] = part.language
+    return payload
 
 
 def _turns_from_payload(payload: object, base_dir: Path) -> tuple[Turn, ...]:
@@ -400,7 +408,12 @@ def _part_from_payload(part: object, turn_index: int, base_dir: Path) -> Content
     if not isinstance(rate, int) or isinstance(rate, bool):
         msg = f'turn {turn_index}: an audio part needs an integer "sample_rate"'
         raise TypeError(msg)
-    return AudioPart(_media_source(fields, "an audio", turn_index, base_dir), rate)
+    language = fields.get("language")
+    if language is not None and not isinstance(language, str):
+        msg = f'turn {turn_index}: an audio part "language" must be a string'
+        raise TypeError(msg)
+    source = _media_source(fields, "an audio", turn_index, base_dir)
+    return AudioPart(source, rate, language)
 
 
 def _media_source(
@@ -438,12 +451,14 @@ def _message_payload(message: Message) -> dict[str, object]:
         match part:
             case TextPart(text=text):
                 parts.append({"type": "text", "text": text})
-            case AudioPart(sample_rate=sample_rate):
+            case AudioPart(sample_rate=sample_rate, language=language):
+                # A language is hashed only when set, so older ids do not change.
                 digest = hashlib.sha256(part.data()).hexdigest()
                 parts.append({
                     "type": "audio",
                     "sha256": digest,
                     "sample_rate": sample_rate,
+                    **({} if language is None else {"language": language}),
                 })
             case ImagePart():
                 parts.append({
