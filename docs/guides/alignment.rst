@@ -92,10 +92,11 @@ transcript and its audio (``samples``), so policies mask both: ``delete`` cuts t
    so the colours match.
 
 Options: ``model_id``, ``revision``, ``device``, ``language``, ``detect_min_confidence``,
-``energy_weight``, ``flux_weight``, ``edge_window_s``, ``gap_pad_s``, ``silence_ratio``,
-``text_roles`` (roles whose typed words are players too; none by default) and
-``transcript``. ``transcript: send`` (default) sends the masked transcript with the masked
-audio; ``align_only`` sends the audio alone, so values reflect what the model hears.
+``detect_languages``, ``energy_weight``, ``flux_weight``, ``edge_window_s``, ``gap_pad_s``,
+``silence_ratio``, ``text_roles`` (roles whose typed words are players too; none by
+default) and ``transcript``. ``transcript: send`` (default) sends the masked transcript
+with the masked audio; ``align_only`` sends the audio alone, so values reflect what the
+model hears.
 Backends that hear audio: :doc:`audio_backends`.
 
 Languages
@@ -107,10 +108,11 @@ English uses ``model_id`` and ``revision``; every other language uses
 :class:`~mllm_shap.alignment.MmsCtc`, one ``facebook/mms-1b-all`` checkpoint per process
 that switches a small adapter per language, so a code needs an MMS vocabulary (ISO
 639-3, such as ``fra`` or ``pol``). ``auto`` detects the language from the clip's
-transcript; below ``detect_min_confidence`` (default 0.9) the clip is aligned as English
-and a warning names it. A character matches the model's vocabulary as written, then in
-lower or upper case, and loses its accents only when none of those matches, so ``ą`` and
-``é`` survive in vocabularies that hold them.
+transcript, choosing among ``detect_languages`` when set (for example ``[en, es, fr]``;
+fewer candidates make short transcripts surer); below ``detect_min_confidence`` (default
+0.9) the clip is aligned as English and a warning names it. A character matches the
+model's vocabulary as written, then in lower or upper case, and loses its accents only
+when none of those matches, so ``ą`` and ``é`` survive in vocabularies that hold them.
 
 Equal-duration players
 ----------------------

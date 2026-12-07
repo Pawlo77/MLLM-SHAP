@@ -15,7 +15,8 @@ Added
   ``en``, a code or ``auto``) and ``AudioPart.language`` pick the model; non-English
   clips use :class:`~mllm_shap.alignment.MmsCtc` (``facebook/mms-1b-all`` adapters).
   ``auto`` detects the language from the transcript with ``lingua`` (now in the
-  ``audio`` extra) and falls back to English below ``detect_min_confidence``.
+  ``audio`` extra), only among ``detect_languages`` when set, and falls back to English
+  below ``detect_min_confidence``.
 - Options ``edge_window_s``, ``gap_pad_s`` and ``silence_ratio`` set the boundary search;
   their defaults keep today's boundaries.
 

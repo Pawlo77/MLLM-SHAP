@@ -28,6 +28,7 @@ from .sgpa import (
     MmsCtc,
     SpectrogramGuidedAligner,
     Wav2Vec2Ctc,
+    _iso639_3,
 )
 
 if TYPE_CHECKING:
@@ -100,6 +101,11 @@ class SgpaOptions(PluginOptions):
     detect_min_confidence: float = Field(default=0.9, ge=0.0, le=1.0)
     """Least detection confidence ``auto`` accepts; below it a clip is English and a
     warning names it."""
+
+    detect_languages: list[str] = Field(default_factory=list)
+    """Languages ``auto`` chooses from: at least two ISO 639-1 or 639-3 codes; none
+    means every language ``MMS_MODEL`` can spell. Fewer candidates make short
+    transcripts surer."""
 
     device: str = "cpu"
     """Torch device the model runs on."""
@@ -216,6 +222,7 @@ class SgpaSegmentPartitioner:
                     " ".join(tokens),
                     self._options.detect_min_confidence,
                     f"{prefix} clip {part}",
+                    tuple(self._options.detect_languages),
                 )
             segments = self._get_aligner().align(tokens, clip, language=language)
             players.extend(
@@ -288,20 +295,43 @@ _NO_MMS_VOCABULARY = (
 
 
 @functools.cache
-def _language_detector() -> Any:
-    """The transcript language detector over every language ``MMS_MODEL`` can spell."""
+def _language_detector(languages: tuple[str, ...]) -> Any:
+    """Detector over ``languages``, or every language ``MMS_MODEL`` can spell.
+
+    Raises:
+        ValueError: If a code is not a language ``lingua`` knows.
+    """
     lingua = require("lingua")
-    missing = [getattr(lingua.Language, name) for name in _NO_MMS_VOCABULARY]
-    return lingua.LanguageDetectorBuilder.from_all_languages_without(*missing).build()
+    if not languages:
+        missing = [getattr(lingua.Language, name) for name in _NO_MMS_VOCABULARY]
+        builder = lingua.LanguageDetectorBuilder.from_all_languages_without(*missing)
+        return builder.build()
+    codes = {_iso639_3(code) for code in languages}
+    chosen = [
+        language
+        for language in lingua.Language.all()
+        if language.iso_code_639_3.name.lower() in codes
+    ]
+    if unknown := codes - {c.iso_code_639_3.name.lower() for c in chosen}:
+        msg = f"detect_languages: lingua does not know {sorted(unknown)}"
+        raise ValueError(msg)
+    return lingua.LanguageDetectorBuilder.from_languages(*chosen).build()
 
 
-def detect_language(transcript: str, min_confidence: float, clip: str) -> str:
+def detect_language(
+    transcript: str,
+    min_confidence: float,
+    clip: str,
+    languages: tuple[str, ...] = (),
+) -> str:
     """Return the ISO 639-3 code of ``transcript``'s most likely language.
 
-    Below ``min_confidence`` the clip is English (``eng``) and a warning names
-    ``clip``, so a short or mixed transcript never picks a wrong model silently.
+    Only ``languages`` are candidates when given. Below ``min_confidence`` the clip
+    is English (``eng``) and a warning names ``clip``, so a short or mixed transcript
+    never picks a wrong model silently.
     """
-    best = _language_detector().compute_language_confidence_values(transcript)[0]
+    detector = _language_detector(languages)
+    best = detector.compute_language_confidence_values(transcript)[0]
     if best.value < min_confidence:
         logger.warning(
             "%s: transcript language unsure (%s at %.2f, below %.2f); aligned as "

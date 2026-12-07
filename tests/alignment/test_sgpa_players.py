@@ -211,6 +211,7 @@ def test_options_reach_the_default_aligner() -> None:
     options = SgpaOptions(model_id="m", revision="r", device="cpu", flux_weight=0.5)
     assert (options.model_id, options.revision, options.flux_weight) == ("m", "r", 0.5)
     assert (options.language, options.detect_min_confidence) == ("en", 0.9)
+    assert options.detect_languages == []
     assert (options.edge_window_s, options.gap_pad_s, options.silence_ratio) == (
         0.08,
         0.04,
@@ -300,6 +301,23 @@ def test_detection_names_a_clear_transcript_language(
     from mllm_shap.alignment.partitions import detect_language
 
     assert detect_language(transcript, 0.9, "clip") == language
+
+
+def test_detection_chooses_only_among_the_given_languages() -> None:
+    pytest.importorskip("lingua")
+    from mllm_shap.alignment.partitions import detect_language
+
+    polish = "Napisz krótki wiersz o morzu w nocy."
+    assert detect_language(polish, 0.0, "clip", ("en", "fra")) in {"eng", "fra"}
+
+
+@pytest.mark.parametrize("languages", [("en", "zzz"), ("en", "xx")])
+def test_detection_rejects_an_unknown_language_code(languages: tuple[str, ...]) -> None:
+    pytest.importorskip("lingua")
+    from mllm_shap.alignment.partitions import detect_language
+
+    with pytest.raises(ValueError, match="language"):
+        detect_language("hello there", 0.9, "clip", languages)
 
 
 @pytest.mark.parametrize("transcript", ["taxi hotel", "le menu", "no sé", "Paris"])
