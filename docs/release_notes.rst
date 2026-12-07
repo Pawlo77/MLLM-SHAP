@@ -36,6 +36,15 @@ Added
   below ``detect_min_confidence``.
 - Options ``edge_window_s``, ``gap_pad_s`` and ``silence_ratio`` set the boundary search;
   their defaults keep today's boundaries.
+- Estimand ``owen``: Owen values over a nested grouping of the players given in
+  ``explanation.groups``. ``exact`` computes them from the full table; ``permutation``
+  samples orders that keep every group together, with standard errors
+  (``explanation.stderr``) and the ``max_ci_width`` stopping rule, and is exact once
+  every grouped prefix is evaluated.
+- Partition ``phrases`` (extra ``syntax``, spaCy): the word players of ``tokens`` or
+  ``sgpa_segments`` grouped by message, sentence and dependency subtree. An ``owen`` run
+  without ``explanation.groups`` uses this grouping and archives it; plots number each
+  label with its top-level group.
 
 Changed
 ~~~~~~~

@@ -16,6 +16,7 @@ from .partitions import (
     SentencePartitioner,
     TokenPartitioner,
 )
+from .phrases import PhrasePartitioner
 from .policies import DeletePolicy, NeutralPolicy, PadPolicy
 from .space import MaskSpace
 
@@ -34,6 +35,7 @@ __all__ = [
     "NeutralPolicy",
     "PackedMask",
     "PadPolicy",
+    "PhrasePartitioner",
     "SentencePartitioner",
     "TokenPartitioner",
 ]

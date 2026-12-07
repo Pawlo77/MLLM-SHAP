@@ -7,6 +7,9 @@
 
 from dataclasses import dataclass
 
+type GroupTree = int | tuple[GroupTree, ...]
+"""A player index, or a group of subtrees."""
+
 
 @dataclass(frozen=True, slots=True)
 class PlayerSpan:
@@ -68,6 +71,11 @@ class PlayerSet:
     hidden_text: tuple[int, ...] = ()
     """Message indices whose text parts absence policies drop from every coalition:
     a transcript used only to align the audio, which the model must not read."""
+
+    groups: GroupTree | None = None
+    """Nested grouping of the player indices a partitioner found, such as phrases
+    in sentences; the ``owen`` estimand uses it when ``explanation.groups`` is
+    unset."""
 
     def __post_init__(self) -> None:
         """Reject empty, duplicated or span-misaligned player sets."""

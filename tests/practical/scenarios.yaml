@@ -115,6 +115,15 @@ scenarios:
     variants:
       - {explanation: {estimator: mc, budget: {evaluations: 28}}}
     expect: {mc_top_k: 3}
+  # "The capital" and "of France is": 20 grouped prefixes, so 28 evaluations of
+  # permutation cover them all and must match exact. Not measured on a real model yet.
+  estimand.owen:
+    tier: default
+    turns: *france
+    overrides: {explanation: {estimand: owen, groups: [[0, 1], [2, 3, 4]]}}
+    variants:
+      - {explanation: {estimator: permutation, budget: {evaluations: 28}}}
+    expect: {efficiency: 1.0e-9, max_abs: 1.0e-9}
 
   value.tfidf_cosine:
     tier: default
@@ -264,6 +273,13 @@ scenarios:
       - [{role: user, text: "My name is Ola. What is my name?"}]
     overrides: {explanation: {players: sentences}}
     expect: {labels: ["My name is Ola.", "What is my name?"]}
+  # Expectation not measured on a real model yet: a parse attaches "of France" to
+  # "capital", so the two share a top-level group. Needs spaCy and en_core_web_sm.
+  partition.phrases:
+    tier: default
+    turns: *france
+    overrides: {explanation: {players: phrases, estimand: owen}}
+    expect: {together: [1, 3], efficiency: 1.0e-9}
   partition.messages:
     tier: default
     turns:

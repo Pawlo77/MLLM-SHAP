@@ -8,6 +8,8 @@ Masking
 
 .. automodule:: mllm_shap.masking.hierarchy
 
+.. automodule:: mllm_shap.masking.phrases
+
 .. automodule:: mllm_shap.masking.tokens
 
 .. automodule:: mllm_shap.masking.policies

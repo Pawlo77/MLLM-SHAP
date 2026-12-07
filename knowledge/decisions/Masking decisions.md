@@ -12,6 +12,7 @@ related-code:
   - "[[src/mllm_shap/masking/audio.py]]"
   - "[[src/mllm_shap/masking/infill.py]]"
   - "[[src/mllm_shap/masking/llm_fill.py]]"
+  - "[[src/mllm_shap/masking/phrases.py]]"
 ---
 # Masking decisions
 
@@ -19,19 +20,27 @@ Architecture: [[masking]]. Related: [[Player span]].
 
 ## 2026-12-07 — llm_fill asks for the missing words only
 
-Decision: `llm_fill` asks for one word per blank, one per line, and writes them into the blanks; `KeptWordsFiller` stays as the guard.
+Decision: `llm_fill` asks for one word per blank, one per line, and writes them in; `KeptWordsFiller` stays as guard.
 
-Why: on the 100 single-sentence rows of the mllm-xai package evaluation's absence subset, served through LM Studio (mllm-xai plan `2026-12-07-mllm-shap-sampled-fills`, Phase 2), models asked to copy the text back rewrote kept words, so the `roberta-base` fallback filled 82–97% of messages (Qwen2.5-3B, Gemma-3-4B). With the words-only reply it filled 6–9% for Gemma-3-4B and about half for Qwen2.5-3B.
+Why: in the LM Studio check of mllm-xai plan `2026-12-07-mllm-shap-sampled-fills` (100 rows), models asked to copy the text back rewrote kept words: the `roberta-base` fallback filled 82–97% of messages (Qwen2.5-3B, Gemma-3-4B), against 6–9% (Gemma-3-4B) and about half (Qwen2.5-3B) with words only.
 
-Consequences: kept words are never retyped by the model; a reply fails only on the word count. Small fill models stay weak, so the default fill model is `Qwen/Qwen3-4B-Instruct-2507` (text-only, ungated), replacing Qwen2.5-0.5B.
+Consequences: only the word count can fail; small models stay weak, so the default became `Qwen/Qwen3-4B-Instruct-2507` (text-only, ungated).
 
 ## 2026-12-07 — Sampled fills are drawn per coalition draw and archived
 
-Decision: `infill` and `llm_fill` seed each fill from option `seed`, the masked text and the draw; the draw reaches them through `RecordsFills.apply_draw`, and archive rows keep the words. `llm_fill` gives every model the same instruction and accepts a fill only when every kept word is unchanged; the words-only reply below replaced its first copy-the-text prompt.
+Decision: `infill` and `llm_fill` seed each fill from option `seed`, the masked text and the draw; the draw arrives via `RecordsFills.apply_draw`; archive rows keep the words.
 
-Why: a sampled fill must differ between the draws of one coalition, repeat on rerun and be readable for leakage analysis, which the mask alone cannot recompute.
+Why: sampled fills must differ between draws, repeat on rerun and stay readable for leakage analysis.
 
-Consequences: `AbsencePolicy.apply` keeps its signature, so other policies work unchanged; temperature 0 shares one fill across draws and keeps 0.11.5 keys. The nullable `fills` column keeps `ARCHIVE_SCHEMA_VERSION` 5, because `RunArchive.load` requires an exact version and 0.11 archives must still load. Rejected: a model's own fill-in-the-middle mode (one prompt format per model family), a draw argument on every policy.
+Consequences: `AbsencePolicy.apply` keeps its signature, so other policies work unchanged; temperature 0 shares one fill across draws and keeps 0.11.5 keys. The nullable `fills` column keeps `ARCHIVE_SCHEMA_VERSION` 5, so 0.11 archives still load. Rejected: a model's own fill-in-the-middle mode (one prompt format per model family), a draw argument on every policy.
+
+## 2026-12-07 — Phrases are dependency subtrees over word players
+
+Decision: `phrases` keeps the word players of `tokens` or `sgpa_segments` and only adds `PlayerSet.groups`: message, sentence, then the dependency subtree `depth` levels below the sentence root. A player joins the phrase of the first non-punctuation parsed word its text covers; one-member groups collapse.
+
+Why: Owen values over words need groups between word and sentence, and the same text typed or spoken must get the same groups; SGPA spans point into the transcript, so grouping by text offsets serves both.
+
+Consequences: a word SGPA cannot align is no player and drops out of its phrase. The parser is spaCy (extra `syntax`, a pipeline such as `en_core_web_sm` installed separately); tests use a fake parse. Rejected: noun chunks (they leave verbs and function words ungrouped); a target group count (depth is one parameter and follows the parse).
 
 ## 2026-10-12 — Alignment-only transcripts are hidden by the policies
 

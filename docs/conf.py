@@ -108,6 +108,9 @@ nitpick_ignore: list[tuple[str, str]] = [
     # Private base of the built-in estimators; its methods are documented on each
     # estimator through ``:inherited-members:`` in ``api/estimation.rst``.
     ("py:class", "mllm_shap.estimation._shared._SnapshotEstimator"),
+    # PEP 695 ``type`` aliases get no autodoc entry to link to.
+    ("py:class", "mllm_shap.pipeline.config.Group"),
+    ("py:class", "mllm_shap.domain.players.GroupTree"),
 ]
 nitpick_ignore_regex: list[tuple[str, str]] = [
     # Numeric bounds of the same pydantic constraints (``0.0``, ``1.0``).
@@ -127,6 +130,8 @@ nitpick_ignore_regex: list[tuple[str, str]] = [
     ("py:obj", r"typing\.Annotated\[(float|int)"),
     # ``TransformersOptions.dtype`` expands to ``Literal['auto', ...]``.
     ("py:obj", r"typing\.Literal\['auto'"),
+    # ``PhraseOptions.words`` expands to ``Literal['tokens', ...]``.
+    ("py:obj", r"typing\.Literal\['tokens'"),
 ]
 
 linkcheck_ignore = [
