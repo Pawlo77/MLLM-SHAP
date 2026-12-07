@@ -245,6 +245,15 @@ scenarios:
     turns: *france
     overrides: {explanation: {absence_policy: infill}}
     expect: {top_player: France, filled: true}
+  # Not measured on a real model yet; self-fill loads the explained model a second time.
+  masking.llm_fill:
+    tier: default
+    turns: *france
+    overrides:
+      explanation:
+        absence_policy: llm_fill
+        plugin_options: {llm_fill: {self: true}}
+    expect: {top_player: France}
   partition.tokens:
     tier: default
     turns: *france

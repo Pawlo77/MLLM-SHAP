@@ -7,6 +7,7 @@
 from .builder import MaskBuilder, MaskedSnapshot
 from .codec import MaskCodec, PackedMask
 from .infill import InfillPolicy
+from .llm_fill import LlmFillPolicy
 from .partitions import (
     ImageBoxPartitioner,
     ImageGridPartitioner,
@@ -23,6 +24,7 @@ __all__ = [
     "ImageBoxPartitioner",
     "ImageGridPartitioner",
     "InfillPolicy",
+    "LlmFillPolicy",
     "MaskBuilder",
     "MaskCodec",
     "MaskSpace",

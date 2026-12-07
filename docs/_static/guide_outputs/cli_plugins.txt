@@ -4,5 +4,5 @@ mllm_shap.value_fns: bertscore, contrastive, embedding_cosine, judge_grade, labe
 mllm_shap.normalizers: abs_sum, identity, min_max, power_shift
 mllm_shap.backends: api, lmstudio, mock, mock_audio, mock_image, replay, transformers
 mllm_shap.partitions: image_boxes, image_grid, messages, sentences, sgpa_segments, tokens, uniform_segments
-mllm_shap.absence_policies: delete, infill, neutral, pad
+mllm_shap.absence_policies: delete, infill, llm_fill, neutral, pad
 mllm_shap.renderers: token_bar, token_text

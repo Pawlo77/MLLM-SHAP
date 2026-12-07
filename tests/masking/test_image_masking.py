@@ -25,7 +25,7 @@ from mllm_shap.masking.partitions import ImageGridPartitioner
 from mllm_shap.masking.policies import DeletePolicy, NeutralPolicy, PadPolicy
 from mllm_shap.plugins import PluginGroup, default_registry
 from mllm_shap.plugins.context import PluginContext
-from mllm_shap.plugins.options import non_default_options
+from mllm_shap.plugins.options import plugin_option_values
 
 PIXELS = np.arange(20 * 30 * 3, dtype=np.uint8).reshape(20, 30, 3)
 """A 30 by 20 test image whose pixels all differ from their neighbours."""
@@ -108,11 +108,14 @@ def test_a_non_default_image_fill_reaches_the_coalition_key() -> None:
     group = PluginGroup.ABSENCE_POLICIES
     for policy in ("pad", "neutral", "infill"):
         options = {policy: {"image_fill": "blur"}}
-        assert non_default_options(registry, options, group, policy) == {
-            "image_fill": "blur"
-        }
+        assert plugin_option_values(
+            registry, options, group, policy, exclude_defaults=True
+        ) == {"image_fill": "blur"}
         grey = {policy: {"image_fill": "grey"}}
-        assert non_default_options(registry, grey, group, policy) == {}
+        assert (
+            plugin_option_values(registry, grey, group, policy, exclude_defaults=True)
+            == {}
+        )
 
 
 def _game(policy: object, present: bool) -> tuple[ImagePart, ImagePart | None]:

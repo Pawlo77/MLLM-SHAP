@@ -14,6 +14,7 @@ Newest first.
 
 | Date | Domain | Decision | Status |
 |---|---|---|---|
+| 2026-12-07 | masking | [[Masking decisions#2026-12-07 — Sampled fills are drawn per coalition draw and archived\|Sampled fills are drawn per coalition draw and archived]] | accepted |
 | 2026-10-18 | estimation | [[Estimation decisions#2026-10-18 — Stratified aggregation for mc\|Stratified aggregation for mc]] | accepted |
 | 2026-10-18 | estimation | [[Estimation decisions#2026-10-18 — Regression estimators and hierarchical runs\|Regression estimators and hierarchical runs]] | accepted |
 | 2026-10-18 | value | [[Value decisions#2026-10-18 — Teacher-forced value functions score y_N without generating\|Teacher-forced value functions score y_N without generating]] | accepted |

@@ -8,6 +8,24 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- ``infill`` options ``temperature`` and ``seed``: above temperature 0 the absent words
+  are sampled left to right, each seeing the words drawn before it. Each draw of a
+  coalition (``generation.num_samples``) gets its own fill, seeded by ``seed``, the
+  masked text and the draw.
+- The ``llm_fill`` absence policy (extra ``infill``): a causal language model, or with
+  ``self: true`` the explained model, fills the blanks of each message. A reply that
+  changes a kept word is retried once above temperature 0, then replaced by the
+  ``roberta-base`` fill at temperature 0 and logged.
+- Run archives keep the fill words of every coalition draw, and replays and ``rescore``
+  read them instead of calling the fill model. The manifest records every absence-policy
+  option under ``absence_options``. Older archives and manifests still load.
+
+The default ``infill`` (temperature 0) renders the same fills and coalition keys as
+0.11.5.
+
 .. _release-0-11-5:
 
 0.11.5 (2026-12-03)

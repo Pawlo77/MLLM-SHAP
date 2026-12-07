@@ -198,7 +198,7 @@ Python 3.12 or newer; walkthrough: :doc:`guides/getting_started`. Optional extra
    pip install "mllm-shap[api]"            # OpenAI-compatible HTTP API
    pip install "mllm-shap[viz]"            # matplotlib attribution charts
    pip install "mllm-shap[proxy]"          # scikit-learn: the ProxySHAP estimator
-   pip install "mllm-shap[infill]"         # masked language model of the infill policy
+   pip install "mllm-shap[infill]"         # fill models of the infill and llm_fill policies
    pip install "mllm-shap[interactions]"   # shapiq: exact pairwise interactions
    pip install "mllm-shap[audio]"          # audio decoding and alignment
    pip install "mllm-shap[semantic]"       # sentence, BERTScore and NLI encoders

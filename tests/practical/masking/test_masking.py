@@ -115,3 +115,18 @@ def test_infill_fills_absent_words_and_keeps_the_top_player(
     assert scenario.expect["top_player"] in top_players(
         labels(output), output.result.values
     )
+
+
+@pytest.mark.parametrize("scenario", scenario_cases("masking.llm_fill"))
+def test_llm_fill_leaves_no_blank_and_keeps_the_top_player(
+    scenario: Scenario, default_model: PracticalModel, practical_record: dict[str, Any]
+) -> None:
+    """The explained model fills every blank of the empty coalition."""
+    pytest.importorskip("transformers")
+    output = default_model.explain(scenario)
+    practical_record["numbers"] = summary(output)
+
+    assert "[BLANK]" not in _empty_coalition_text(scenario, default_model)
+    assert scenario.expect["top_player"] in top_players(
+        labels(output), output.result.values
+    )

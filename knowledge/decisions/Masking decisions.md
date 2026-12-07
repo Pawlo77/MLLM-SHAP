@@ -4,16 +4,26 @@ type: decision-log
 domain: masking
 parent: "[[mllm-shap]]"
 created: 2026-10-08
-updated: 2026-10-12
+updated: 2026-12-07
 tags: [decisions, masking]
 related-code:
   - "[[src/mllm_shap/masking/partitions.py]]"
   - "[[src/mllm_shap/masking/policies.py]]"
   - "[[src/mllm_shap/masking/audio.py]]"
+  - "[[src/mllm_shap/masking/infill.py]]"
+  - "[[src/mllm_shap/masking/llm_fill.py]]"
 ---
 # Masking decisions
 
 Architecture: [[masking]]. Related: [[Player span]].
+
+## 2026-12-07 — Sampled fills are drawn per coalition draw and archived
+
+Decision: `infill` and `llm_fill` seed each fill from option `seed`, the masked text and the draw; the draw reaches them through `RecordsFills.apply_draw`, and archive rows keep the words. `llm_fill` gives every model the same fill-the-blanks instruction and accepts a reply only when every kept word is unchanged.
+
+Why: a sampled fill must differ between the draws of one coalition, repeat on rerun and be readable for leakage analysis, which the mask alone cannot recompute.
+
+Consequences: `AbsencePolicy.apply` keeps its signature, so other policies work unchanged; temperature 0 shares one fill across draws and keeps 0.11.5 keys. The nullable `fills` column keeps `ARCHIVE_SCHEMA_VERSION` 5, because `RunArchive.load` requires an exact version and 0.11 archives must still load. Rejected: a model's own fill-in-the-middle mode (one prompt format per model family), a draw argument on every policy.
 
 ## 2026-10-12 — Alignment-only transcripts are hidden by the policies
 

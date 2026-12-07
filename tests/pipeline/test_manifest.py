@@ -45,6 +45,7 @@ def _manifest() -> RunManifest:
         backend_kind=config.backend.kind,
         model_id=config.backend.model_id,
         player_ids=("snap-1:0:0:0", "snap-1:0:0:1"),
+        absence_options={"placeholder": "[MASK]", "image_fill": "grey"},
         config=config,
     )
 
@@ -105,7 +106,9 @@ def test_parse_manifest_defaults_and_validates_embedding_source() -> None:
     payload = dict(_manifest().to_dict())
     del payload["embedding_source"]
     del payload["embedding_model"]
+    del payload["absence_options"]
     assert parse_manifest(payload).embedding_source == "none"
+    assert parse_manifest(payload).absence_options == {}
     payload["embedding_source"] = "word2vec"
     with pytest.raises(ArchiveCorruptError, match="embedding_source"):
         parse_manifest(payload)

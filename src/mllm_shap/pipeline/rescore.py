@@ -120,7 +120,10 @@ async def _force_archive(
         if row.coalition_key in out:
             continue
         mask = CoalitionMask.from_sequence(tuple(MaskCodec.unpack(row.mask)))
-        rendered = builder.render(builder.view(snapshot, player_set, mask))
+        # Archived fills keep each draw's fill; rows without them are filled anew.
+        rendered, _ = builder.render_with_fills(
+            builder.view(snapshot, player_set, mask), row.fills or None
+        )
         scores = await backend.score_continuations(
             rendered, continuations, value_fn.forced_top_k
         )

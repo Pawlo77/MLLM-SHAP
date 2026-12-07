@@ -16,6 +16,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 |---|---|---|---|---|---|---|
 | mllm_shap.absence_policies | explanation.absence_policy | `delete` | `DeletePolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Remove absent players from the rendered conversation. |
 | mllm_shap.absence_policies | explanation.absence_policy | `infill` | `InfillPolicy` | [[src/mllm_shap/masking/infill.py]] | entry point | Replace absent players with the fills of a masked language model. |
+| mllm_shap.absence_policies | explanation.absence_policy | `llm_fill` | `LlmFillPolicy` | [[src/mllm_shap/masking/llm_fill.py]] | entry point | Replace absent players with the fills of a causal language model. |
 | mllm_shap.absence_policies | explanation.absence_policy | `neutral` | `NeutralPolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Replace absent players with neutral fillers that preserve their width. |
 | mllm_shap.absence_policies | explanation.absence_policy | `pad` | `PadPolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Replace absent players with a fixed mask placeholder. |
 | mllm_shap.backends | backend.kind | `api` | `ApiBackend` | [[src/mllm_shap/backends/api/backend.py]] | entry point | Generate text through an OpenAI-compatible ``/chat/completions`` endpoint. |

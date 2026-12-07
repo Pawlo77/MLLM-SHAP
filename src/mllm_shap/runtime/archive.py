@@ -22,6 +22,7 @@ from ..errors import (
     ManifestVersionError,
 )
 from ..masking.codec import PackedMask
+from ..protocols.masking import Fills
 
 logger = logging.getLogger(__name__)
 
@@ -117,6 +118,9 @@ class CoalitionRecord:
     audio_path: str | None = None
     """Waveform file of a spoken answer, when the backend produced one."""
 
+    fills: Fills = ()
+    """Words a fill policy wrote, one tuple per filled message; empty otherwise."""
+
 
 @dataclass(frozen=True, slots=True)
 class CoalitionRecordDraft:
@@ -154,6 +158,9 @@ class CoalitionRecordDraft:
 
     audio_path: str | None = None
     """Waveform file of a spoken answer, when the backend produced one."""
+
+    fills: Fills = ()
+    """Words a fill policy wrote, one tuple per filled message; empty otherwise."""
 
 
 class RunArchive:
@@ -307,8 +314,9 @@ class RunArchive:
                 generation_text,
                 logprobs,
                 forced,
-                audio_path
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                audio_path,
+                fills
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 draft.snapshot_id,
@@ -323,6 +331,7 @@ class RunArchive:
                 None if draft.logprobs is None else json.dumps(draft.logprobs),
                 forced_to_json(draft.forced) if draft.forced else None,
                 draft.audio_path,
+                json.dumps(draft.fills) if draft.fills else None,
             ),
         )
         if cursor.lastrowid is None:
@@ -356,25 +365,10 @@ class RunArchive:
     def history_lazy(self) -> Iterator[CoalitionRecord]:
         """Iterate coalition records one row at a time without bulk preloading."""
         cursor = self._conn.execute(
-            """
-            SELECT
-                record_id,
-                snapshot_id,
-                coalition_key,
-                mask_words,
-                mask_n_bits,
-                absence_policy,
-                model_id,
-                elapsed_ms,
-                cache_hit,
-                generation_text,
-                logprobs,
-                forced,
-                audio_path
-            FROM coalition_records
-            ORDER BY record_id
-            """
+            "SELECT * FROM coalition_records ORDER BY record_id"
         )
+        # Archives written before 0.12.0 have no fills column.
+        has_fills = any(column[0] == "fills" for column in cursor.description)
         for row in cursor:
             yield CoalitionRecord(
                 record_id=int(row["record_id"]),
@@ -392,6 +386,7 @@ class RunArchive:
                 logprobs=_logprobs_from_json(row["logprobs"]),
                 forced=forced_from_json(row["forced"]),
                 audio_path=row["audio_path"],
+                fills=_fills_from_json(row["fills"] if has_fills else None),
             )
 
     def close(self) -> None:
@@ -425,7 +420,8 @@ class RunArchive:
                 generation_text TEXT NOT NULL,
                 logprobs TEXT,
                 forced TEXT,
-                audio_path TEXT
+                audio_path TEXT,
+                fills TEXT
             )
             """
         )
@@ -463,3 +459,10 @@ def _logprobs_from_json(column: str | None) -> tuple[float, ...] | None:
     if column is None:
         return None
     return tuple(float(value) for value in json.loads(column))
+
+
+def _fills_from_json(column: str | None) -> Fills:
+    """Decode the ``fills`` column: a JSON list of word lists, or NULL."""
+    if column is None:
+        return ()
+    return tuple(tuple(words) for words in json.loads(column))

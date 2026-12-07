@@ -34,6 +34,7 @@ from ..estimation.normalizers import (
 from ..estimation.permutation import PermutationEstimator
 from ..estimation.proxy import ProxyEstimator
 from ..masking.infill import InfillPolicy
+from ..masking.llm_fill import LlmFillPolicy
 from ..masking.partitions import (
     ImageBoxPartitioner,
     ImageGridPartitioner,
@@ -123,6 +124,7 @@ BUILTIN_PLUGINS: dict[PluginGroup, dict[str, PluginFactory]] = {
         "pad": PadPolicy,
         "neutral": NeutralPolicy,
         "infill": InfillPolicy,
+        "llm_fill": LlmFillPolicy,
     },
     PluginGroup.RENDERERS: {
         "token_text": TokenTextRenderer,

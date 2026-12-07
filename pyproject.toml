@@ -83,6 +83,7 @@ delete = "mllm_shap.masking.policies:DeletePolicy"
 pad = "mllm_shap.masking.policies:PadPolicy"
 neutral = "mllm_shap.masking.policies:NeutralPolicy"
 infill = "mllm_shap.masking.infill:InfillPolicy"
+llm_fill = "mllm_shap.masking.llm_fill:LlmFillPolicy"
 
 [project.entry-points."mllm_shap.value_fns"]
 tfidf_cosine = "mllm_shap.value.tfidf:TfIdfCosineValue"
@@ -149,7 +150,8 @@ audio = [
 image = [
     "pillow>=11.0.0",
 ]
-# torch and transformers: the masked language model of the 'infill' absence policy.
+# torch and transformers: the language models of the 'infill' and 'llm_fill' absence
+# policies.
 infill = [
     "torch>=2.5.0",
     "transformers>=4.56.0",
