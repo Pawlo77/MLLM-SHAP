@@ -75,12 +75,12 @@ fill model, and the manifest lists every policy option under ``absence_options``
      plugin_options:
        infill: {temperature: 0.7, seed: 1}
 
-``llm_fill`` asks a causal language model to fill the blanks of each message (extra
-``infill``). Option ``model`` names it (default ``Qwen/Qwen2.5-0.5B-Instruct``);
-``self: true`` takes the explained model instead (``transformers`` backend, text models
-only, loaded a second time at the backend's revision). A reply that changes a kept word
-or leaves a blank is retried once above temperature 0, then replaced by the
-``roberta-base`` fill at temperature 0 and logged as a warning.
+``llm_fill`` asks a causal language model for one word per blank of each message and
+writes the words into the blanks (extra ``infill``). Option ``model`` names it (default
+``Qwen/Qwen3-4B-Instruct-2507``); ``self: true`` takes the explained model instead
+(``transformers`` backend, text models only, loaded a second time at the backend's
+revision). A reply with the wrong number of words is retried once above temperature 0,
+then replaced by the ``roberta-base`` fill at temperature 0 and logged as a warning.
 
 .. list-table::
    :header-rows: 1
@@ -106,7 +106,7 @@ or leaves a blank is retried once above temperature 0, then replaced by the
        ``image_fill``
    * - ``llm_fill``
      - A causal language model's word; kept words never change
-     - ``model`` (``Qwen/Qwen2.5-0.5B-Instruct``) or ``self``, ``revision``,
+     - ``model`` (``Qwen/Qwen3-4B-Instruct-2507``) or ``self``, ``revision``,
        ``temperature`` (0), ``seed``, ``image_fill``
 
 Policies edit only the partitioner's spans (``PlayerSet.spans``) and never re-tokenise;

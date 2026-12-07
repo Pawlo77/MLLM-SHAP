@@ -1,7 +1,7 @@
 """LLM fill absence policy: a causal language model fills the gaps of the prompt.
 
-Each absent word becomes a ``[BLANK]``; the model gets a fill-the-blanks instruction per
-message and must copy every kept word. A reply that changes one is retried once when
+Each absent word becomes a ``[BLANK]``; the model lists one word per blank and the words
+are written in, so kept words are never retyped. A misfit reply is retried once when
 sampled, then replaced by the masked-LM fill at temperature 0, counted and logged.
 Option ``self`` loads the explained model a second time. Sampling, seeds, draws and
 media rendering follow ``infill``.
@@ -31,17 +31,17 @@ BLANK = "[BLANK]"
 """Marker of one absent word in the text the language model completes."""
 
 FILL_INSTRUCTION = (
-    "Replace every [BLANK] in the text below with exactly one word so that the text "
-    "reads naturally. Copy every other word exactly as written. Reply with the "
-    "completed text only.\n\n"
+    "The text between <text> tags has {blanks} blanks marked [BLANK]. Give exactly one "
+    "word for each blank, in order, one word per line, and nothing else."
+    "\n\n<text>\n{text}\n</text>"
 )
-"""Instruction put before the masked text of each message."""
+"""Prompt of each message; models asked to copy the text back rewrote kept words."""
 
 
 class LlmFillOptions(PluginOptions):
     """Options of the ``llm_fill`` absence policy."""
 
-    model: str = "Qwen/Qwen2.5-0.5B-Instruct"
+    model: str = "Qwen/Qwen3-4B-Instruct-2507"
     """Hugging Face causal language model of the fills; ignored with ``self``."""
 
     revision: str | None = None
@@ -67,8 +67,23 @@ class TextCompleter(Protocol):
         """Return ``text`` with every :data:`BLANK` written out."""
 
 
+def insert_words(template: str, reply: str) -> str:
+    """Write the reply's words, one per line, into the blanks of ``template``.
+
+    A reply with another number of words, or a line of several words, is returned
+    unchanged, so :func:`kept_word_fills` rejects it. Trailing periods and commas are
+    dropped, since models often punctuate the list; "U.S." loses its last period.
+    """
+    words = [line.strip().strip(".,") for line in reply.splitlines() if line.strip()]
+    if len(words) != template.count(BLANK) or any(len(w.split()) != 1 for w in words):
+        return reply
+    for word in words:
+        template = template.replace(BLANK, word, 1)
+    return template
+
+
 def kept_word_fills(template: str, completed: str) -> list[str] | None:
-    """Return the word written into each blank, or ``None`` if a kept word changed.
+    """Return the word written into each blank, or ``None`` if the reply does not fit.
 
     Whitespace may differ; every other character outside the blanks must match, and
     no blank may be left in the reply.
@@ -113,7 +128,7 @@ class KeptWordsFiller:
                 return words
         self.fallbacks += 1
         logger.warning(
-            "llm_fill changed a kept word; masked-LM fill used (%d so far)",
+            "llm_fill reply did not fit the blanks; masked-LM fill used (%d so far)",
             self.fallbacks,
         )
         return self._fallback.fill(text.replace(BLANK, self._fallback.mask_token))
@@ -172,7 +187,7 @@ class HfCausalLmFiller:
         """Return the model's completion of ``text``; seeded without global effect."""
         tokenizer, model = self._load()
         torch = self._torch
-        prompt = FILL_INSTRUCTION + text
+        prompt = FILL_INSTRUCTION.format(blanks=text.count(BLANK), text=text)
         if tokenizer.chat_template:
             prompt = tokenizer.apply_chat_template(
                 [{"role": "user", "content": prompt}],
@@ -202,9 +217,8 @@ class HfCausalLmFiller:
                 pad_token_id=tokenizer.eos_token_id,
                 **settings,
             )
-        return str(
-            tokenizer.decode(output[0, ids.shape[-1] :], skip_special_tokens=True)
-        )
+        reply = tokenizer.decode(output[0, ids.shape[-1] :], skip_special_tokens=True)
+        return insert_words(text, str(reply))
 
 
 class LlmFillPolicy(InfillPolicy):

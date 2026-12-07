@@ -17,9 +17,17 @@ related-code:
 
 Architecture: [[masking]]. Related: [[Player span]].
 
+## 2026-12-07 — llm_fill asks for the missing words only
+
+Decision: `llm_fill` asks for one word per blank, one per line, and writes them into the blanks; `KeptWordsFiller` stays as the guard.
+
+Why: on the 100 single-sentence rows of the mllm-xai package evaluation's absence subset, served through LM Studio (mllm-xai plan `2026-12-07-mllm-shap-sampled-fills`, Phase 2), models asked to copy the text back rewrote kept words, so the `roberta-base` fallback filled 82–97% of messages (Qwen2.5-3B, Gemma-3-4B). With the words-only reply it filled 6–9% for Gemma-3-4B and about half for Qwen2.5-3B.
+
+Consequences: kept words are never retyped by the model; a reply fails only on the word count. Small fill models stay weak, so the default fill model is `Qwen/Qwen3-4B-Instruct-2507` (text-only, ungated), replacing Qwen2.5-0.5B.
+
 ## 2026-12-07 — Sampled fills are drawn per coalition draw and archived
 
-Decision: `infill` and `llm_fill` seed each fill from option `seed`, the masked text and the draw; the draw reaches them through `RecordsFills.apply_draw`, and archive rows keep the words. `llm_fill` gives every model the same fill-the-blanks instruction and accepts a reply only when every kept word is unchanged.
+Decision: `infill` and `llm_fill` seed each fill from option `seed`, the masked text and the draw; the draw reaches them through `RecordsFills.apply_draw`, and archive rows keep the words. `llm_fill` gives every model the same instruction and accepts a fill only when every kept word is unchanged; the words-only reply below replaced its first copy-the-text prompt.
 
 Why: a sampled fill must differ between the draws of one coalition, repeat on rerun and be readable for leakage analysis, which the mask alone cannot recompute.
 

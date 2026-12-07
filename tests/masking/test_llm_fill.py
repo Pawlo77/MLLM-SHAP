@@ -19,6 +19,7 @@ from mllm_shap.masking.llm_fill import (
     LlmFillOptions,
     LlmFillPolicy,
     _fill_model,
+    insert_words,
     kept_word_fills,
 )
 from mllm_shap.masking.partitions import TokenPartitioner
@@ -75,6 +76,22 @@ def test_a_reply_that_changes_a_kept_word_is_retried_then_masked_lm_filled(
     assert "masked-LM fill used (1 so far)" in caplog.text
 
 
+@pytest.mark.parametrize(
+    ("reply", "completed"),
+    [
+        ("are\nhappy", "Who are you, happy?"),
+        ("  are \n\n happy. ", "Who are you, happy?"),
+        ("are", "are"),
+        ("are\nvery happy", "are\nvery happy"),
+        ("a\nb\nc", "a\nb\nc"),
+    ],
+)
+def test_listed_words_go_into_the_blanks_only_when_one_per_blank(
+    reply: str, completed: str
+) -> None:
+    assert insert_words("Who [BLANK] you, [BLANK]?", reply) == completed
+
+
 def test_the_policy_writes_the_models_words_into_the_blanks(
     sample_snapshot: ConversationSnapshot,
 ) -> None:
@@ -101,7 +118,7 @@ def _context(kind: str, **options: object) -> PluginContext:
 
 def test_the_fill_model_is_the_option_or_the_explained_model() -> None:
     assert LlmFillPolicy(_context("mock")).name == "llm_fill"
-    default = ("Qwen/Qwen2.5-0.5B-Instruct", None)
+    default = ("Qwen/Qwen3-4B-Instruct-2507", None)
     assert _fill_model(LlmFillOptions(), _context("mock")) == default
     options = LlmFillOptions(self=True)
     assert _fill_model(options, _context("transformers")) == ("explained/model", "abc")
