@@ -8,6 +8,11 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+.. _release-0-12-0:
+
+0.12.0 (2026-12-07)
+-------------------
+
 Added
 ~~~~~
 
