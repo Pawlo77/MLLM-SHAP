@@ -310,6 +310,9 @@ class ExplanationConfig(BaseModel):
     @model_validator(mode="after")
     def _check_owen_and_errors(self) -> Self:
         owen = self.estimand is Estimand.OWEN
+        if owen and self.hierarchical is not None:
+            msg = "estimand 'owen' does not run with explanation.hierarchical"
+            raise ConfigError(msg)
         if owen and self.estimator not in _OWEN_ESTIMATORS:
             msg = (
                 "estimand 'owen' needs estimator 'exact' or 'permutation'; "

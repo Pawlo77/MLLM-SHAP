@@ -104,7 +104,8 @@ def test_phrase_groups_hold_a_noun_phrase_together(
 
     first, second = scenario.expect["together"]
     assert any(
-        first in leaves(g) and second in leaves(g) for g in group_tree(groups, 5)
+        first in leaves(g) and second in leaves(g)
+        for g in group_tree(groups, len(result.values))
     )
     gap = abs(sum(result.values) - (result.grand_value - result.base_value))
     assert gap <= scenario.expect["efficiency"]

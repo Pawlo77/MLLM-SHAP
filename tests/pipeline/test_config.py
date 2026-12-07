@@ -158,7 +158,11 @@ def test_owen_groups_round_trip_and_are_dropped_when_unset() -> None:
                 "players": "sentences",
                 "hierarchical": {},
             },
-            "no hierarchical",
+            "hierarchical",
+        ),
+        (
+            {"estimator": "exact", "players": "sentences", "hierarchical": {}},
+            "does not run with explanation.hierarchical",
         ),
         (
             {

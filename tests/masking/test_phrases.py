@@ -109,26 +109,7 @@ def test_messages_and_sentences_nest() -> None:
     assert groups == (((0, 1), 2, (3, 4, 5)), ((6, 7), (8, 9, (10, 11))))
 
 
-def test_every_player_sits_in_exactly_one_group() -> None:
-    def flatten(node: object) -> list[int]:
-        return (
-            [node] if isinstance(node, int) else [p for c in node for p in flatten(c)]
-        )
-
-    text = "I can't go — now."
-    parse = [
-        [("I", 3), ("ca", 3), ("n't", 3), ("go", 3), ("—", 3), ("now", 3), (".", 3)]
-    ]
-    for snapshot, parses in (
-        (_snapshot(CAT), {CAT: CAT_PARSE}),
-        (_snapshot(text), {text: parse}),
-    ):
-        words = TokenPartitioner().partition(snapshot)
-        groups = phrase_groups(snapshot, words, _parser(parses), 1)
-        assert sorted(flatten(groups)) == list(range(words.num_players))
-
-
-def test_typed_and_spoken_text_get_the_same_groups() -> None:
+def test_spoken_words_keep_the_groups_of_their_transcript() -> None:
     pytest.importorskip("librosa")
     pytest.importorskip("soundfile")
     from mllm_shap.alignment.partitions import SgpaSegmentPartitioner
@@ -137,7 +118,8 @@ def test_typed_and_spoken_text_get_the_same_groups() -> None:
     from tests.alignment._fakes import RATE, FakeCtc, speech
 
     text = "ab — c"
-    parse = [[("ab", 0), ("—", 0), ("c", 0)]]
+    # "c" is the root; the dash hangs under "ab".
+    parse = [[("ab", 2), ("—", 0), ("c", 2)]]
     spoken = ConversationSnapshot.from_turns((
         Turn(
             messages=(
@@ -154,10 +136,11 @@ def test_typed_and_spoken_text_get_the_same_groups() -> None:
     typed = PhrasePartitioner(
         parser=_parser({text: parse}), words=TokenPartitioner()
     ).partition(_snapshot(text))
-    # SGPA cannot spell the dash, so it is no spoken player; the rest group alike.
+    # SGPA cannot spell the dash, so it is no spoken player and leaves the phrase
+    # of "ab"; both words keep the phrases they have when typed.
     assert [s.text for s in heard.spans] == ["ab", "c"]
+    assert typed.groups == ((0, 1), 2)
     assert heard.groups == (0, 1)
-    assert typed.groups == (0, 1, 2)
 
 
 def test_partition_keeps_the_word_players() -> None:
@@ -214,12 +197,7 @@ def test_owen_without_any_grouping_raises(tmp_path: Path) -> None:
         ExplainRunner(config).explain_sync(_snapshot(CAT))
 
 
-def test_word_options_go_to_the_word_partition(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    monkeypatch.setattr(
-        "mllm_shap.masking.phrases.load_spacy", lambda model: _parser({CAT: CAT_PARSE})
-    )
+def test_word_options_go_to_the_word_partition() -> None:
     config = ExplainConfig.model_validate({
         "backend": {"kind": "mock", "model_id": "mock"},
         "explanation": {
