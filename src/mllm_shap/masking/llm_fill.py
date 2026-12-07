@@ -42,7 +42,7 @@ class LlmFillOptions(PluginOptions):
     """Options of the ``llm_fill`` absence policy."""
 
     model: str = "Qwen/Qwen2.5-0.5B-Instruct"
-    """Hugging Face causal language model that writes the fills; unset with ``self``."""
+    """Hugging Face causal language model of the fills; ignored with ``self``."""
 
     revision: str | None = None
     """Hub revision of the model; with ``self`` the backend's revision is used."""

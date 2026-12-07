@@ -77,10 +77,10 @@ fill model, and the manifest lists every policy option under ``absence_options``
 
 ``llm_fill`` asks a causal language model to fill the blanks of each message (extra
 ``infill``). Option ``model`` names it (default ``Qwen/Qwen2.5-0.5B-Instruct``);
-``self: true`` takes the explained model (``transformers`` backend, text models only,
-loaded a second time at the backend's revision). A reply that changes a kept word or leaves a blank is retried once above
-temperature 0, then replaced by the ``roberta-base`` fill at temperature 0 and logged as
-a warning.
+``self: true`` takes the explained model instead (``transformers`` backend, text models
+only, loaded a second time at the backend's revision). A reply that changes a kept word
+or leaves a blank is retried once above temperature 0, then replaced by the
+``roberta-base`` fill at temperature 0 and logged as a warning.
 
 .. list-table::
    :header-rows: 1

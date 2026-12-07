@@ -22,9 +22,9 @@ Added
   masked text and the draw.
 - The ``llm_fill`` absence policy (extra ``infill``): a causal language model (option
   ``model``, default ``Qwen/Qwen2.5-0.5B-Instruct``), or with ``self: true`` the explained
-  model, fills the blanks of each message. A reply that
-  changes a kept word is retried once above temperature 0, then replaced by the
-  ``roberta-base`` fill at temperature 0 and logged.
+  model, fills the blanks of each message. A reply that changes a kept word is retried
+  once above temperature 0, then replaced by the ``roberta-base`` fill at temperature 0
+  and logged.
 - Run archives keep the fill words of every coalition draw, and replays and ``rescore``
   read them instead of calling the fill model. The manifest records every absence-policy
   option under ``absence_options``. Older archives and manifests still load.

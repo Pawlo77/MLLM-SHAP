@@ -4,6 +4,7 @@
 """
 
 import logging
+import sys
 
 import pytest
 
@@ -105,12 +106,12 @@ def test_the_fill_model_is_the_option_or_the_explained_model() -> None:
     assert _fill_model(options, _context("transformers")) == ("explained/model", "abc")
 
 
-def test_a_missing_transformers_install_names_the_extra() -> None:
-    try:
-        import transformers  # noqa: F401
-    except ImportError:
-        with pytest.raises(BackendUnavailableError, match=r"mllm-shap\[infill\]"):
-            HfCausalLmFiller("model-that-does-not-exist-locally").complete("[BLANK]", 0)
+def test_a_missing_transformers_install_names_the_extra(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setitem(sys.modules, "torch", None)
+    with pytest.raises(BackendUnavailableError, match=r"mllm-shap\[infill\]"):
+        HfCausalLmFiller("model-that-does-not-exist-locally").complete("[BLANK]", 0)
 
 
 @pytest.mark.parametrize(
