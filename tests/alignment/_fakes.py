@@ -28,6 +28,15 @@ class FakeCtc:
         return lp
 
 
+class LanguageCtc(FakeCtc):
+    """FakeCtc of one other language, with a lower-case vocabulary."""
+
+    vocab: Mapping[str, int] = {key.lower(): label for key, label in VOCAB.items()}
+
+    def __init__(self, language: str) -> None:
+        self.language = language
+
+
 def speech() -> bytes:
     """Tone where ``FRAMES`` has a letter, silence elsewhere."""
     t = np.arange(FRAME) / RATE

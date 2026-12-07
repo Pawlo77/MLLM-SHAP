@@ -14,6 +14,7 @@ Newest first.
 
 | Date | Domain | Decision | Status |
 |---|---|---|---|
+| 2026-12-07 | alignment | [[Alignment decisions#2026-12-07 — Other languages through MMS adapters\|Other languages through MMS adapters]] | accepted |
 | 2026-12-07 | masking | [[Masking decisions#2026-12-07 — llm_fill asks for the missing words only\|llm_fill asks for the missing words only]] | accepted |
 | 2026-12-07 | masking | [[Masking decisions#2026-12-07 — Sampled fills are drawn per coalition draw and archived\|Sampled fills are drawn per coalition draw and archived]] | accepted |
 | 2026-10-18 | estimation | [[Estimation decisions#2026-10-18 — Stratified aggregation for mc\|Stratified aggregation for mc]] | accepted |

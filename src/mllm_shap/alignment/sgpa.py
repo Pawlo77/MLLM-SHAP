@@ -9,11 +9,12 @@ spectral flux), so a segment cut does not split a sound.
 @tested-by [[tests/alignment/test_sgpa.py]]
 """
 
+import functools
 import hashlib
 import itertools
 import logging
 import unicodedata
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from typing import Protocol
 
 import numpy as np
@@ -29,16 +30,28 @@ logger = logging.getLogger(__name__)
 DEFAULT_MODEL: str = "facebook/wav2vec2-base-960h"
 """English character-level CTC model used when no model is given."""
 
+MMS_MODEL: str = "facebook/mms-1b-all"
+"""Multilingual CTC model, one adapter per language, used for non-English speech."""
+
+MMS_REVISION: str = "3d33597edbdaaba14a8e858e2c8caa76e3cec0cd"
+"""Hub commit of ``MMS_MODEL`` whose adapters and vocabularies the aligner loads."""
+
 ALIGNMENT_CACHE_SIZE = 256
 """Alignments an aligner keeps, keyed by transcript tokens and audio content."""
 
 MIN_DURATION_S: float = 0.05
 """Shortest segment the aligner emits, in seconds."""
 
-_EDGE_WINDOW_S = 0.08  # search half-width around the first and last edge
-_GAP_PAD_S = 0.04  # extra search width on each side of a gap between tokens
+EDGE_WINDOW_S: float = 0.08
+"""Search half-width around the first and last edge, in seconds."""
+
+GAP_PAD_S: float = 0.04
+"""Extra search width on each side of a gap between tokens, in seconds."""
+
+SILENCE_RATIO: float = 0.5
+"""A cut needs RMS at most this share of its search window's mean RMS."""
+
 _FRAME, _HOP = 256, 64  # RMS and STFT window and hop, in samples
-_SILENCE_RATIO = 0.5  # a cut needs RMS at most this share of the window's mean
 
 
 class CtcModel(Protocol):
@@ -111,6 +124,72 @@ class Wav2Vec2Ctc:
             return log_probs
 
 
+@functools.lru_cache(maxsize=1)
+def _mms_checkpoint(model_id: str, revision: str | None, device: str) -> Wav2Vec2Ctc:
+    """The one multilingual checkpoint of a process; its adapter follows the clip."""
+    return Wav2Vec2Ctc(model_id, revision, device)
+
+
+class MmsCtc:
+    """One language of a multilingual Wav2Vec2 checkpoint with adapters, such as MMS.
+
+    Every ``MmsCtc`` of a process shares one loaded checkpoint; ``log_probs`` loads the
+    language's adapter when another one is active, so two threads must not align at
+    once.
+    """
+
+    def __init__(
+        self,
+        language: str,
+        model_id: str = MMS_MODEL,
+        revision: str | None = MMS_REVISION,
+        device: str = "cpu",
+    ) -> None:
+        """Load the checkpoint once and read ``language``'s vocabulary.
+
+        Args:
+            language: ISO 639-3 code of an adapter of the checkpoint, such as ``fra``.
+            model_id: Hugging Face id of the checkpoint.
+            revision: Hub commit of the checkpoint and its adapters.
+            device: Torch device the model runs on.
+
+        Raises:
+            ValueError: If the checkpoint has no vocabulary for ``language``.
+        """
+        self._checkpoint = _mms_checkpoint(model_id, revision, device)
+        self._language, self._revision = language, revision
+        tokenizer = self._checkpoint._processor.tokenizer
+        tokenizer.set_target_lang(language)
+        self.vocab: Mapping[str, int] = tokenizer.get_vocab()
+        self.blank_id: int = tokenizer.pad_token_id or 0
+        self.sample_rate: int = self._checkpoint.sample_rate
+
+    def log_probs(self, waveform: NDArray[np.float32]) -> NDArray[np.floating]:
+        """Switch to this language's adapter if needed, then run the model once."""
+        model = self._checkpoint._model
+        if model.target_lang != self._language:
+            model.load_adapter(self._language, revision=self._revision)
+        return self._checkpoint.log_probs(waveform)
+
+
+def _iso639_3(language: str) -> str:
+    """Return the ISO 639-3 code of an ISO 639-1 (``fr``) or 639-3 (``fra``) code.
+
+    Raises:
+        ValueError: If a two-letter code is not one ``lingua`` knows.
+    """
+    language = language.lower()
+    if len(language) != 2:
+        return language
+    lingua = require("lingua")
+    try:
+        code = lingua.IsoCode639_1.from_str(language)
+    except ValueError as exc:
+        msg = f"unknown ISO 639-1 language code {language!r}"
+        raise ValueError(msg) from exc
+    return str(lingua.Language.from_iso_code_639_1(code).iso_code_639_3.name.lower())
+
+
 class SpectrogramGuidedAligner:
     """Align transcript tokens to speech and refine their boundaries."""
 
@@ -120,14 +199,24 @@ class SpectrogramGuidedAligner:
         energy_weight: float = 0.8,
         flux_weight: float = 0.2,
         separator: str = "|",
+        edge_window_s: float = EDGE_WINDOW_S,
+        gap_pad_s: float = GAP_PAD_S,
+        silence_ratio: float = SILENCE_RATIO,
+        language_model: Callable[[str], CtcModel] = MmsCtc,
     ) -> None:
         """Configure the aligner.
 
         Args:
-            model: The CTC model; default :class:`Wav2Vec2Ctc` with ``DEFAULT_MODEL``.
+            model: The English CTC model; default :class:`Wav2Vec2Ctc` with
+                ``DEFAULT_MODEL``.
             energy_weight: Weight of normalised RMS energy in the boundary cost.
             flux_weight: Weight of normalised spectral flux in the boundary cost.
-            separator: The model's word-separator character.
+            separator: The models' word-separator character.
+            edge_window_s: Search half-width around the first and last edge.
+            gap_pad_s: Extra search width on each side of a gap between tokens.
+            silence_ratio: Largest share of the window's mean RMS a cut may have.
+            language_model: Builds the CTC model of any other language from its
+                ISO 639-3 code, once per language.
 
         Raises:
             ValueError: If a weight is negative or both are zero.
@@ -138,18 +227,27 @@ class SpectrogramGuidedAligner:
         self.model = model if model is not None else Wav2Vec2Ctc()
         self._weights = (energy_weight, flux_weight)
         self._separator = separator
-        self._done: dict[tuple[tuple[str, ...], str, bool], list[AudioSegment]] = {}
+        self._edge_window_s, self._gap_pad_s = edge_window_s, gap_pad_s
+        self._silence_ratio = silence_ratio
+        self._language_model = language_model
+        self._models: dict[str, CtcModel] = {"eng": self.model}
+        self._done: dict[
+            tuple[tuple[str, ...], str, bool, str], list[AudioSegment]
+        ] = {}
 
     def align(
         self,
         transcript: str | Sequence[str],
         audio: AudioPart,
         attach_audio: bool = False,
+        language: str = "en",
     ) -> list[AudioSegment]:
         """Return one segment per token of ``transcript`` the model can spell.
 
         A string is split on whitespace. Tokens without a character in the model's
-        vocabulary (punctuation, for example) have no segment.
+        vocabulary (punctuation, for example) have no segment. ``language`` (ISO 639-1
+        or 639-3, not ``auto``) picks the model: English uses ``model``, any other
+        language ``language_model``.
 
         Raises:
             ValueError: If no token has a character the model knows, or the audio
@@ -157,22 +255,25 @@ class SpectrogramGuidedAligner:
         """
         tokens = transcript.split() if isinstance(transcript, str) else list(transcript)
         data = audio.data()
+        code = _iso639_3(language)
         # Alignment is deterministic, and one prompt is explained many times.
-        key = (tuple(tokens), hashlib.sha256(data).hexdigest(), attach_audio)
+        key = (tuple(tokens), hashlib.sha256(data).hexdigest(), attach_audio, code)
         if key in self._done:
             return list(self._done[key])
-        segments = self._align(tokens, data, attach_audio)
+        if code not in self._models:
+            self._models[code] = self._language_model(code)
+        segments = self._align(tokens, data, attach_audio, self._models[code])
         if len(self._done) >= ALIGNMENT_CACHE_SIZE:
             self._done.pop(next(iter(self._done)))
         self._done[key] = segments
         return list(segments)
 
     def _align(
-        self, tokens: list[str], data: bytes, attach_audio: bool
+        self, tokens: list[str], data: bytes, attach_audio: bool, model: CtcModel
     ) -> list[AudioSegment]:
-        targets, owners = self._targets(tokens)
+        targets, owners = self._targets(tokens, model.vocab)
         waveform, rate = decode_audio(data)
-        model_rate = self.model.sample_rate
+        model_rate = model.sample_rate
         model_wave = (
             waveform
             if rate == model_rate
@@ -180,9 +281,9 @@ class SpectrogramGuidedAligner:
                 waveform, orig_sr=rate, target_sr=model_rate
             )
         )
-        log_probs = self.model.log_probs(model_wave)
+        log_probs = model.log_probs(model_wave)
         spans = target_spans(
-            forced_align(log_probs, targets, self.model.blank_id), log_probs, targets
+            forced_align(log_probs, targets, model.blank_id), log_probs, targets
         )
         seconds_per_frame = len(model_wave) / len(log_probs) / model_rate
         rough: dict[int, list[tuple[float, float, float]]] = {}
@@ -201,9 +302,10 @@ class SpectrogramGuidedAligner:
             for i, k in enumerate(kept)
         ]
 
-    def _targets(self, tokens: list[str]) -> tuple[list[int], list[int]]:
+    def _targets(
+        self, tokens: list[str], vocab: Mapping[str, int]
+    ) -> tuple[list[int], list[int]]:
         """Return the label ids to align and each label's token (-1: separator)."""
-        vocab = self.model.vocab
         targets: list[int] = []
         owners: list[int] = []
         for index, token in enumerate(tokens):
@@ -228,18 +330,18 @@ class SpectrogramGuidedAligner:
         rate: int,
     ) -> list[tuple[float, bool]]:
         """Refined first start, shared token boundaries and last end."""
-        edges = [self._refine(waveform, rate, tokens[0][0][0], _EDGE_WINDOW_S)]
+        edges = [self._refine(waveform, rate, tokens[0][0][0], self._edge_window_s)]
         for left, right in itertools.pairwise(tokens):
             gap_start, gap_end = left[-1][1], right[0][0]
             time, refined = self._refine(
                 waveform,
                 rate,
                 (gap_start + gap_end) / 2,
-                (gap_end - gap_start) / 2 + _GAP_PAD_S,
+                (gap_end - gap_start) / 2 + self._gap_pad_s,
             )
             edges.append((float(np.clip(time, gap_start, gap_end)), refined))
         end = min(tokens[-1][-1][1], len(waveform) / rate)
-        edges.append(self._refine(waveform, rate, end, _EDGE_WINDOW_S))
+        edges.append(self._refine(waveform, rate, end, self._edge_window_s))
         return edges
 
     def _refine(
@@ -257,7 +359,7 @@ class SpectrogramGuidedAligner:
         energy, change = self._weights
         cost = energy * _normalised(rms) + change * _normalised(flux)
         best = int(np.argmin(cost))
-        if rms[best] > _SILENCE_RATIO * float(np.mean(rms)):
+        if rms[best] > self._silence_ratio * float(np.mean(rms)):
             return time, False
         return (first + best * _HOP) / rate, True
 
@@ -294,17 +396,26 @@ class SpectrogramGuidedAligner:
 
 
 def _spellable(token: str, vocab: Mapping[str, int], separator: str) -> list[str]:
-    """Characters of ``token`` the model emits, without diacritics, case-matched."""
-    plain = "".join(
-        c
-        for c in unicodedata.normalize("NFD", token)
-        if unicodedata.category(c) != "Mn"
-    )
+    """Characters of ``token`` the model emits, case-matched.
+
+    Each character (after NFC) is tried as written, in lower and in upper case; only
+    when none of those is in ``vocab`` are its diacritics stripped and the letters
+    left tried the same way.
+    """
     chars = []
-    for char in plain:
-        match = char if char in vocab else char.upper()
-        if match in vocab and match != separator:
-            chars.append(match)
+    for char in unicodedata.normalize("NFC", token):
+        bases = [char]
+        if not any(c in vocab for c in (char, char.lower(), char.upper())):
+            bases = [
+                c
+                for c in unicodedata.normalize("NFD", char)
+                if unicodedata.category(c) != "Mn"
+            ]
+        for base in bases:
+            cased = (base, base.lower(), base.upper())
+            match = next((c for c in cased if c in vocab), None)
+            if match is not None and match != separator:
+                chars.append(match)
     return chars
 
 
