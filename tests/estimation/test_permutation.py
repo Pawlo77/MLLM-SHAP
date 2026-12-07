@@ -3,6 +3,8 @@
 @see [[src/mllm_shap/estimation/permutation.py]]
 """
 
+import logging
+
 import numpy as np
 import pytest
 
@@ -227,3 +229,31 @@ def test_one_player_gets_the_whole_gap() -> None:
     masks = list(estimator.sample_masks(_players(1), 1.0, False, 0))
     values = estimator.estimate_attributions(masks, [3.0, 1.0], OwenAggregator())
     assert values == [2.0]
+
+
+def test_no_complete_ordering_gives_zeros_without_intervals(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    estimator = _owen_estimator([[0, 1, 2], [3, 4, 5]], 0)
+    masks = list(estimator.sample_masks(_players(6), 4 / 64, False, 0))
+    payoffs = [float(sum(mask.present)) for mask in masks]
+    with caplog.at_level(logging.WARNING, logger="mllm_shap"):
+        values = estimator.estimate_attributions(masks, payoffs, OwenAggregator())
+    errors = estimator.standard_errors(masks, payoffs, OwenAggregator())
+    assert values == [0.0] * 6
+    assert errors == [float("inf")] * 6
+    assert "no complete ordering" in caplog.text
+
+
+def test_one_ordering_has_no_interval() -> None:
+    estimator = _owen_estimator([[0, 1, 2], [3, 4, 5]], 0)
+    estimator.antithetic = False
+    # The grand and empty coalitions plus the five proper prefixes of one ordering.
+    masks = list(estimator.sample_masks(_players(6), 7 / 64, False, 0))
+    payoffs = [float(sum(mask.present)) for mask in masks]
+    values = estimator.estimate_attributions(masks, payoffs, OwenAggregator())
+    assert values == pytest.approx([1.0] * 6)
+    assert (
+        estimator.standard_errors(masks, payoffs, OwenAggregator())
+        == [float("inf")] * 6
+    )
