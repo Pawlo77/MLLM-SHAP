@@ -130,6 +130,8 @@ nitpick_ignore_regex: list[tuple[str, str]] = [
     ("py:obj", r"typing\.Annotated\[(float|int)"),
     # ``TransformersOptions.dtype`` expands to ``Literal['auto', ...]``.
     ("py:obj", r"typing\.Literal\['auto'"),
+    # ``PhraseOptions.words`` expands to ``Literal['tokens', ...]``.
+    ("py:obj", r"typing\.Literal\['tokens'"),
 ]
 
 linkcheck_ignore = [
