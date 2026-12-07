@@ -141,8 +141,10 @@ api = [
 ]
 # Audio decoding (soundfile) and boundary refinement and resampling (librosa) for
 # mllm_shap.alignment; the Wav2Vec2 model itself comes from the transformers extra.
+# lingua: the transcript language behind SgpaOptions(language="auto").
 audio = [
     "librosa>=0.11.0",
+    "lingua-language-detector>=2.0.2",
     "soundfile>=0.13.0",
 ]
 # Pillow: image players, image fills and the image mock backend.

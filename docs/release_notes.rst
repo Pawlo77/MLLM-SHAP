@@ -8,6 +8,24 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- ``sgpa_segments`` aligns other languages than English. Option ``language`` (default
+  ``en``, a code or ``auto``) and ``AudioPart.language`` pick the model; non-English
+  clips use :class:`~mllm_shap.alignment.MmsCtc` (``facebook/mms-1b-all`` adapters).
+  ``auto`` detects the language from the transcript with ``lingua`` (now in the
+  ``audio`` extra), only among ``detect_languages`` when set, and falls back to English
+  below ``detect_min_confidence``.
+- Options ``edge_window_s``, ``gap_pad_s`` and ``silence_ratio`` set the boundary search;
+  their defaults keep today's boundaries.
+
+Changed
+~~~~~~~
+
+- Characters keep their accents and case when the alignment model's vocabulary holds
+  them; English targets are unchanged.
+
 .. _release-0-11-5:
 
 0.11.5 (2026-12-03)

@@ -33,7 +33,7 @@ from mllm_shap.masking.policies import (
     PadPolicy,
 )
 from mllm_shap.plugins import default_registry
-from tests.alignment._fakes import FRAME, FRAMES, RATE, FakeCtc, speech
+from tests.alignment._fakes import FRAME, FRAMES, RATE, FakeCtc, LanguageCtc, speech
 
 
 def _snapshot(transcript: str = "ab — c") -> ConversationSnapshot:
@@ -210,8 +210,126 @@ def test_options_reach_the_default_aligner() -> None:
 
     options = SgpaOptions(model_id="m", revision="r", device="cpu", flux_weight=0.5)
     assert (options.model_id, options.revision, options.flux_weight) == ("m", "r", 0.5)
+    assert (options.language, options.detect_min_confidence) == ("en", 0.9)
+    assert options.detect_languages == []
+    assert (options.edge_window_s, options.gap_pad_s, options.silence_ratio) == (
+        0.08,
+        0.04,
+        0.5,
+    )
     with pytest.raises(ValueError, match="greater than or equal"):
         SgpaOptions(energy_weight=-1.0)
+
+
+def test_search_widths_reach_the_default_aligner(monkeypatch) -> None:
+    from mllm_shap.alignment import partitions
+    from mllm_shap.plugins.context import PluginContext
+
+    monkeypatch.setattr(partitions, "Wav2Vec2Ctc", lambda *a: FakeCtc())
+    partitions.default_aligner.cache_clear()
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock", "model_id": "stub"},
+        "explanation": {"players": "sgpa_segments"},
+    })
+    context = PluginContext(config=config, options={"gap_pad_s": 0.0})
+    aligner = SgpaSegmentPartitioner(context)._get_aligner()
+    partitions.default_aligner.cache_clear()
+    assert aligner._gap_pad_s == 0.0
+
+
+def _languages(*clip_languages: str | None, **options: object) -> list[str]:
+    """Return the model language of every clip of a one-message-per-clip snapshot."""
+    from mllm_shap.plugins.context import PluginContext
+
+    heard: list[str] = []
+
+    class English(FakeCtc):
+        def log_probs(self, waveform: np.ndarray) -> np.ndarray:
+            heard.append("eng")
+            return super().log_probs(waveform)
+
+    class Other(LanguageCtc):
+        def log_probs(self, waveform: np.ndarray) -> np.ndarray:
+            heard.append(self.language)
+            return super().log_probs(waveform)
+
+    messages = tuple(
+        Message(
+            role=Role.USER,
+            content=(TextPart("ab c"), AudioPart(speech(), RATE, language)),
+        )
+        for language in clip_languages
+    )
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock", "model_id": "stub"},
+        "explanation": {"players": "sgpa_segments"},
+    })
+    aligner = SpectrogramGuidedAligner(English(), language_model=Other)
+    SgpaSegmentPartitioner(
+        PluginContext(config=config, options=options), aligner=aligner
+    ).partition(ConversationSnapshot.from_turns((Turn(messages=messages),)))
+    return heard
+
+
+def test_mixed_snapshot_aligns_each_clip_with_its_own_model() -> None:
+    assert _languages(None, "fr", "pol") == ["eng", "fra", "pol"]
+
+
+def test_the_clip_language_wins_over_the_option() -> None:
+    assert _languages("en", None, language="spa") == ["eng", "spa"]
+
+
+def test_auto_detects_each_clip_language_from_its_transcript(monkeypatch) -> None:
+    """With the detector stubbed, ``auto`` uses its result per clip."""
+    from mllm_shap.alignment import partitions
+
+    monkeypatch.setattr(partitions, "detect_language", lambda *_: "fra")
+    assert _languages(None, "en", language="auto") == ["fra", "eng"]
+
+
+@pytest.mark.parametrize(
+    ("transcript", "language"),
+    [
+        ("Peux-tu m'expliquer pourquoi le ciel est bleu ?", "fra"),
+        ("Napisz krótki wiersz o morzu w nocy.", "pol"),
+    ],
+)
+def test_detection_names_a_clear_transcript_language(
+    transcript: str, language: str
+) -> None:
+    pytest.importorskip("lingua")
+    from mllm_shap.alignment.partitions import detect_language
+
+    assert detect_language(transcript, 0.9, "clip") == language
+
+
+def test_detection_chooses_only_among_the_given_languages() -> None:
+    pytest.importorskip("lingua")
+    from mllm_shap.alignment.partitions import detect_language
+
+    polish = "Napisz krótki wiersz o morzu w nocy."
+    assert detect_language(polish, 0.0, "clip", ("en", "fra")) in {"eng", "fra"}
+
+
+@pytest.mark.parametrize("languages", [("en", "zzz"), ("en", "xx")])
+def test_detection_rejects_an_unknown_language_code(languages: tuple[str, ...]) -> None:
+    pytest.importorskip("lingua")
+    from mllm_shap.alignment.partitions import detect_language
+
+    with pytest.raises(ValueError, match="language"):
+        detect_language("hello there", 0.9, "clip", languages)
+
+
+@pytest.mark.parametrize("transcript", ["taxi hotel", "le menu", "no sé", "Paris"])
+def test_an_ambiguous_transcript_falls_back_to_english_with_a_warning(
+    transcript: str, caplog: pytest.LogCaptureFixture
+) -> None:
+    pytest.importorskip("lingua")
+    from mllm_shap.alignment.partitions import detect_language
+
+    with caplog.at_level("WARNING"):
+        assert detect_language(transcript, 0.9, "s:0:1 clip 0") == "eng"
+    assert "s:0:1 clip 0" in caplog.text
 
 
 def test_text_roles_add_word_players_of_text_messages() -> None:
