@@ -110,6 +110,7 @@ nitpick_ignore: list[tuple[str, str]] = [
     ("py:class", "mllm_shap.estimation._shared._SnapshotEstimator"),
     # PEP 695 ``type`` aliases get no autodoc entry to link to.
     ("py:class", "mllm_shap.pipeline.config.Group"),
+    ("py:class", "mllm_shap.domain.players.GroupTree"),
 ]
 nitpick_ignore_regex: list[tuple[str, str]] = [
     # Numeric bounds of the same pydantic constraints (``0.0``, ``1.0``).
