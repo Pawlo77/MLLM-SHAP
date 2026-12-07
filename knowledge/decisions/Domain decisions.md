@@ -26,7 +26,7 @@ Consequences: tested properties ([[estimation]]):
 
 - Efficiency: the values add up to `v(N) - v(∅)`.
 - Quotient game: a top-level group's values add up to its Shapley value in the game of the top-level groups.
-- Every player in its own group, or all in one group, gives the Shapley value.
+- Every player in its own group, or all in one flat group, gives the Shapley value.
 - With Harsanyi dividends zero on sets of three or more players, Owen equals Shapley for every grouping.
 
 Rejected: SyntaxShap and HEDGE averages over tree-allowed coalitions (not efficient); masking a group as one unit (another game).
