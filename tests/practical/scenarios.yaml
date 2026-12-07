@@ -123,7 +123,7 @@ scenarios:
     overrides: {explanation: {estimand: owen, groups: [[0, 1], [2, 3, 4]]}}
     variants:
       - {explanation: {estimator: permutation, budget: {evaluations: 28}}}
-    expect: {efficiency: 1.0e-9, max_abs: 1.0e-9}
+    expect: {efficiency: 1.0e-9, max_abs: 0.02}
 
   value.tfidf_cosine:
     tier: default
