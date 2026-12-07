@@ -5,6 +5,7 @@
 
 import logging
 import sys
+from types import ModuleType
 
 import pytest
 
@@ -109,7 +110,8 @@ def test_the_fill_model_is_the_option_or_the_explained_model() -> None:
 def test_a_missing_transformers_install_names_the_extra(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setitem(sys.modules, "torch", None)
+    monkeypatch.setitem(sys.modules, "torch", ModuleType("torch"))
+    monkeypatch.setitem(sys.modules, "transformers", None)
     with pytest.raises(BackendUnavailableError, match=r"mllm-shap\[infill\]"):
         HfCausalLmFiller("model-that-does-not-exist-locally").complete("[BLANK]", 0)
 

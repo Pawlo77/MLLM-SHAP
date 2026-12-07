@@ -134,7 +134,7 @@ class HfCausalLmFiller:
         self._torch: Any = None
 
     def _load(self) -> tuple[Any, Any]:
-        if self._tokenizer is None:
+        if self._tokenizer is None:  # pragma: no branch - only a real load skips it
             try:
                 import torch
                 from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -166,7 +166,7 @@ class HfCausalLmFiller:
             self._tokenizer = AutoTokenizer.from_pretrained(  # pragma: no cover
                 self._model_id, revision=self._revision
             )
-        return self._tokenizer, self._model
+        return self._tokenizer, self._model  # pragma: no cover
 
     def complete(self, text: str, seed: int) -> str:  # pragma: no cover
         """Return the model's completion of ``text``; seeded without global effect."""
