@@ -15,6 +15,7 @@ from ..estimation.complementary import ComplementaryEstimator
 from ..estimation.estimands import (
     BanzhafAggregator,
     BetaShapleyAggregator,
+    OwenAggregator,
     ShapleyAggregator,
     WeightedBanzhafAggregator,
 )
@@ -41,6 +42,7 @@ from ..masking.partitions import (
     SentencePartitioner,
     TokenPartitioner,
 )
+from ..masking.phrases import PhrasePartitioner
 from ..masking.policies import DeletePolicy, NeutralPolicy, PadPolicy
 from ..value.bertscore import BertScoreValue
 from ..value.contrastive import ContrastiveValue, LabelMarginValue
@@ -76,6 +78,7 @@ BUILTIN_PLUGINS: dict[PluginGroup, dict[str, PluginFactory]] = {
         "banzhaf": BanzhafAggregator,
         "beta_shapley": BetaShapleyAggregator,
         "weighted_banzhaf": WeightedBanzhafAggregator,
+        "owen": OwenAggregator,
     },
     PluginGroup.VALUE_FNS: {
         "tfidf_cosine": TfIdfCosineValue,
@@ -117,6 +120,7 @@ BUILTIN_PLUGINS: dict[PluginGroup, dict[str, PluginFactory]] = {
         "uniform_segments": UniformSegmentPartitioner,
         "image_grid": ImageGridPartitioner,
         "image_boxes": ImageBoxPartitioner,
+        "phrases": PhrasePartitioner,
     },
     PluginGroup.ABSENCE_POLICIES: {
         "delete": DeletePolicy,

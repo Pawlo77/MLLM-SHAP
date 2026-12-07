@@ -9,11 +9,13 @@ import hashlib
 import math
 from pathlib import Path
 from types import TracebackType
-from typing import Self, cast
+from typing import Any, Self, cast
 
 from ..domain.conversation import ConversationSnapshot
+from ..domain.estimands import Estimand
 from ..domain.players import PlayerSet
 from ..errors import ConfigError
+from ..estimation.estimands.owen import group_lists, group_tree
 from ..masking.hierarchy import coarse_player_set, group_players, refined_player_set
 from ..plugins import (
     PluginContext,
@@ -286,7 +288,8 @@ class ExplainRunner:
     ) -> ExplainContext:
         if player_set is None:
             player_set = self._partition(snapshot)
-        explanation = self._config.explanation
+        config = self._run_config(player_set)
+        explanation = config.explanation
         num_players = player_set.num_players
         budget = explanation.budget
         # Every builtin estimator plans about fraction * 2^n coalitions, or the
@@ -313,9 +316,9 @@ class ExplainRunner:
         # written, so a changed estimator, policy, value function or seed never
         # shares an archive with an older run, while ``archive.on_exists``
         # still targets the run it is meant to overwrite.
-        identity = self._config.model_copy(
+        identity = config.model_copy(
             update={
-                "explanation": self._config.explanation.model_copy(
+                "explanation": config.explanation.model_copy(
                     update={"archive": ArchiveConfig()}
                 )
             }
@@ -330,7 +333,7 @@ class ExplainRunner:
         ).hexdigest()[:12]
         run_id = f"{snapshot.snapshot_id[:16]}-{digest}"
         return ExplainContext(
-            config=self._config,
+            config=config,
             snapshot=snapshot,
             player_set=player_set,
             registry=self._registry,
@@ -338,6 +341,24 @@ class ExplainRunner:
             archive_root=self._resolve_archive_root(run_id),
             telemetry=self._telemetry,
             progress=self._progress,
+        )
+
+    def _run_config(self, player_set: PlayerSet) -> ExplainConfig:
+        """Return the config with the partition's grouping filled in for ``owen``.
+
+        Raises:
+            ConfigError: If the grouping does not hold each player once, or an
+                ``owen`` run has no grouping from the config or the partition.
+        """
+        explanation = self._config.explanation
+        if explanation.estimand is not Estimand.OWEN:
+            return self._config
+        groups: list[Any] | None = explanation.groups
+        if groups is None and player_set.groups is not None:
+            groups = group_lists(player_set.groups)
+        group_tree(groups, player_set.num_players)
+        return self._config.model_copy(
+            update={"explanation": explanation.model_copy(update={"groups": groups})}
         )
 
     def _resolve_archive_root(self, run_id: str) -> Path | None:

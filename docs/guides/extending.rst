@@ -17,6 +17,7 @@ Optional extras
    pip install "mllm-shap[proxy]"           # scikit-learn: the ProxySHAP estimator
    pip install "mllm-shap[infill]"          # masked language model of the infill policy
    pip install "mllm-shap[interactions]"    # shapiq: exact pairwise interactions
+   pip install "mllm-shap[syntax]"          # spaCy: the phrases partition
    pip install "mllm-shap[audio]"           # audio decoding and alignment
    pip install "mllm-shap[semantic]"        # encoders of embedding_cosine, bertscore,
                                             # nli_logodds and semascore

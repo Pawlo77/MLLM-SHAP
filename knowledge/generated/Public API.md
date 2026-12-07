@@ -69,9 +69,11 @@ parent: "[[mllm-shap]]"
 | `NeymanEstimator` | [[src/mllm_shap/estimation/neyman.py]] | Two-phase complementary estimator with Neyman coalition-size allocation. |
 | `NliLogOddsValue` | [[src/mllm_shap/value/nli.py]] | Score the log-odds that the two answers entail each other. |
 | `ObservabilitySink` | [[src/mllm_shap/runtime/telemetry.py]] | Protocol for recording explain pipeline stage spans. |
+| `OwenAggregator` | [[src/mllm_shap/estimation/estimands/owen.py]] | Aggregate a full coalition table into Owen values of ``explanation.groups``. |
 | `PadPolicy` | [[src/mllm_shap/masking/policies.py]] | Replace absent players with a fixed mask placeholder. |
 | `PairwiseInteractions` | [[src/mllm_shap/pipeline/interactions.py]] | Order-2 interaction values between the players of one run. |
 | `PermutationEstimator` | [[src/mllm_shap/estimation/permutation.py]] | Sample orderings, evaluate their prefixes and delegate to the estimand. |
+| `PhrasePartitioner` | [[src/mllm_shap/masking/phrases.py]] | Group word players into phrases, sentences and messages. |
 | `PlayerSet` | [[src/mllm_shap/domain/players.py]] | Ordered explainability players aligned with coalition masks. |
 | `PlayerSpan` | [[src/mllm_shap/domain/players.py]] | Where one player sits in the conversation it was partitioned from. |
 | `PluginConflictError` | [[src/mllm_shap/errors.py]] | Raised when a plugin name is registered twice without ``replace=True``. |

@@ -48,6 +48,7 @@ from .estimation.complementary import ComplementaryEstimator
 from .estimation.estimands import (
     BanzhafAggregator,
     BetaShapleyAggregator,
+    OwenAggregator,
     ShapleyAggregator,
     WeightedBanzhafAggregator,
 )
@@ -74,6 +75,7 @@ from .masking import (
     MessagePartitioner,
     NeutralPolicy,
     PadPolicy,
+    PhrasePartitioner,
     SentencePartitioner,
     TokenPartitioner,
 )
@@ -197,9 +199,11 @@ __all__ = [
     "NeymanEstimator",
     "NliLogOddsValue",
     "ObservabilitySink",
+    "OwenAggregator",
     "PadPolicy",
     "PairwiseInteractions",
     "PermutationEstimator",
+    "PhrasePartitioner",
     "PlayerSet",
     "PlayerSpan",
     "PluginConflictError",
