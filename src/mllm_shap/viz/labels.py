@@ -9,6 +9,7 @@ from collections.abc import Sequence
 
 from ..domain.conversation import ConversationSnapshot
 from ..domain.players import PlayerSet
+from ..estimation.estimands.owen import group_tree, leaves
 
 
 def token_labels(
@@ -33,6 +34,18 @@ def token_labels(
             msg = "player set does not align with the snapshot"
             raise ValueError(msg)
     return tuple(span.display_label for span in player_set.spans)
+
+
+def group_labels(labels: Sequence[str], groups: Sequence[object]) -> tuple[str, ...]:
+    """Prefix each label with the 1-based number of its top-level group.
+
+    Raises:
+        ConfigError: If ``groups`` does not hold each label's index once.
+    """
+    tree = group_tree(groups, len(labels))
+    children = tree if isinstance(tree, tuple) else (tree,)
+    number = {p: g for g, child in enumerate(children, 1) for p in leaves(child)}
+    return tuple(f"[{number[i]}] {label}" for i, label in enumerate(labels))
 
 
 def check_attribution(labels: Sequence[str], values: Sequence[float]) -> None:

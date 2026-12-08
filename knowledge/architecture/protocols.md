@@ -5,7 +5,7 @@ domain: protocols
 parent: "[[mllm-shap]]"
 tags: [architecture, protocols]
 created: 2026-10-07
-updated: 2026-11-29
+updated: 2026-12-07
 related-code:
   - "[[src/mllm_shap/protocols/__init__.py]]"
   - "[[src/mllm_shap/protocols/backend.py]]"
@@ -32,7 +32,7 @@ related-code:
 - `EstimatorStrategy`: `name`, `bind_snapshot`, `sample_masks(player_set, budget_fraction, include_minimal_masks, seed)`, `estimate_attributions(masks, payoffs, aggregator)` ([[estimation|Estimator]]); `TwoPhaseEstimator`: `begin_allocation(masks, payoffs)`, `sample_allocation_masks()`; `ProvidesStandardErrors`: `standard_errors(masks, payoffs, aggregator)`, implemented by `mc` and `exact`.
 - `EstimandAggregator`: `estimand`, `coalition_weight(size, n)`, `aggregate(masks, payoffs)` ([[estimation|Estimand]]).
 - `ValueFunction`: `name`, `score(base, candidate)` ([[value|Value function]]); `ValueInfo` is the contract each built-in declares as `info`.
-- `AbsencePolicy`: `name`, `apply(snapshot, players, mask)` ([[masking|Absence policy]]); `PlayerPartitioner`: `name`, `partition(snapshot) -> PlayerSet` with spans ([[masking|Partition]]).
+- `AbsencePolicy`: `name`, `apply(snapshot, players, mask)` ([[masking|Absence policy]]); `RecordsFills`: `apply_draw(snapshot, players, mask, draw, fills=None) -> (snapshot, Fills)` for fill policies whose words depend on the draw; `PlayerPartitioner`: `name`, `partition(snapshot) -> PlayerSet` with spans ([[masking|Partition]]).
 - `Normalizer`, `AttributionRenderer`, `EmbeddingProvider`.
 - `protocols/plugin.py`: `PluginOptions` (pydantic model with `extra="forbid"`, strict types, frozen; the base class accepts no keys) and `DeclaresPluginOptions` (a plugin class with an `options_model` class variable) ([[Plugin options]]).
 

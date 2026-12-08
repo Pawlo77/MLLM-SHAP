@@ -7,8 +7,9 @@ import pytest
 
 from mllm_shap.domain.conversation import ConversationSnapshot, Message, Turn
 from mllm_shap.domain.enums import Role
+from mllm_shap.errors import ConfigError
 from mllm_shap.masking.partitions import TokenPartitioner
-from mllm_shap.viz.labels import token_labels
+from mllm_shap.viz.labels import group_labels, token_labels
 
 
 def _snapshot(text: str) -> ConversationSnapshot:
@@ -38,3 +39,10 @@ def test_token_labels_prefix_the_speaker() -> None:
     ))
     player_set = TokenPartitioner().partition(snapshot)
     assert token_labels(snapshot, player_set) == ("bob: hi", "bob: there")
+
+
+def test_group_labels_number_the_top_level_groups() -> None:
+    labels = group_labels(("a", "b", "c", "d"), [[0, [1, 3]], 2])
+    assert labels == ("[1] a", "[1] b", "[2] c", "[1] d")
+    with pytest.raises(ConfigError, match="exactly once"):
+        group_labels(("a", "b"), [[0], [0]])

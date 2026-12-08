@@ -5,7 +5,7 @@ domain: domain
 parent: "[[mllm-shap]]"
 tags: [architecture, domain]
 created: 2026-10-07
-updated: 2026-11-29
+updated: 2026-12-07
 related-code:
   - "[[src/mllm_shap/domain/__init__.py]]"
   - "[[src/mllm_shap/domain/coalition.py]]"
@@ -26,16 +26,16 @@ related-code:
 
 ## Public surface
 
-- `TextPart(text)`, `AudioPart(source, sample_rate)` and `ImagePart(source)` (`source` is a path or bytes; `data()` reads it), `ContentPart` union ([[Message]]).
+- `TextPart(text)`, `AudioPart(source, sample_rate, language=None)` and `ImagePart(source)` (`source` is a path or bytes; `data()` reads it), `ContentPart` union ([[Message]]).
 - `Message(role, text=... | content=..., speaker=None)`: `content` is a tuple of parts; `text` joins the non-empty text parts with spaces. `with_text(text)` merges the text parts into one, `with_text_parts(texts)` replaces each in place, and `with_media(media, index=0)` replaces the `index`-th part of the media's type.
 - `Message.speaker` must be a non-empty single line ([[Domain decisions#2026-10-08 — Speaker rendered into the message content|speaker]]).
 - `Turn(messages)`; `ConversationSnapshot(turns, snapshot_id)` ([[Snapshot]]): `from_turns` derives `snapshot_id` (first 16 hex characters of a SHA-256 over every message; text-only messages hash role and text as before 0.1.18, other messages hash every part, audio by the SHA-256 of its bytes; a speaker is hashed only when set); `messages()` flattens the turns.
-- `ConversationSnapshot.from_json(text)` / `to_json(indent=2)` with the `SnapshotPayload`, `TurnPayload`, `MessagePayload` TypedDicts: `{"turns": [{"messages": [{"role", "text" or "content", "speaker"?}]}]}` plus an optional `snapshot_id` when it is not the content-derived one. `content` lists `PartPayload` parts: `text`, or `audio` with `sample_rate` and either `path` (resolved against `from_json(base_dir=...)`) or base64 `data`; shape errors raise `TypeError`, bad JSON, roles or empty turns raise `ValueError`.
-- `PlayerSpan(message_index, start, end, text, speaker=None, label=None, samples=None, region=None, part=0)` with `display_label`; `samples` is the sample range of an audio player and `region` the pixel box of an image player, in the `part`-th part of that type ([[Player span]]); `PlayerSet(player_ids, spans=(), hidden_text=())` with `num_players`; `hidden_text` lists messages whose text policies drop (alignment-only transcripts).
+- `ConversationSnapshot.from_json(text)` / `to_json(indent=2)` with the `SnapshotPayload`, `TurnPayload`, `MessagePayload` TypedDicts: `{"turns": [{"messages": [{"role", "text" or "content", "speaker"?}]}]}` plus an optional `snapshot_id` when it is not the content-derived one. `content` lists `PartPayload` parts: `text`, or `audio` with `sample_rate`, an optional `language` and either `path` (resolved against `from_json(base_dir=...)`) or base64 `data`. The snapshot id hashes `language` only when set; shape errors raise `TypeError`, bad JSON, roles or empty turns raise `ValueError`.
+- `PlayerSpan(message_index, start, end, text, speaker=None, label=None, samples=None, region=None, part=0)` with `display_label`; `samples` is the sample range of an audio player and `region` the pixel box of an image player, in the `part`-th part of that type ([[Player span]]); `PlayerSet(player_ids, spans=(), hidden_text=(), groups=None)` with `num_players`; `groups` is a `GroupTree` of nested player indices a partition found; `hidden_text` lists messages whose text policies drop (alignment-only transcripts).
 - `CoalitionMask(present)`: `from_sequence`, `coalition_size()`, `validate_against(player_set)` ([[masking]]).
 - `GenerationRecord`: `text`, `text_token_rows`, `audio_token_rows`, `logprobs` (`None` when the backend returned none), `embedding`, `contextual_embedding`, `forced` (continuation text to `ForcedScore`: token logprobs and optional top-`k` ids and logprobs) and `audio_path`.
 - `domain/config.py`: `GenerationConfig(max_new_tokens=128, temperature=0.0, top_k=1, compute_embeddings=False, num_samples=1, content_order="legacy")` (`in_order` sends each part where it stands and joins the key), `DedupConfig(enabled="auto")`, `KvCacheConfig(enabled=False, max_entries=8)`; also importable from `mllm_shap.pipeline.config`.
-- `Estimand` (`shapley`, `banzhaf`), `EstimandWire`, `estimand_to_wire` ([[estimation|Estimand]]); `Role` (`user`, `assistant`, `system`) and `RoleName`, the same values as a `Literal` for plugin options (`roles`, `text_roles`); `EmbeddingMode` (`static`, `contextual`); `CooperativeGame(player_set)`.
+- `Estimand` (`shapley`, `banzhaf`, `beta_shapley`, `weighted_banzhaf`, `owen`), `EstimandWire`, `estimand_to_wire` ([[estimation|Estimand]]); `Role` (`user`, `assistant`, `system`) and `RoleName`, the same values as a `Literal` for plugin options (`roles`, `text_roles`); `EmbeddingMode` (`static`, `contextual`); `CooperativeGame(player_set)`.
 
 ## Data flow
 

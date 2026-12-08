@@ -75,6 +75,9 @@ class RunManifestPayload(TypedDict):
     absence_policy: str
     """Registered absence policy used to render masked snapshots."""
 
+    absence_options: dict[str, object]
+    """Every option of the absence policy, defaults included."""
+
     players: str
     """Registered partition plugin that defined the players."""
 
@@ -132,6 +135,10 @@ class RunManifest:
     absence_policy: str = ""
     """Registered absence policy used to render masked snapshots."""
 
+    absence_options: Mapping[str, object] = field(default_factory=dict)
+    """Every option of the absence policy, defaults included (fill model,
+    temperature, seed); empty in manifests written before 0.12.0."""
+
     players: str = ""
     """Registered partition plugin that defined the players."""
 
@@ -179,6 +186,7 @@ class RunManifest:
             "value_fn": self.value_fn,
             "normalizer": self.normalizer,
             "absence_policy": self.absence_policy,
+            "absence_options": dict(self.absence_options),
             "players": self.players,
             "backend_kind": self.backend_kind,
             "model_id": self.model_id,
@@ -196,8 +204,8 @@ class RunManifest:
 def parse_manifest(payload: Mapping[str, object]) -> RunManifest:
     """Parse a JSON manifest payload into a run manifest.
 
-    A missing ``embedding_source`` reads as ``"none"`` and a missing
-    ``embedding_model`` as empty.
+    A missing ``embedding_source`` reads as ``"none"``; a missing
+    ``embedding_model`` or ``absence_options`` as empty.
 
     Raises:
         ManifestVersionError: If ``schema_version`` is missing or differs from
@@ -241,6 +249,7 @@ def parse_manifest(payload: Mapping[str, object]) -> RunManifest:
         value_fn=_text(payload, "value_fn"),
         normalizer=_text(payload, "normalizer"),
         absence_policy=_text(payload, "absence_policy"),
+        absence_options=_mapping(payload, "absence_options"),
         players=_text(payload, "players"),
         backend_kind=_text(payload, "backend_kind"),
         model_id=_text(payload, "model_id"),

@@ -27,8 +27,9 @@ pip install "mllm-shap[lmstudio]"       # LM Studio SDK
 pip install "mllm-shap[api]"            # OpenAI-compatible HTTP API
 pip install "mllm-shap[viz]"            # matplotlib token charts
 pip install "mllm-shap[proxy]"          # scikit-learn: the ProxySHAP estimator
-pip install "mllm-shap[infill]"         # masked language model of the infill policy
+pip install "mllm-shap[infill]"         # fill models of the infill and llm_fill policies
 pip install "mllm-shap[interactions]"   # shapiq: exact pairwise interactions
+pip install "mllm-shap[syntax]"         # spaCy: the phrases partition
 pip install "mllm-shap[audio]"          # audio decoding and alignment
 pip install "mllm-shap[image]"          # image players and fills
 pip install "mllm-shap[semantic]"       # sentence, BERTScore and NLI encoders

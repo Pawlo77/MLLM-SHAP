@@ -3,9 +3,11 @@
 @see [[src/mllm_shap/viz/render.py]]
 """
 
+import json
 import logging
 import warnings
 from itertools import combinations
+from pathlib import Path
 
 import pytest
 
@@ -202,3 +204,30 @@ def test_token_bar_labels_and_legend_do_not_overlap() -> None:
     assert all(
         axes_box.x0 <= label.x0 and label.x1 <= axes_box.x1 for label in value_labels
     )
+
+
+def test_groups_round_trip_through_config_archive_and_plot(tmp_path: Path) -> None:
+    """A caller's grouping is archived with the run and numbers the plotted labels."""
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock", "model_id": "stub"},
+        "generation": {"max_new_tokens": 4},
+        "explanation": {
+            "estimator": "exact",
+            "estimand": "owen",
+            "groups": [[0, 1], 2],
+            "players": "tokens",
+            "absence_policy": "pad",
+            "budget": {"fraction": 1.0},
+            "archive": {"path": str(tmp_path / "{run_id}")},
+        },
+    })
+    snapshot = _snapshot("a b c")
+    runner = ExplainRunner(config)
+    output = runner.explain_sync(snapshot)
+    manifest = json.loads((tmp_path / output.run_id / "manifest.json").read_text())
+    assert manifest["config"]["explanation"]["groups"] == [[0, 1], 2]
+    archived = runner.reanalyze(tmp_path / output.run_id)
+    player_set = TokenPartitioner().partition(snapshot)
+    figure = render_attribution(archived, snapshot, player_set, renderer="token_bar")
+    labels = {tick.get_text() for tick in figure.axes[0].get_yticklabels()}
+    assert labels == {"[1] a", "[1] b", "[2] c"}

@@ -131,6 +131,21 @@ def _draft(text: str) -> CoalitionRecordDraft:
     )
 
 
+def test_fills_round_trip_and_older_archives_read_without_them(
+    tmp_path: Path, run_manifest: RunManifest
+) -> None:
+    root = tmp_path / "run-fills"
+    with RunArchive.open(root, run_manifest) as archive:
+        archive.append(dataclasses.replace(_draft("a"), fills=(("x", "y"), ("z",))))
+    with RunArchive.load(root) as archive:
+        assert [r.fills for r in archive.history_lazy()] == [(("x", "y"), ("z",))]
+    conn = sqlite3.connect(root / "archive.sqlite")
+    conn.execute("ALTER TABLE coalition_records DROP COLUMN fills")
+    conn.close()
+    with RunArchive.load(root) as archive:
+        assert [r.fills for r in archive.history_lazy()] == [()]
+
+
 def test_open_existing_archive_raises_by_default(
     tmp_path: Path,
     run_manifest: RunManifest,
@@ -236,6 +251,7 @@ def test_history_lazy_fetches_rows_on_demand(
     class CountingCursor:
         def __init__(self, cursor: sqlite3.Cursor) -> None:
             self._cursor = cursor
+            self.description = cursor.description
 
         def __iter__(self) -> "CountingCursor":
             return self

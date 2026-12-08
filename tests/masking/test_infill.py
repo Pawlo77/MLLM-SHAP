@@ -5,11 +5,13 @@
 
 import pytest
 
+from mllm_shap import ExplainConfig
 from mllm_shap.domain.coalition import CoalitionMask
 from mllm_shap.domain.conversation import ConversationSnapshot
 from mllm_shap.errors import BackendUnavailableError
-from mllm_shap.masking.infill import HfMaskedLmFiller, InfillPolicy
+from mllm_shap.masking.infill import HfMaskedLmFiller, InfillPolicy, fill_in_order
 from mllm_shap.masking.partitions import TokenPartitioner
+from mllm_shap.plugins import PluginContext
 
 
 class FakeFiller:
@@ -20,9 +22,17 @@ class FakeFiller:
     def __init__(self) -> None:
         self.calls: list[str] = []
 
-    def fill(self, text: str) -> list[str]:
+    def fill(self, text: str, seed: int = 0) -> list[str]:
         self.calls.append(text)
         return [f"fill{i}" for i in range(text.count(self.mask_token))]
+
+
+class SeedFiller(FakeFiller):
+    """Fills every mask with ``s<seed>``, so each seed gives its own fill."""
+
+    def fill(self, text: str, seed: int = 0) -> list[str]:
+        self.calls.append(text)
+        return [f"s{seed}"] * text.count(self.mask_token)
 
 
 def test_absent_words_are_replaced_by_the_fillers_words(
@@ -108,3 +118,59 @@ def test_filled_words_stay_in_their_own_text_part() -> None:
         TextPart("fill1 d"),
     )
     assert filler.calls == ["a <mask> <mask> d"]
+
+
+def _sampled(filler: FakeFiller, temperature: float = 0.7) -> InfillPolicy:
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock", "model_id": "m"}
+    })
+    options = {"temperature": temperature, "seed": 3}
+    return InfillPolicy(PluginContext(config=config, options=options), filler=filler)
+
+
+def test_draws_get_their_own_seeded_fill_and_repeat_on_rerun(
+    sample_snapshot: ConversationSnapshot,
+) -> None:
+    players = TokenPartitioner().partition(sample_snapshot)
+    mask = CoalitionMask.from_sequence((True, False, True, True, True, True))
+
+    def render(policy: InfillPolicy, draw: int) -> str:
+        rendered, _ = policy.apply_draw(sample_snapshot, players, mask, draw)
+        return rendered.messages()[0].text
+
+    policy = _sampled(SeedFiller())
+    first, second = render(policy, 0), render(policy, 1)
+    assert first != second
+    assert [render(_sampled(SeedFiller()), d) for d in (0, 1)] == [first, second]
+    deterministic = SeedFiller()
+    unsampled = _sampled(deterministic, temperature=0.0)
+    assert render(unsampled, 0) == render(unsampled, 1) == "Who s0 you?"
+    assert len(deterministic.calls) == 1
+
+
+def test_archived_fills_replace_the_filler(
+    sample_snapshot: ConversationSnapshot,
+) -> None:
+    players = TokenPartitioner().partition(sample_snapshot)
+    mask = CoalitionMask.from_sequence((False, False, True, True, False, True))
+    live, fills = _sampled(SeedFiller()).apply_draw(sample_snapshot, players, mask, 1)
+    assert [len(words) for words in fills] == [2, 1]
+    filler = SeedFiller()
+    replayed, again = _sampled(filler).apply_draw(
+        sample_snapshot, players, mask, 1, fills
+    )
+    assert (replayed, again, filler.calls) == (live, fills, [])
+    for wrong in ([["one"]], [*fills, ("extra",)]):
+        with pytest.raises(ValueError, match="archived fills do not match"):
+            _sampled(filler).apply_draw(sample_snapshot, players, mask, 1, wrong)
+
+
+def test_masks_are_filled_left_to_right_each_seeing_earlier_words() -> None:
+    seen: list[str] = []
+
+    def fill_first(text: str) -> str:
+        seen.append(text)
+        return f"w{len(seen)}"
+
+    assert fill_in_order("<m> and <m> or <m>", "<m>", fill_first) == ["w1", "w2", "w3"]
+    assert seen == ["<m> and <m> or <m>", "w1 and <m> or <m>", "w1 and w2 or <m>"]

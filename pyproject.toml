@@ -1,6 +1,6 @@
 [project]
 name = "mllm-shap"
-version = "0.11.5"
+version = "0.12.0"
 description = "Shapley-value attributions for conversational language models."
 readme = "README.md"
 requires-python = ">=3.12"  # no upper bound: CI tests 3.12 to 3.14; optional extras may lag
@@ -68,6 +68,7 @@ shapley = "mllm_shap.estimation.estimands.shapley:ShapleyAggregator"
 banzhaf = "mllm_shap.estimation.estimands.banzhaf:BanzhafAggregator"
 beta_shapley = "mllm_shap.estimation.estimands.semivalue:BetaShapleyAggregator"
 weighted_banzhaf = "mllm_shap.estimation.estimands.semivalue:WeightedBanzhafAggregator"
+owen = "mllm_shap.estimation.estimands.owen:OwenAggregator"
 
 [project.entry-points."mllm_shap.partitions"]
 tokens = "mllm_shap.masking.partitions:TokenPartitioner"
@@ -77,12 +78,14 @@ sgpa_segments = "mllm_shap.alignment.partitions:SgpaSegmentPartitioner"
 uniform_segments = "mllm_shap.alignment.partitions:UniformSegmentPartitioner"
 image_grid = "mllm_shap.masking.partitions:ImageGridPartitioner"
 image_boxes = "mllm_shap.masking.partitions:ImageBoxPartitioner"
+phrases = "mllm_shap.masking.phrases:PhrasePartitioner"
 
 [project.entry-points."mllm_shap.absence_policies"]
 delete = "mllm_shap.masking.policies:DeletePolicy"
 pad = "mllm_shap.masking.policies:PadPolicy"
 neutral = "mllm_shap.masking.policies:NeutralPolicy"
 infill = "mllm_shap.masking.infill:InfillPolicy"
+llm_fill = "mllm_shap.masking.llm_fill:LlmFillPolicy"
 
 [project.entry-points."mllm_shap.value_fns"]
 tfidf_cosine = "mllm_shap.value.tfidf:TfIdfCosineValue"
@@ -141,18 +144,26 @@ api = [
 ]
 # Audio decoding (soundfile) and boundary refinement and resampling (librosa) for
 # mllm_shap.alignment; the Wav2Vec2 model itself comes from the transformers extra.
+# lingua: the transcript language behind SgpaOptions(language="auto").
 audio = [
     "librosa>=0.11.0",
+    "lingua-language-detector>=2.0.2",
     "soundfile>=0.13.0",
 ]
 # Pillow: image players, image fills and the image mock backend.
 image = [
     "pillow>=11.0.0",
 ]
-# torch and transformers: the masked language model of the 'infill' absence policy.
+# torch and transformers: the language models of the 'infill' and 'llm_fill' absence
+# policies.
 infill = [
     "torch>=2.5.0",
     "transformers>=4.56.0",
+]
+# spaCy: the dependency parse behind the 'phrases' partition; the pipeline itself
+# (en_core_web_sm by default) is installed with python -m spacy download.
+syntax = [
+    "spacy>=3.8.0",
 ]
 # shapiq: exact pairwise interaction indices of a full coalition table.
 interactions = [
@@ -276,6 +287,10 @@ ignore_missing_imports = true
 
 [[tool.mypy.overrides]]
 module = ["sklearn", "sklearn.*", "shapiq", "shapiq.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["spacy", "spacy.*"]
 ignore_missing_imports = true
 
 [[tool.mypy.overrides]]

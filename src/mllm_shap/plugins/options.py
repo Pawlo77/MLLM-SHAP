@@ -72,24 +72,26 @@ def validate_plugin_options(
     return validated.model_dump(exclude_unset=True)
 
 
-def non_default_options(
+def plugin_option_values(
     registry: "PluginRegistry",
     plugin_options: Mapping[str, Mapping[str, object]],
     group: PluginGroup | str,
     name: str,
+    exclude_defaults: bool = False,
 ) -> dict[str, object]:
-    """Return the plugin's options that differ from its declared defaults.
+    """Return the plugin's validated options, defaults included unless excluded.
 
-    Coalition keys hash these, so runs that differ only in an option never share
-    cached values, while a value equal to the default keeps the old keys. A plugin
-    without an options model returns every option it was given.
+    Coalition keys hash the options that differ from the defaults, so runs that
+    differ only in an option never share cached values, while a value equal to the
+    default keeps the old keys; the manifest records them all. A plugin without an
+    options model returns every option it was given.
     """
     factory = registry.resolve_factory(group, name)
     options = select_plugin_options(plugin_options, group, name)
     if not isinstance(factory, DeclaresPluginOptions):
         return dict(options)
     validated = factory.options_model.model_validate(dict(options))
-    return validated.model_dump(mode="json", exclude_defaults=True)
+    return validated.model_dump(mode="json", exclude_defaults=exclude_defaults)
 
 
 def run_plugins(config: "ExplainConfig") -> dict[str, str]:

@@ -4,7 +4,7 @@ type: paper-list
 domain: theory
 parent: "[[mllm-shap]]"
 created: 2026-10-07
-updated: 2026-10-08
+updated: 2026-12-07
 tags: [papers]
 related-code:
   - "[[src/mllm_shap/estimation/estimands/shapley.py]]"
@@ -101,6 +101,14 @@ Claim: Shapley and Banzhaf are two weightings of the same marginal contributions
 
 Used by: [[estimation]], `docs/theory/cooperative_games.rst`.
 
+## Owen 1977 — Values of games with a priori unions
+
+Citation: Guillermo Owen, "Values of games with a priori unions", in *Mathematical Economics and Game Theory*, Lecture Notes in Economics and Mathematical Systems, Springer, 1977, [doi:10.1007/978-3-642-45494-3_7](https://doi.org/10.1007/978-3-642-45494-3_7).
+
+Claim: With players split into unions, the value averages marginal contributions over orders that keep each union together; union sums are the Shapley values of the quotient game.
+
+Used by: [[Domain decisions#2026-12-07 — Owen value over a nested grouping|Owen estimand]].
+
 ## Shapley 1953 — A value for n-person games
 
 Citation: Lloyd S. Shapley, "A value for n-person games", *Contributions to the Theory of Games II*, 1953, [doi:10.1515/9781400881970-018](https://doi.org/10.1515/9781400881970-018).
@@ -116,6 +124,14 @@ Citation: Erik Štrumbelj, Igor Kononenko, "Explaining prediction models and ind
 Claim: Sampling is the way past the `2^n` table, behind the `mc` estimator, which samples coalitions uniformly rather than orderings with reference instances.
 
 Used by: [[estimation]], `docs/theory/estimands.rst`.
+
+## Winter 1989 — A value for cooperative games with levels structure of cooperation
+
+Citation: Eyal Winter, "A value for cooperative games with levels structure of cooperation", *International Journal of Game Theory* 18(2), 1989, [doi:10.1007/BF01268161](https://doi.org/10.1007/BF01268161).
+
+Claim: The Owen value extends to nested unions of any depth: orders keep every group at every level contiguous.
+
+Used by: [[Domain decisions#2026-12-07 — Owen value over a nested grouping|Owen estimand]].
 
 ## Young 1985 — Monotonic solutions of cooperative games
 

@@ -3,6 +3,8 @@
 @see [[src/mllm_shap/alignment/sgpa.py]]
 """
 
+from typing import ClassVar
+
 import numpy as np
 import pytest
 
@@ -10,9 +12,12 @@ pytest.importorskip("librosa")
 pytest.importorskip("soundfile")
 
 from mllm_shap.alignment.io import decode_audio, encode_wav
-from mllm_shap.alignment.sgpa import SpectrogramGuidedAligner
+from mllm_shap.alignment.sgpa import SpectrogramGuidedAligner, _spellable
 from mllm_shap.domain.conversation import AudioPart
-from tests.alignment._fakes import FRAME, FRAMES, RATE, FakeCtc, speech
+from tests.alignment._fakes import FRAME, FRAMES, RATE, FakeCtc, LanguageCtc, speech
+
+ENGLISH = dict.fromkeys(["<pad>", "|", "'", *"ABCDEFGHIJKLMNOPQRSTUVWXYZ"], 0)
+"""Vocabulary of ``wav2vec2-base-960h``: upper case, no accented letters."""
 
 
 def _align(transcript: str, **kwargs: bool) -> list:
@@ -166,3 +171,114 @@ def test_short_search_window_keeps_the_rough_edge() -> None:
     aligner = SpectrogramGuidedAligner(FakeCtc())
     waveform = np.zeros(100, dtype=np.float32)
     assert aligner._refine(waveform, RATE, 0.005, 0.001) == (0.005, False)
+
+
+@pytest.mark.parametrize(
+    ("token", "chars"),
+    [
+        ("Don't!", "DON'T"),
+        ("café", "CAFE"),
+        ("naïve", "NAIVE"),
+        ("Zoë", "ZOE"),
+        ("cafe\u0301", "CAFE"),
+        ("a|b", "AB"),
+    ],
+)
+def test_english_targets_keep_the_stripped_upper_case_letters(
+    token: str, chars: str
+) -> None:
+    """The English model spells ASCII and accented English words as in 0.11.5."""
+    assert "".join(_spellable(token, ENGLISH, "|")) == chars
+
+
+@pytest.mark.parametrize(
+    ("token", "accented", "plain"),
+    [
+        ("Wąż", ["w", "ą", "ż"], ["w", "a", "z"]),
+        ("łza", ["ł", "z", "a"], ["z", "a"]),
+        ("Été", ["é", "t", "é"], ["e", "t", "e"]),
+        ("niño", ["n", "i", "ñ", "o"], ["n", "i", "n", "o"]),
+    ],
+)
+def test_letters_the_vocabulary_holds_keep_their_marks(
+    token: str, accented: list[str], plain: list[str]
+) -> None:
+    """Lower-case vocabularies keep accents they hold; ``ł`` has no plain form."""
+    letters = dict.fromkeys("abcdefghijklmnopqrstuvwxyz", 0)
+    assert _spellable(token, letters | dict.fromkeys("ąłżéñ", 0), "|") == accented
+    assert _spellable(token, letters, "|") == plain
+
+
+def test_gap_padding_moves_a_boundary() -> None:
+    """Defaults keep the 0.11.5 boundary; no padding starts the search in the gap."""
+
+    def boundary(**widths: float) -> float:
+        aligner = SpectrogramGuidedAligner(FakeCtc(), **widths)
+        return aligner.align("ab c", AudioPart(speech(), RATE))[0].end_time
+
+    assert boundary() == pytest.approx(0.324)
+    assert boundary(gap_pad_s=0.0) != pytest.approx(0.324)
+
+
+def test_each_language_aligns_with_its_own_model() -> None:
+    """English uses ``model``; other languages one ``language_model`` each."""
+    built: list[str] = []
+    aligner = SpectrogramGuidedAligner(
+        FakeCtc(), language_model=lambda code: built.append(code) or LanguageCtc(code)
+    )
+    audio = AudioPart(speech(), RATE)
+    english = aligner.align("ab c", audio)
+    assert aligner.align("ab c", audio, language="eng") == english
+    assert aligner.align("ab c", audio, language="fr") == english
+    aligner.align("ab c", audio, language="FRA")
+    assert built == ["fra"]
+    with pytest.raises(ValueError, match="'xx'"):
+        aligner.align("ab c", audio, language="xx")
+
+
+class _Tokenizer:
+    vocab: ClassVar = {"fra": {"<pad>": 0, "é": 1}, "pol": {"<pad>": 0, "ł": 1}}
+    pad_token_id = 0
+
+    def set_target_lang(self, language: str) -> None:
+        self.language = language
+
+    def get_vocab(self) -> dict[str, int]:
+        return dict(self.vocab[self.language])
+
+
+class _AdapterModel:
+    def __init__(self) -> None:
+        self.target_lang: str | None = None
+        self.loads: list[str] = []
+
+    def load_adapter(self, language: str, revision: str | None = None) -> None:
+        self.target_lang = language
+        self.loads.append(language)
+
+
+def test_mms_languages_share_one_checkpoint_and_switch_adapters(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """One checkpoint per process; an adapter loads only when another is active."""
+    from types import SimpleNamespace
+
+    from mllm_shap.alignment import sgpa
+
+    model = _AdapterModel()
+    checkpoint = SimpleNamespace(
+        _processor=SimpleNamespace(tokenizer=_Tokenizer()),
+        _model=model,
+        sample_rate=16_000,
+        log_probs=lambda waveform: np.zeros((1, 2)),
+    )
+    monkeypatch.setattr(sgpa, "_mms_checkpoint", lambda *_: checkpoint)
+    french, polish = sgpa.MmsCtc("fra"), sgpa.MmsCtc("pol")
+    assert (dict(french.vocab), dict(polish.vocab)) == (
+        {"<pad>": 0, "é": 1},
+        {"<pad>": 0, "ł": 1},
+    )
+    wave = np.zeros(16, dtype=np.float32)
+    for ctc in (french, french, polish, french):
+        ctc.log_probs(wave)
+    assert model.loads == ["fra", "pol", "fra"]

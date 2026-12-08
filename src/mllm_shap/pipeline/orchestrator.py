@@ -23,7 +23,7 @@ from ..estimation.stopping import check_stop
 from ..masking.builder import MaskBuilder
 from ..masking.codec import MaskCodec
 from ..plugins.groups import PluginGroup
-from ..plugins.options import non_default_options
+from ..plugins.options import plugin_option_values
 from ..protocols.backend import (
     GenerationResult,
     GenerativeBackend,
@@ -67,6 +67,9 @@ from .manifest import EmbeddingSource, RunManifest
 from .result import ExplainResult, ExplainRunOutput
 
 logger = logging.getLogger(__name__)
+
+_Planned = tuple[CoalitionMask, str, str, int]
+"""A scheduled coalition draw: mask, coalition key, prompt prefix hash and draw."""
 
 
 class ExplainOrchestrator:
@@ -166,11 +169,12 @@ class ExplainOrchestrator:
             )
             mask_builder = MaskBuilder(
                 absence_policy,
-                non_default_options(
+                plugin_option_values(
                     registry,
                     explanation.plugin_options,
                     PluginGroup.ABSENCE_POLICIES,
                     explanation.absence_policy,
+                    exclude_defaults=True,
                 ),
             )
 
@@ -538,6 +542,12 @@ class ExplainOrchestrator:
             },
             normalizer=explanation.normalizer,
             absence_policy=explanation.absence_policy,
+            absence_options=plugin_option_values(
+                self._context.registry,
+                explanation.plugin_options,
+                PluginGroup.ABSENCE_POLICIES,
+                explanation.absence_policy,
+            ),
             players=explanation.players,
             backend_kind=config.backend.kind,
             model_id=self._backend.model_id,
@@ -625,23 +635,31 @@ class ExplainOrchestrator:
     def _iter_jobs(
         self,
         mask_builder: MaskBuilder,
-        planned: Sequence[tuple[CoalitionMask, str, str]],
+        planned: Sequence[_Planned],
     ) -> Iterator[CoalitionJob]:
-        """Render one job at a time from ``(mask, coalition_key, prefix_hash)``."""
-        for mask, coalition_key, prefix_hash in planned:
+        """Render one job at a time; a replayed coalition reuses its archived fills."""
+        for mask, coalition_key, prefix_hash, draw in planned:
             masked = mask_builder.view(
-                self._context.snapshot, self._context.player_set, mask
+                self._context.snapshot, self._context.player_set, mask, draw
             )
+            row = (
+                self._backend.archived_row(coalition_key)
+                if isinstance(self._backend, ReplaySource)
+                else None
+            )
+            archived = () if row is None else row.fills
+            snapshot, fills = mask_builder.render_with_fills(masked, archived or None)
             packed = MaskCodec.pack(mask.present)
             yield CoalitionJob(
                 coalition_key=coalition_key,
                 snapshot_id=self._context.snapshot.snapshot_id,
-                snapshot=mask_builder.render(masked),
+                snapshot=snapshot,
                 absence_policy=mask_builder.policy_name,
                 mask_words=packed.words,
                 mask_n_bits=packed.n_bits,
                 prefix_hash=prefix_hash,
                 model_id=self._backend.model_id,
+                fills=fills,
             )
 
     @staticmethod
@@ -704,6 +722,7 @@ class ExplainOrchestrator:
                 mask,
                 self._coalition_key(mask_builder, player_set, mask, draw),
                 build_snapshot_prefix_hash(self._context.snapshot, player_set, mask),
+                draw,
             )
             for mask in masks
             for draw in range(draws)
@@ -731,7 +750,7 @@ class ExplainOrchestrator:
                 ),
             )
         records: list[GenerationRecord] = []
-        for _, coalition_key, _ in planned:
+        for _, coalition_key, _, _ in planned:
             text = store.get(coalition_key)
             if text is None:
                 msg = f"missing generation for coalition {coalition_key!r}"
@@ -816,7 +835,7 @@ class ExplainOrchestrator:
 
     def _seed_replay(
         self,
-        planned: Sequence[tuple[CoalitionMask, str, str]],
+        planned: Sequence[_Planned],
         store: HotResultStore,
     ) -> None:
         """Load archived rows of a replay source into ``store``; refuse misses.
@@ -827,7 +846,7 @@ class ExplainOrchestrator:
         backend = self._backend
         if not isinstance(backend, ReplaySource):
             return
-        for mask, coalition_key, _ in planned:
+        for mask, coalition_key, _, _ in planned:
             row = backend.archived_row(coalition_key)
             if row is not None and all(c in row.forced for c in self._continuations):
                 store.put(

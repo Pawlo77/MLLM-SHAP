@@ -6,11 +6,12 @@
 
 from .io import decode_audio, encode_wav
 from .segments import AudioSegment
-from .sgpa import CtcModel, SpectrogramGuidedAligner, Wav2Vec2Ctc
+from .sgpa import CtcModel, MmsCtc, SpectrogramGuidedAligner, Wav2Vec2Ctc
 
 __all__ = [
     "AudioSegment",
     "CtcModel",
+    "MmsCtc",
     "SpectrogramGuidedAligner",
     "Wav2Vec2Ctc",
     "decode_audio",
