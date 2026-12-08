@@ -21,6 +21,7 @@ from mllm_shap.masking.llm_fill import (
     _fill_model,
     insert_words,
     kept_word_fills,
+    number_blanks,
 )
 from mllm_shap.masking.partitions import TokenPartitioner
 from mllm_shap.plugins import PluginContext
@@ -79,17 +80,22 @@ def test_a_reply_that_changes_a_kept_word_is_retried_then_masked_lm_filled(
 @pytest.mark.parametrize(
     ("reply", "completed"),
     [
-        ("are\nhappy", "Who are you, happy?"),
-        ("  are \n\n happy. ", "Who are you, happy?"),
-        ("are", "are"),
-        ("are\nvery happy", "are\nvery happy"),
-        ("a\nb\nc", "a\nb\nc"),
+        ("1: are\n2: happy", "Who are you, happy?"),
+        ("Fills:\n [2] happy. \n\n1) are,", "Who are you, happy?"),
+        ("are\nhappy", "are\nhappy"),
+        ("1: are", "1: are"),
+        ("1: are\n2: very happy", "1: are\n2: very happy"),
+        ("1: a\n2: b\n3: c", "1: a\n2: b\n3: c"),
     ],
 )
-def test_listed_words_go_into_the_blanks_only_when_one_per_blank(
+def test_numbered_words_go_into_the_blanks_only_when_one_per_blank(
     reply: str, completed: str
 ) -> None:
     assert insert_words("Who [BLANK] you, [BLANK]?", reply) == completed
+
+
+def test_the_prompt_numbers_the_blanks() -> None:
+    assert number_blanks("[BLANK] are you, [BLANK]?") == "[1] are you, [2]?"
 
 
 def test_the_policy_writes_the_models_words_into_the_blanks(

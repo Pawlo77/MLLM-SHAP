@@ -1,8 +1,8 @@
 """LLM fill absence policy: a causal language model fills the gaps of the prompt.
 
-Each absent word becomes a ``[BLANK]``; the model lists one word per blank and the words
-are written in, so kept words are never retyped. A misfit reply is retried once when
-sampled, then replaced by the masked-LM fill at temperature 0, counted and logged.
+Each absent word becomes a numbered ``[BLANK]``; the model lists one word per number
+and the words are written in, so kept words are never retyped. A misfit reply is
+retried once when sampled, then replaced by the masked-LM fill at temperature 0.
 Option ``self`` loads the explained model a second time. Sampling, seeds, draws and
 media rendering follow ``infill``.
 
@@ -31,11 +31,14 @@ BLANK = "[BLANK]"
 """Marker of one absent word in the text the language model completes."""
 
 FILL_INSTRUCTION = (
-    "The text between <text> tags has {blanks} blanks marked [BLANK]. Give exactly one "
-    "word for each blank, in order, one word per line, and nothing else."
-    "\n\n<text>\n{text}\n</text>"
+    "The text between <text> tags has {blanks} numbered blanks, [1] to [{blanks}]. "
+    'Give one word that fits each blank, one line per blank as "1: word", in order, '
+    "and nothing else.\n\n<text>\n{text}\n</text>"
 )
 """Prompt of each message; models asked to copy the text back rewrote kept words."""
+
+NUMBERED_WORD = re.compile(r"(?:\[(\d+)\]:?|(\d+)[:.)])\s*(\S+?)[.,]?")
+"""One line of the reply: a blank's number and its word."""
 
 
 class LlmFillOptions(PluginOptions):
@@ -67,18 +70,28 @@ class TextCompleter(Protocol):
         """Return ``text`` with every :data:`BLANK` written out."""
 
 
-def insert_words(template: str, reply: str) -> str:
-    """Write the reply's words, one per line, into the blanks of ``template``.
+def number_blanks(template: str) -> str:
+    """Return ``template`` with its blanks numbered ``[1]``, ``[2]``, ... (prompt)."""
+    pieces = template.split(BLANK)
+    return pieces[0] + "".join(f"[{i}]{piece}" for i, piece in enumerate(pieces[1:], 1))
 
-    A reply with another number of words, or a line of several words, is returned
-    unchanged, so :func:`kept_word_fills` rejects it. Trailing periods and commas are
-    dropped, since models often punctuate the list; "U.S." loses its last period.
+
+def insert_words(template: str, reply: str) -> str:
+    """Write the reply's numbered words (``1: word``) into the blanks of ``template``.
+
+    Other lines are ignored. Unless every blank gets exactly one single word, the reply
+    is returned unchanged, so :func:`kept_word_fills` rejects it. A trailing period or
+    comma is dropped, since models often punctuate the list.
     """
-    words = [line.strip().strip(".,") for line in reply.splitlines() if line.strip()]
-    if len(words) != template.count(BLANK) or any(len(w.split()) != 1 for w in words):
+    words: dict[int, str] = {}
+    for line in reply.splitlines():
+        match = NUMBERED_WORD.fullmatch(line.strip())
+        if match:
+            words[int(match[1] or match[2])] = match[3]
+    if sorted(words) != list(range(1, template.count(BLANK) + 1)):
         return reply
-    for word in words:
-        template = template.replace(BLANK, word, 1)
+    for number in sorted(words):
+        template = template.replace(BLANK, words[number], 1)
     return template
 
 
@@ -187,7 +200,9 @@ class HfCausalLmFiller:
         """Return the model's completion of ``text``; seeded without global effect."""
         tokenizer, model = self._load()
         torch = self._torch
-        prompt = FILL_INSTRUCTION.format(blanks=text.count(BLANK), text=text)
+        prompt = FILL_INSTRUCTION.format(
+            blanks=text.count(BLANK), text=number_blanks(text)
+        )
         if tokenizer.chat_template:
             prompt = tokenizer.apply_chat_template(
                 [{"role": "user", "content": prompt}],

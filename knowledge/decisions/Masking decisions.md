@@ -20,11 +20,11 @@ Architecture: [[masking]]. Related: [[Player span]].
 
 ## 2026-12-07 — llm_fill asks for the missing words only
 
-Decision: `llm_fill` asks for one word per blank, one per line, and writes them in; `KeptWordsFiller` stays as guard.
+Decision: `llm_fill` numbers the blanks, asks for `1: word` lines and writes the words in; `KeptWordsFiller` stays as guard.
 
 Why: in the LM Studio check (mllm-xai plan `2026-12-07-mllm-shap-sampled-fills`), models copying the text back rewrote kept words; the fallback filled 83–98%. With words only it filled 17–45% (Gemma-3-4B) and 62–80% (Qwen2.5-3B) with word players, and nearly all with sentence players.
 
-Consequences: only the word count can fail. Default `Qwen/Qwen3-4B-Instruct-2507` (text-only, ungated) fell back on 21–26% of 300 single-sentence fills, Qwen2.5-3B on 54–65%.
+Consequences: numbered blanks cut fallbacks (Eden, 300 fills) from 21–26% to 2.0–2.3% for the default `Qwen/Qwen3-4B-Instruct-2507`, from 54–65% to 1.7–4.7% for Qwen2.5-3B.
 
 ## 2026-12-07 — Sampled fills are drawn per coalition draw and archived
 
