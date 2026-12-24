@@ -373,7 +373,7 @@ def test_cli_reanalyze_missing_manifest_exits_2(
         (lambda manifest: "{not json", "manifest"),
         (lambda manifest: [manifest], "mapping"),
         (lambda manifest: {**manifest, "player_ids": "p0"}, "player_ids"),
-        (lambda manifest: {**manifest, "estimand": "owen"}, "estimand"),
+        (lambda manifest: {**manifest, "estimand": "marginal"}, "estimand"),
         (lambda manifest: {**manifest, "config": {"backend": 1}}, "config"),
     ],
 )

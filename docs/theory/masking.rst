@@ -37,6 +37,9 @@ Absence policies
    * - ``infill``
      - a masked language model's top word per gap
      - Natural text; extra ``infill`` (:doc:`../guides/masking`).
+   * - ``llm_fill``
+     - a causal language model's words per gap
+     - Natural text that keeps every kept word; extra ``infill``.
 
 Structural sharing
 ------------------

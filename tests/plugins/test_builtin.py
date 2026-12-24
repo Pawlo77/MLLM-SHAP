@@ -59,13 +59,14 @@ def test_builtin_plugins_resolve_from_config_keys() -> None:
 
 
 def test_builtin_registers_all_absence_policies() -> None:
-    """Built-in registration exposes delete, infill, pad, and neutral policies."""
+    """Built-in registration exposes every absence policy."""
     registry = PluginRegistry()
     register_builtin_plugins(registry)
 
     assert registry.names(PluginGroup.ABSENCE_POLICIES) == (
         "delete",
         "infill",
+        "llm_fill",
         "neutral",
         "pad",
     )

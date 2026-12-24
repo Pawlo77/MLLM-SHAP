@@ -125,6 +125,24 @@ def test_semivalue_exact_and_sampled(
     assert top_by_magnitude(reference, 1)[0] in nearest
 
 
+@pytest.mark.parametrize("scenario", scenario_cases("estimand.owen"))
+def test_owen_exact_and_sampled(
+    scenario: Scenario, default_model: PracticalModel, practical_record: dict[str, Any]
+) -> None:
+    """Exact Owen is efficient; permutation over every grouped prefix matches it."""
+    exact = default_model.explain(scenario)
+    sampled = default_model.explain(scenario, scenario.variants[0])
+    result = exact.result
+    gap = efficiency_gap(result.values, result.base_value, result.grand_value)
+    practical_record["numbers"] = {"exact": summary(exact), "sampled": summary(sampled)}
+    practical_record["properties"] = {"efficiency_gap": gap}
+
+    assert gap <= scenario.expect["efficiency"]
+    assert sampled.result.values == pytest.approx(
+        result.values, abs=scenario.expect["max_abs"]
+    )
+
+
 @pytest.mark.parametrize("scenario", scenario_cases("estimator.kernel_banzhaf"))
 def test_kernel_banzhaf_tracks_exact_banzhaf(
     scenario: Scenario, default_model: PracticalModel, practical_record: dict[str, Any]

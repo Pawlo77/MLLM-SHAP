@@ -86,5 +86,6 @@ def _edit(
         for start, end in ranges:
             keep[start:end] = False
         edited = waveform[keep] if cut else np.where(keep, waveform, 0.0)
-        message = message.with_media(AudioPart(encode_wav(edited, rate), rate), index)
+        clip = AudioPart(encode_wav(edited, rate), rate, audio[index].language)
+        message = message.with_media(clip, index)
     return message

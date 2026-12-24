@@ -41,6 +41,7 @@ Keys of `ExplainConfig` as written in YAML (`explain_config_from_yaml`); defined
 | `explanation.neyman.use_standard_method` | `bool` | `False` | Whether phase-one sampling uses unstructured random coalitions. |
 | `explanation.neyman.initial_fraction` | `float \| None` | `Field(default=None, gt=0, le=1)` | Fraction of the total budget used during phase-one initialization, in (0, 1]. |
 | `explanation.neyman.initial_num_samples` | `int \| None` | `Field(default=None, ge=1)` | Explicit phase-one pair budget overriding ``initial_fraction``; at least 1. |
+| `explanation.groups` | `list[Group] \| None` | `None` | Nested grouping of player indices for the ``owen`` estimand, for example |
 | `explanation.hierarchical` | `HierarchicalConfig \| None` | `None` | Settings of :meth:`~mllm_shap.ExplainRunner.explain_hierarchical`; needs the |
 | `explanation.max_inflight` | `int` | `Field(default=2, ge=1)` | Maximum concurrent coalition evaluations. |
 | `explanation.max_players` | `int` | `Field(default=24, ge=1, le=62)` | Runs planning more than 2^max_players coalitions (fraction * 2^n, or |

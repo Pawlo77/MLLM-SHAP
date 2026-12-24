@@ -14,6 +14,7 @@ from ..domain.config import GenerationConfig
 from ..domain.conversation import ConversationSnapshot
 from ..domain.generation import GenerationRecord
 from ..masking.codec import PackedMask
+from ..protocols.masking import Fills
 from .archive import CoalitionRecordDraft, RunArchive
 from .dedup import CoalitionDedupRegistry
 from .progress import CoalitionProgress, NullCoalitionProgress
@@ -95,6 +96,9 @@ class CoalitionJob:
 
     prefix_hash: str = ""
     """Shared prompt prefix hash used for KV-cache grouping."""
+
+    fills: Fills = ()
+    """Words a fill policy wrote, one tuple per filled message; archived."""
 
 
 class InferenceScheduler:
@@ -252,5 +256,6 @@ class InferenceScheduler:
                 logprobs=entry.logprobs,
                 forced=entry.forced,
                 audio_path=entry.audio_path,
+                fills=job.fills,
             )
         )

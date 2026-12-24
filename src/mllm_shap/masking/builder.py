@@ -5,13 +5,13 @@
 @tested-by [[tests/masking/test_builder.py]]
 """
 
-from collections.abc import Mapping
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.coalition import CoalitionMask
 from ..domain.conversation import ConversationSnapshot
 from ..domain.players import PlayerSet
-from ..protocols.masking import AbsencePolicy
+from ..protocols.masking import AbsencePolicy, Fills, RecordsFills
 from .codec import MaskCodec
 
 
@@ -30,6 +30,9 @@ class MaskedSnapshot:
 
     policy_name: str
     """Registered absence-policy identifier used to render the view."""
+
+    draw: int = 0
+    """Index of the coalition's sample; fill policies draw one fill per index."""
 
     def __post_init__(self) -> None:
         """Check that the mask matches the players."""
@@ -71,6 +74,7 @@ class MaskBuilder:
         snapshot: ConversationSnapshot,
         players: PlayerSet,
         mask: CoalitionMask,
+        draw: int = 0,
     ) -> MaskedSnapshot:
         """Create a masked view that shares ``snapshot`` across coalitions."""
         mask.validate_against(players)
@@ -79,14 +83,29 @@ class MaskBuilder:
             players=players,
             mask=mask,
             policy_name=self._policy.name,
+            draw=draw,
         )
 
     def render(self, masked: MaskedSnapshot) -> ConversationSnapshot:
         """Materialize a coalition-specific conversation snapshot."""
+        return self.render_with_fills(masked)[0]
+
+    def render_with_fills(
+        self, masked: MaskedSnapshot, fills: Sequence[Sequence[str]] | None = None
+    ) -> tuple[ConversationSnapshot, Fills]:
+        """Materialize a coalition and return the words a fill policy wrote.
+
+        Archived ``fills`` replace the filler; policies that write no fills
+        return ``()``.
+        """
         if masked.policy_name != self._policy.name:
             msg = (
                 f"masked view policy {masked.policy_name!r} does not match "
                 f"builder policy {self._policy.name!r}"
             )
             raise ValueError(msg)
-        return self._policy.apply(masked.base, masked.players, masked.mask)
+        if isinstance(self._policy, RecordsFills):
+            return self._policy.apply_draw(
+                masked.base, masked.players, masked.mask, masked.draw, fills
+            )
+        return self._policy.apply(masked.base, masked.players, masked.mask), ()

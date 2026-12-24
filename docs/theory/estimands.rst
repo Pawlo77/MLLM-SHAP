@@ -51,6 +51,29 @@ Implemented in :class:`~mllm_shap.estimation.estimands.semivalue.BetaShapleyAggr
 and :class:`~mllm_shap.estimation.estimands.semivalue.WeightedBanzhafAggregator`; usage:
 :doc:`../guides/estimands`.
 
+Owen value
+----------
+
+The Owen value (Owen, 1977) takes a nested grouping of the players, a tree whose leaves
+are the players, for example words in phrases in sentences (Winter, 1989, for any depth).
+It averages each player's marginal contributions over the orders that keep every group
+contiguous, with each order of siblings equally likely at every level. A coalition
+:math:`S \not\ni i` counts only if every sibling on :math:`i`'s path is wholly in or
+wholly out; at a level with :math:`m` children of which :math:`r` are in, it gets the
+Shapley weight :math:`r!\,(m-r-1)!/m!`, and its weight is the product over the levels.
+
+- Efficient: the values add up to :math:`v(N) - v(\varnothing)`.
+- A top-level group's values add up to its Shapley value in the game whose players are
+  the top-level groups.
+- All players in their own groups, or in one flat group, give the Shapley value; so does
+  every grouping when no Harsanyi dividend involves three or more players.
+
+Only the prefixes of grouped orders enter, far fewer than :math:`2^n`: 2052 of 4096 for
+twelve players split ten and two. ``exact`` reads them from the full table;
+``permutation`` samples grouped orders and reports a standard error over independent
+orderings, and gives exact values once every prefix is in. Implemented in
+:class:`~mllm_shap.estimation.estimands.owen.OwenAggregator`.
+
 Weight per coalition size
 -------------------------
 
@@ -141,6 +164,8 @@ Choosing an estimand
 +--------------------------------------------------+-----------------------------------+
 | More weight on small or sparse coalitions        | Beta Shapley or weighted Banzhaf  |
 +--------------------------------------------------+-----------------------------------+
+| Values that respect a grouping of the players    | Owen                              |
++--------------------------------------------------+-----------------------------------+
 
 References
 ----------
@@ -154,6 +179,12 @@ References
 - Dubey, P., & Shapley, L. S. (1979). Mathematical properties of the Banzhaf
   power index. *Mathematics of Operations Research*, 4(2), 99–131.
   `DOI:10.1287/moor.4.2.99 <https://doi.org/10.1287/moor.4.2.99>`__
+- Owen, G. (1977). Values of games with a priori unions. In *Mathematical Economics and
+  Game Theory*, Lecture Notes in Economics and Mathematical Systems. Springer.
+  `DOI:10.1007/978-3-642-45494-3_7 <https://doi.org/10.1007/978-3-642-45494-3_7>`__
+- Winter, E. (1989). A value for cooperative games with levels structure of cooperation.
+  *International Journal of Game Theory*, 18(2).
+  `DOI:10.1007/BF01268161 <https://doi.org/10.1007/BF01268161>`__
 - Kwon, Y., & Zou, J. (2022). Beta Shapley: a unified and noise-reduced data valuation
   framework for machine learning. *AISTATS 2022*, PMLR 151.
   `arXiv:2110.14049 <https://arxiv.org/abs/2110.14049>`__

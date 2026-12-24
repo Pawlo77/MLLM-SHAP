@@ -17,7 +17,7 @@ Full note: `knowledge/architecture/pipeline.md`; update it in the same change (s
 - The empty and grand coalitions are always evaluated; `sum(values) == grand_value - base_value` for Shapley on the full table.
 - Payoffs align with masks in any job order (C11 (`knowledge/issues/Fixed issues.md`)).
 - The base generation precedes every coalition row; an archive is complete only after both phases are stored.
-- `reanalyze` refuses a different estimator, absence policy or partition (`ReanalyzeMismatchError`). It raises `ArchiveIncompleteError` for a foreign or unfinished archive, a missing boundary coalition, or rows missing under a full-table budget.
+- `reanalyze` refuses a different estimator, absence policy or partition (`ReanalyzeMismatchError`). It raises `ArchiveIncompleteError` for a foreign or unfinished archive, a missing boundary coalition, or rows missing under a full-table budget. An `owen` reanalysis defaults `groups` to the archived ones.
 - `explain` and `reanalyze` score identical records for a run without model embeddings (C15 (`knowledge/issues/Fixed issues.md`)).
 
 ## Known issues

@@ -7,6 +7,7 @@
 from .builder import MaskBuilder, MaskedSnapshot
 from .codec import MaskCodec, PackedMask
 from .infill import InfillPolicy
+from .llm_fill import LlmFillPolicy
 from .partitions import (
     ImageBoxPartitioner,
     ImageGridPartitioner,
@@ -15,6 +16,7 @@ from .partitions import (
     SentencePartitioner,
     TokenPartitioner,
 )
+from .phrases import PhrasePartitioner
 from .policies import DeletePolicy, NeutralPolicy, PadPolicy
 from .space import MaskSpace
 
@@ -23,6 +25,7 @@ __all__ = [
     "ImageBoxPartitioner",
     "ImageGridPartitioner",
     "InfillPolicy",
+    "LlmFillPolicy",
     "MaskBuilder",
     "MaskCodec",
     "MaskSpace",
@@ -32,6 +35,7 @@ __all__ = [
     "NeutralPolicy",
     "PackedMask",
     "PadPolicy",
+    "PhrasePartitioner",
     "SentencePartitioner",
     "TokenPartitioner",
 ]

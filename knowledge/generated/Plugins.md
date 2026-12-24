@@ -16,6 +16,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 |---|---|---|---|---|---|---|
 | mllm_shap.absence_policies | explanation.absence_policy | `delete` | `DeletePolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Remove absent players from the rendered conversation. |
 | mllm_shap.absence_policies | explanation.absence_policy | `infill` | `InfillPolicy` | [[src/mllm_shap/masking/infill.py]] | entry point | Replace absent players with the fills of a masked language model. |
+| mllm_shap.absence_policies | explanation.absence_policy | `llm_fill` | `LlmFillPolicy` | [[src/mllm_shap/masking/llm_fill.py]] | entry point | Replace absent players with the fills of a causal language model. |
 | mllm_shap.absence_policies | explanation.absence_policy | `neutral` | `NeutralPolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Replace absent players with neutral fillers that preserve their width. |
 | mllm_shap.absence_policies | explanation.absence_policy | `pad` | `PadPolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Replace absent players with a fixed mask placeholder. |
 | mllm_shap.backends | backend.kind | `api` | `ApiBackend` | [[src/mllm_shap/backends/api/backend.py]] | entry point | Generate text through an OpenAI-compatible ``/chat/completions`` endpoint. |
@@ -27,6 +28,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.backends | backend.kind | `transformers` | `TransformersTextBackend` | [[src/mllm_shap/backends/transformers/text.py]] | entry point | Generate text with a local Hugging Face language model. |
 | mllm_shap.estimands | explanation.estimand | `banzhaf` | `BanzhafAggregator` | [[src/mllm_shap/estimation/estimands/banzhaf.py]] | entry point | Aggregate coalition samples with uniform Banzhaf coalition weights. |
 | mllm_shap.estimands | explanation.estimand | `beta_shapley` | `BetaShapleyAggregator` | [[src/mllm_shap/estimation/estimands/semivalue.py]] | entry point | Aggregate coalition samples with Beta Shapley weights. |
+| mllm_shap.estimands | explanation.estimand | `owen` | `OwenAggregator` | [[src/mllm_shap/estimation/estimands/owen.py]] | entry point | Aggregate a full coalition table into Owen values of ``explanation.groups``. |
 | mllm_shap.estimands | explanation.estimand | `shapley` | `ShapleyAggregator` | [[src/mllm_shap/estimation/estimands/shapley.py]] | entry point | Aggregate coalition samples with Shapley coalition weights. |
 | mllm_shap.estimands | explanation.estimand | `weighted_banzhaf` | `WeightedBanzhafAggregator` | [[src/mllm_shap/estimation/estimands/semivalue.py]] | entry point | Aggregate coalition samples with weighted Banzhaf weights. |
 | mllm_shap.estimators | explanation.estimator | `complementary` | `ComplementaryEstimator` | [[src/mllm_shap/estimation/complementary.py]] | entry point | Sample complementary coalition pairs and aggregate CC attributions. |
@@ -46,6 +48,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.partitions | explanation.players | `image_boxes` | `ImageBoxPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Make each box category of the first image a player, plus the background. |
 | mllm_shap.partitions | explanation.players | `image_grid` | `ImageGridPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Cut every image into a grid of cells, one player each. |
 | mllm_shap.partitions | explanation.players | `messages` | `MessagePartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into one player per non-empty message. |
+| mllm_shap.partitions | explanation.players | `phrases` | `PhrasePartitioner` | [[src/mllm_shap/masking/phrases.py]] | entry point | Group word players into phrases, sentences and messages. |
 | mllm_shap.partitions | explanation.players | `sentences` | `SentencePartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into sentences, never crossing a blank line. |
 | mllm_shap.partitions | explanation.players | `sgpa_segments` | `SgpaSegmentPartitioner` | [[src/mllm_shap/alignment/partitions.py]] | entry point | Make each spellable word of every audio message's transcript a player. |
 | mllm_shap.partitions | explanation.players | `tokens` | `TokenPartitioner` | [[src/mllm_shap/masking/partitions.py]] | entry point | Partition a snapshot into whitespace-delimited text tokens. |

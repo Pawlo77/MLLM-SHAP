@@ -61,6 +61,27 @@ A :class:`~mllm_shap.CoalitionMask` marks present players;
 Recorded with mllm-shap 0.11.1 and transformers 5.24.1; the docs build has no model
 weights to re-run it.
 
+Above ``temperature`` 0, ``infill`` samples the absent words left to right, so each word
+sees the ones drawn before it. Every draw of a coalition (``generation.num_samples``)
+gets its own fill, seeded by ``seed``, the masked text and the draw, so a rerun repeats
+it. The run archive keeps the words of every draw, a replay reads them back without the
+fill model, and the manifest lists every policy option under ``absence_options``:
+
+.. code-block:: yaml
+
+   generation: {temperature: 0.7, top_k: 0, num_samples: 4}
+   explanation:
+     absence_policy: infill
+     plugin_options:
+       infill: {temperature: 0.7, seed: 1}
+
+``llm_fill`` asks a causal language model for one word per blank of each message and
+writes the words into the blanks (extra ``infill``). Option ``model`` names it (default
+``Qwen/Qwen3-4B-Instruct-2507``); ``self: true`` takes the explained model instead
+(``transformers`` backend, text models only, loaded a second time at the backend's
+revision). A reply with the wrong number of words is retried once above temperature 0,
+then replaced by the ``roberta-base`` fill at temperature 0 and logged as a warning.
+
 .. list-table::
    :header-rows: 1
    :widths: 14 52 34
@@ -79,9 +100,14 @@ weights to re-run it.
      - A filler of the same width
      - ``fill_char`` (``_``), ``image_fill``
    * - ``infill``
-     - The model's top word; the same coalition always renders the same text, so
-       removal stays on-manifold
-     - ``model`` (``roberta-base``), ``revision``, ``image_fill``
+     - The masked language model's top word, or above temperature 0 a sampled word
+       per draw; removal stays on-manifold
+     - ``model`` (``roberta-base``), ``revision``, ``temperature`` (0), ``seed``,
+       ``image_fill``
+   * - ``llm_fill``
+     - A causal language model's word; kept words never change
+     - ``model`` (``Qwen/Qwen3-4B-Instruct-2507``) or ``self``, ``revision``,
+       ``temperature`` (0), ``seed``, ``image_fill``
 
 Policies edit only the partitioner's spans (``PlayerSet.spans``) and never re-tokenise;
 other text and whitespace stay. ``delete`` cuts audio players (:doc:`alignment`), the
@@ -135,8 +161,8 @@ prompt, always present; ``players: tokens`` takes it too:
 Resolve plugins from config
 ---------------------------
 
-Built-ins: the ``tokens``, ``sentences`` and ``messages`` partitions (audio and image:
-:doc:`alignment`, :doc:`image_backends`) and the four policies above.
+Built-ins: the ``tokens``, ``sentences``, ``messages`` and ``phrases`` partitions (audio
+and image: :doc:`alignment`, :doc:`image_backends`) and the five policies above.
 :class:`~mllm_shap.ExplainRunner` resolves them from ``explanation.players`` and
 ``explanation.absence_policy``:
 

@@ -1,22 +1,31 @@
-"""Several sampled draws per coalition: config, keys and averaged values.
+"""Several sampled draws per coalition: config, keys, fills and averaged values.
 
 @see [[src/mllm_shap/pipeline/orchestrator.py]]
 """
 
 import asyncio
+import json
+from collections.abc import Sequence
+from pathlib import Path
 
 import pytest
 from pydantic import ValidationError
 
-from mllm_shap import ExplainConfig
+from mllm_shap import ExplainConfig, ExplainRunner, PluginGroup, PluginRegistry
+from mllm_shap.backends.mock import MockBackend
 from mllm_shap.domain.config import GenerationConfig
 from mllm_shap.domain.conversation import ConversationSnapshot
-from mllm_shap.domain.generation import GenerationRecord
+from mllm_shap.domain.generation import ForcedScore, GenerationRecord
+from mllm_shap.masking.infill import InfillPolicy
 from mllm_shap.masking.partitions import TokenPartitioner
 from mllm_shap.pipeline.context import ExplainContext
 from mllm_shap.pipeline.orchestrator import ExplainOrchestrator
+from mllm_shap.plugins.context import PluginContext
+from mllm_shap.runtime.archive import RunArchive
 from mllm_shap.runtime.dedup import build_coalition_key
+from tests.masking.test_infill import SeedFiller
 from tests.pipeline.test_orchestrator import (
+    RecordingBackend,
     SingleMaskEstimator,
     _registry,
     _snapshot,
@@ -89,3 +98,110 @@ def test_each_coalition_is_drawn_num_samples_times_and_scored_by_the_mean() -> N
     assert output.metrics.executed == 3 * 4 - 1
     assert set(backend.calls.values()) == {4}
     assert set(estimator.seen.values()) == {2.5}
+
+
+def _sampled_infill(filler: SeedFiller) -> PluginRegistry:
+    class SeededInfill(InfillPolicy):
+        def __init__(self, context: PluginContext) -> None:
+            super().__init__(context, filler=filler)
+
+    registry = _registry(SingleMaskEstimator())
+    registry.register(
+        PluginGroup.ABSENCE_POLICIES, "infill", SeededInfill, replace=True
+    )
+    return registry
+
+
+def _sampled_config(archive: Path, backend: dict[str, object]) -> ExplainConfig:
+    return ExplainConfig.model_validate({
+        "backend": backend,
+        "generation": {"temperature": 0.7, "top_k": 0, "num_samples": 2},
+        "explanation": {
+            "estimator": "exact",
+            "value_fn": "word_count",
+            "absence_policy": "infill",
+            "plugin_options": {"infill": {"temperature": 0.7, "seed": 3}},
+            "archive": {"path": str(archive)},
+        },
+    })
+
+
+def _live(archive: Path) -> RecordingBackend:
+    backend = RecordingBackend()
+    config = _sampled_config(archive, {"kind": "mock", "model_id": "recording"})
+    ExplainRunner(config, _sampled_infill(SeedFiller()), backend=backend).explain_sync(
+        _snapshot()
+    )
+    return backend
+
+
+def test_each_draw_renders_its_own_fill_and_a_rerun_repeats_them(
+    tmp_path: Path,
+) -> None:
+    first = _live(tmp_path / "first")
+    # Seven masks with an absent word, two draws each, plus the grand coalition.
+    assert len(set(first.prompts)) == 7 * 2 + 1
+    assert sorted(_live(tmp_path / "again").prompts) == sorted(first.prompts)
+    with RunArchive.load(tmp_path / "first") as archive:
+        fills = [row.fills for row in archive.history_lazy() if row.fills]
+    assert len(set(fills)) == 7 * 2
+    manifest = json.loads((tmp_path / "first" / "manifest.json").read_text())
+    assert manifest["absence_options"] == {
+        "model": "roberta-base",
+        "revision": None,
+        "temperature": 0.7,
+        "seed": 3,
+        "image_fill": "grey",
+    }
+
+
+def test_a_replay_reads_the_archived_fills_without_the_filler(
+    tmp_path: Path,
+) -> None:
+    _live(tmp_path / "live")
+    filler = SeedFiller()
+    replay = {
+        "kind": "replay",
+        "model_id": "recording",
+        "options": {"archives": [str(tmp_path / "live")]},
+    }
+    output = ExplainRunner(
+        _sampled_config(tmp_path / "replay", replay), _sampled_infill(filler)
+    ).explain_sync(_snapshot())
+    assert output.metrics.executed == 0
+    assert filler.calls == []
+
+
+class ForcingRecorder(MockBackend):
+    """Mock backend that remembers every prompt it scores."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.prompts: list[str] = []
+
+    async def score_continuations(
+        self,
+        snapshot: ConversationSnapshot,
+        continuations: Sequence[str],
+        top_k: int = 0,
+    ) -> list[ForcedScore]:
+        self.prompts.append(" ".join(m.text for m in snapshot.messages()))
+        return await super().score_continuations(snapshot, continuations, top_k)
+
+
+def test_rescore_rebuilds_each_draw_from_its_archived_fills(tmp_path: Path) -> None:
+    live = _live(tmp_path / "live")
+    filler = SeedFiller()
+    config = _sampled_config(tmp_path / "rescored", {"kind": "mock", "model_id": "m"})
+    config = config.model_copy(
+        update={
+            "explanation": config.explanation.model_copy(
+                update={"value_fn": "tf_logprob"}
+            )
+        }
+    )
+    backend = ForcingRecorder()
+    runner = ExplainRunner(config, _sampled_infill(filler), backend=backend)
+    asyncio.run(runner.rescore(_snapshot(), tmp_path / "live"))
+    assert filler.calls == []
+    assert set(backend.prompts) == set(live.prompts)

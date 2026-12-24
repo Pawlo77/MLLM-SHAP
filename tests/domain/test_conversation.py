@@ -135,6 +135,17 @@ def test_snapshot_json_round_trips_text_and_audio_parts(tmp_path: Path) -> None:
     assert ConversationSnapshot.from_json(snapshot.to_json()) == snapshot
 
 
+def test_snapshot_json_round_trips_an_audio_language() -> None:
+    """A clip's language is written only when set, and only then hashed."""
+    plain = _parts_snapshot(AudioPart(b"RIFF", 8_000))
+    french = _parts_snapshot(AudioPart(b"RIFF", 8_000, language="fr"))
+    (part,) = json.loads(french.to_json())["turns"][0]["messages"][0]["content"]
+    assert part["language"] == "fr"
+    assert ConversationSnapshot.from_json(french.to_json()) == french
+    assert "language" not in plain.to_json()
+    assert french.snapshot_id != plain.snapshot_id
+
+
 def test_snapshot_json_resolves_audio_paths_against_base_dir(tmp_path: Path) -> None:
     (tmp_path / "clip.wav").write_bytes(b"RIFF")
     text = json.dumps({
@@ -180,6 +191,16 @@ def _audio_only(path: Path) -> ConversationSnapshot:
             "path",
         ),
         ({"role": "user", "content": [{"type": "text"}]}, TypeError, "text"),
+        (
+            {
+                "role": "user",
+                "content": [
+                    {"type": "audio", "data": "", "sample_rate": 1, "language": 1}
+                ],
+            },
+            TypeError,
+            "language",
+        ),
         (
             {
                 "role": "user",

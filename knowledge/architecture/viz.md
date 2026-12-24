@@ -5,7 +5,7 @@ domain: viz
 parent: "[[mllm-shap]]"
 tags: [architecture, viz]
 created: 2026-10-07
-updated: 2026-11-30
+updated: 2026-12-07
 related-code:
   - "[[src/mllm_shap/viz/__init__.py]]"
   - "[[src/mllm_shap/viz/audio.py]]"
@@ -26,6 +26,7 @@ related-code:
 ## Public surface
 
 - `render_attribution(output, snapshot, player_set, renderer="token_text", title=None, registry=None)`: resolves a renderer from the registry (default `default_registry()`; pass `ExplainRunner.registry` to reuse custom renderers) and returns a matplotlib figure.
+- `group_labels(labels, groups)`: prefixes each label with its top-level group number; `render_attribution` applies it when the run's config has `explanation.groups`.
 - `render_attribution_html(output, snapshot, player_set, title=None)`: HTML fragment for Jupyter; `display_attribution_html` wraps it in `IPython.display.HTML`.
 - `TokenTextRenderer` (`token_text`, also `to_html`), `TokenBarRenderer` (`token_bar`); both take a `PluginContext`.
 - `token_labels(snapshot, player_set)`: each span's `display_label` (the partitioner's label, else the text with a `"<speaker>: "` prefix) from `PlayerSet.spans`; raises without spans or when spans do not match the snapshot.

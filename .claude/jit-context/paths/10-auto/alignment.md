@@ -17,6 +17,7 @@ Full note: `knowledge/architecture/alignment.md`; update it in the same change (
 
 - Adjacent segments share one boundary, which lies inside the gap between their character spans.
 - A token without a character in the model vocabulary gets no segment; a transcript with none raises `ValueError`.
+- With default options, English targets and boundaries equal those of 0.11.5.
 - Segments last at least `MIN_DURATION_S` (0.05 s) and have `end_sample > start_sample`.
 - The aligner changes no global state (warnings filters, library log levels).
 

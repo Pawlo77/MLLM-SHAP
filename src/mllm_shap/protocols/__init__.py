@@ -15,7 +15,7 @@ from .backend import (
 from .embedding import EmbeddingProvider
 from .estimand import EstimandAggregator
 from .estimator import EstimatorStrategy, ProvidesStandardErrors, TwoPhaseEstimator
-from .masking import AbsencePolicy
+from .masking import AbsencePolicy, Fills, RecordsFills
 from .partition import PlayerPartitioner
 from .plugin import DeclaresPluginOptions, PluginOptions
 from .value import (
@@ -34,6 +34,7 @@ __all__ = [
     "EmbeddingProvider",
     "EstimandAggregator",
     "EstimatorStrategy",
+    "Fills",
     "FittableValueFunction",
     "GenerationResult",
     "GenerativeBackend",
@@ -41,6 +42,7 @@ __all__ = [
     "PluginOptions",
     "PreparesScores",
     "ProvidesStandardErrors",
+    "RecordsFills",
     "RequiresEmbeddings",
     "RequiresLogprobs",
     "RequiresTeacherForcing",

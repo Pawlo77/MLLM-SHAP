@@ -15,7 +15,7 @@ from ..plugins.context import PluginContext
 from ..plugins.groups import PluginGroup
 from ..plugins.registry import PluginRegistry
 from ..protocols.renderer import AttributionRenderer
-from .labels import token_labels
+from .labels import group_labels, token_labels
 
 if TYPE_CHECKING:
     from matplotlib.figure import Figure
@@ -50,6 +50,8 @@ def render_attribution(
         ),
     )
     labels = token_labels(snapshot, player_set)
+    if config.explanation.groups is not None:
+        labels = group_labels(labels, config.explanation.groups)
     values = output.result.values
     return cast(
         "Figure",

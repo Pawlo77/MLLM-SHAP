@@ -8,6 +8,53 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+.. _release-0-12-0:
+
+0.12.0 (2026-12-07)
+-------------------
+
+Added
+~~~~~
+
+- ``infill`` options ``temperature`` and ``seed``: above temperature 0 the absent words
+  are sampled left to right, each seeing the words drawn before it. Each draw of a
+  coalition (``generation.num_samples``) gets its own fill, seeded by ``seed``, the
+  masked text and the draw.
+- The ``llm_fill`` absence policy (extra ``infill``): a causal language model (option
+  ``model``, default ``Qwen/Qwen3-4B-Instruct-2507``), or with ``self: true`` the explained
+  model, lists one word per blank of each message, written into the blanks. A reply with
+  the wrong number of words is retried once above temperature 0, then replaced by the
+  ``roberta-base`` fill at temperature 0 and logged.
+- Run archives keep the fill words of every coalition draw, and replays and ``rescore``
+  read them instead of calling the fill model. The manifest records every absence-policy
+  option under ``absence_options``. Older archives and manifests still load.
+- ``sgpa_segments`` aligns other languages than English. Option ``language`` (default
+  ``en``, a code or ``auto``) and ``AudioPart.language`` pick the model; non-English
+  clips use :class:`~mllm_shap.alignment.MmsCtc` (``facebook/mms-1b-all`` adapters).
+  ``auto`` detects the language from the transcript with ``lingua`` (now in the
+  ``audio`` extra), only among ``detect_languages`` when set, and falls back to English
+  below ``detect_min_confidence``.
+- Options ``edge_window_s``, ``gap_pad_s`` and ``silence_ratio`` set the boundary search;
+  their defaults keep today's boundaries.
+- Estimand ``owen``: Owen values over a nested grouping of the players given in
+  ``explanation.groups``. ``exact`` computes them from the full table; ``permutation``
+  samples orders that keep every group together, with standard errors
+  (``explanation.stderr``) and the ``max_ci_width`` stopping rule, and is exact once
+  every grouped prefix is evaluated.
+- Partition ``phrases`` (extra ``syntax``, spaCy): the word players of ``tokens`` or
+  ``sgpa_segments`` grouped by message, sentence and dependency subtree. An ``owen`` run
+  without ``explanation.groups`` uses this grouping and archives it; plots number each
+  label with its top-level group.
+
+Changed
+~~~~~~~
+
+- Characters keep their accents and case when the alignment model's vocabulary holds
+  them; English targets are unchanged.
+
+The default ``infill`` (temperature 0) renders the same fills and coalition keys as
+0.11.5.
+
 .. _release-0-11-5:
 
 0.11.5 (2026-12-03)

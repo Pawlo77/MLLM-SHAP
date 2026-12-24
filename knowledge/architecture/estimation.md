@@ -5,7 +5,7 @@ domain: estimation
 parent: "[[mllm-shap]]"
 tags: [architecture, estimation]
 created: 2026-10-07
-updated: 2026-12-02
+updated: 2026-12-07
 related-code:
   - "[[src/mllm_shap/estimation/__init__.py]]"
   - "[[src/mllm_shap/estimation/_shared.py]]"
@@ -17,6 +17,7 @@ related-code:
   - "[[src/mllm_shap/estimation/estimands/__init__.py]]"
   - "[[src/mllm_shap/estimation/estimands/_weights.py]]"
   - "[[src/mllm_shap/estimation/estimands/banzhaf.py]]"
+  - "[[src/mllm_shap/estimation/estimands/owen.py]]"
   - "[[src/mllm_shap/estimation/estimands/shapley.py]]"
   - "[[src/mllm_shap/estimation/exact.py]]"
   - "[[src/mllm_shap/estimation/monte_carlo.py]]"
@@ -43,18 +44,18 @@ related-code:
 - `NeymanEstimator` (`neyman_cc`, default): phase one yields `(N, ∅)`, singleton pairs, then passes cutting a random permutation into blocks of the emptiest size, middle first. `begin_allocation(masks, payoffs)` water-fills the remaining pairs over sizes `>= n/2` with weight `sqrt(sum sigma^2[:, j]/j + sum sigma^2[:, n-j]/(n-j))` (the middle column once, divided by `n`); `sample_allocation_masks()` yields phase two.
 - `LeverageEstimator` (`leverage`, Shapley): complementary pairs allocated uniformly over sizes, enumerating covered size classes; `leverage_values` solves the sum-constrained regression with weight `(n-1)/(s(n-s) count_s)`, so values are efficient at every budget.
 - `KernelBanzhafEstimator` (`kernel_banzhaf`, Banzhaf): distinct uniform complementary pairs; least squares of payoffs on presence minus one half plus an intercept.
-- `ProxyEstimator` (`proxy`, both estimands, extra `proxy`): leverage-sampled masks and boosted trees (100, depth 3, seed 0) with exact per-leaf values (`tree_values`). The aggregator's values of the residual are added when `n < 30` or masks `>= 16n`. `scikit-learn` is imported at construction.
-- `PermutationEstimator` (`permutation`, option `antithetic`, default true): the grand and empty coalitions, then unseen prefixes of random orderings and their reverses, up to the `mc` budget; any estimand.
+- `ProxyEstimator` (`proxy`, both estimands, extra `proxy`): leverage-sampled masks and boosted trees (100, depth 3, seed 0) with exact per-leaf values; residual values added when `n < 30` or masks `>= 16n`.
+- `PermutationEstimator` (`permutation`, option `antithetic`, default true): the grand and empty coalitions, then unseen prefixes of random orderings and their reverses, up to the `mc` budget; any estimand. `owen`: grouped orderings, standard errors, exact with every grouped prefix.
 - `LimeEstimator` (`lime`, options `kernel_width` 25, `alpha` 1): distinct random subsets; `lime_values` is the kernel-weighted ridge of payoffs on presence. Ignores the estimand, like `loo`.
-- `standard_errors` (`mc`, `exact`; config `explanation.stderr`): `marginal_standard_errors` sums squared stratum variances with a finite-population correction, using pooled variance for one-observation sides; an unobserved player gets `inf`. Undefined for `permutation` (correlated prefixes).
+- `standard_errors` (`mc`, `exact`; `explanation.stderr`): `marginal_standard_errors` sums squared stratum variances with a finite-population correction, using pooled variance for one-observation sides; an unobserved player gets `inf`. `permutation` has them for `owen` only (correlated prefixes).
 - `plan_budget(n, value_range, target_error, confidence)`: Hoeffding orderings and evaluations, capped at `2^n`; the `plan` command.
-- `check_stop` (`budget.stop`): ends `mc`/`permutation` sampling on interval width or a stable top-`k` set; the orchestrator evaluates in chunks.
+- `check_stop` (`budget.stop`): ends sampling on interval width or a stable top-`k` set.
 - `pairwise_interactions` (extra `interactions`): `shapiq` order-2 index of a full table.
 - `LeaveOneOutEstimator` (`loo`): `N` and each `N - {i}`; ignores budget and estimand ([[Estimation decisions#2026-10-12 — Leave-one-out bypasses the estimand|decision]]).
-- Every estimator: `estimate_attributions(masks, payoffs, aggregator)`. `leverage` and `kernel_banzhaf` reject the other estimand; `complementary` and `neyman_cc` accept Shapley only.
-- `ShapleyAggregator`, `BanzhafAggregator`: a complete Shapley table goes through `aggregate_shapley_exact`. Other tables use `aggregate_from_marginals`: per player and size stratum `l` the mean payoff of sampled coalitions with `i` of size `l+1` minus the mean of those without `i` of size `l`, combined with stratum probabilities renormalised over strata having both means. A player with none gets 0 and one warning.
+- Every estimator: `estimate_attributions(masks, payoffs, aggregator)`. `leverage`, `complementary` and `neyman_cc` accept Shapley only, `kernel_banzhaf` Banzhaf only.
+- `ShapleyAggregator`, `BanzhafAggregator`: a complete Shapley table goes through `aggregate_shapley_exact`. Other tables use `aggregate_from_marginals`: per player and size stratum `l` the mean payoff of sampled coalitions with `i` of size `l+1` minus the mean of those without `i` of size `l`, combined with stratum probabilities renormalised over strata having both means. A player with none gets 0 and one warning. `OwenAggregator`: `explanation.groups`, every grouped prefix ([[Domain decisions#2026-12-07 — Owen value over a nested grouping|decision]]).
 - Normalisers: `IdentityNormalizer`, `AbsSumNormalizer`, `PowerShiftNormalizer`, `MinMaxNormalizer`; `additive_efficiency(values, grand, base)` shifts all values equally (`explanation.efficiency: additive`).
-- `_shared.py`: `budget_fraction(n, fraction, evaluations)` turns an absolute count (`BudgetConfig.evaluations_for` resolves `per_player` to `ceil(alpha n)`) into `evaluations / 2^n`; `compute_mc_num_samples` (floor 2, or `n + 2`) and `compute_complementary_num_splits` (even, floor `min(2n + 2, 2^n)`); `random_present`.
+- `_shared.py`: `budget_fraction(n, fraction, evaluations)` turns an absolute count into `evaluations / 2^n`; `compute_mc_num_samples` (floor 2, or `n + 2`) and `compute_complementary_num_splits` (even, floor `min(2n + 2, 2^n)`); `random_present`.
 
 ## Data flow
 
@@ -82,5 +83,5 @@ related-code:
 - [[tests/estimation/test_neyman.py]], [[tests/estimation/test_neyman_internals.py]]
 - [[tests/estimation/test_leverage.py]], [[tests/estimation/test_kernel_banzhaf.py]], [[tests/estimation/test_proxy.py]]
 - [[tests/estimation/test_shared.py]], [[tests/estimation/test_normalizers.py]]
-- [[tests/estimation/estimands/test_weights.py]], [[tests/estimation/estimands/test_divergence.py]]
+- [[tests/estimation/estimands/test_weights.py]], [[tests/estimation/estimands/test_divergence.py]], [[tests/estimation/estimands/test_owen.py]], [[tests/pipeline/test_owen_runs.py]]
 - [[tests/benchmarks/test_estimation_bench.py]]

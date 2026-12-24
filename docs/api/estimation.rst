@@ -45,6 +45,8 @@ Estimand aggregators
 
 .. automodule:: mllm_shap.estimation.estimands.semivalue
 
+.. automodule:: mllm_shap.estimation.estimands.owen
+
 Normalizers
 -----------
 

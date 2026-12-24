@@ -61,12 +61,12 @@ generation:
   compute_embeddings: false # set automatically for embedding value functions
 
 explanation:
-  estimand: shapley         # shapley | banzhaf | beta_shapley | ...
+  estimand: shapley         # shapley | banzhaf | beta_shapley | owen | ...
   estimator: exact          # exact | mc | permutation | lime | leverage | ...
   value_fn: tfidf_cosine    # tfidf_cosine | tf_logprob | label_margin | ...
   normalizer: identity      # identity | abs_sum | power_shift | min_max
   players: tokens           # tokens | messages (one player per message)
-  absence_policy: delete    # delete | pad | neutral | infill
+  absence_policy: delete    # delete | pad | neutral | infill | llm_fill
   stderr: false             # standard error per value (mc and exact only)
   budget:
     fraction: 1.0           # share of the 2^n coalitions; exact needs 1.0

@@ -8,11 +8,15 @@ Masking
 
 .. automodule:: mllm_shap.masking.hierarchy
 
+.. automodule:: mllm_shap.masking.phrases
+
 .. automodule:: mllm_shap.masking.tokens
 
 .. automodule:: mllm_shap.masking.policies
 
 .. automodule:: mllm_shap.masking.infill
+
+.. automodule:: mllm_shap.masking.llm_fill
 
 .. automodule:: mllm_shap.masking.audio
 

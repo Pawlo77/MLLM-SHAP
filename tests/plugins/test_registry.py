@@ -45,6 +45,7 @@ def test_registry_loads_estimand_entry_points() -> None:
     assert registry.names(PluginGroup.ESTIMANDS) == (
         "banzhaf",
         "beta_shapley",
+        "owen",
         "shapley",
         "weighted_banzhaf",
     )

@@ -85,7 +85,7 @@ Boxes are ``[left, top, right, bottom]`` pixels, rounded outward (convert COCO's
 Fills
 -----
 
-``pad``, ``neutral`` and ``infill`` take ``image_fill``: ``grey`` (default), ``mean``
+``pad``, ``neutral``, ``infill`` and ``llm_fill`` take ``image_fill``: ``grey`` (default), ``mean``
 colour, Gaussian ``blur`` or ``noise`` seeded by the image bytes. A mask always renders the
 same PNG; a fill other than ``grey`` enters the coalition key. ``delete`` refuses region
 players; it drops an image only when all its whole-image players are absent.

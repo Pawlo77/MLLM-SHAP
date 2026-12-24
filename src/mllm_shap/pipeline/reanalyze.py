@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import cast
 
 from ..domain.coalition import CoalitionMask
+from ..domain.estimands import Estimand
 from ..domain.generation import ForcedScore, GenerationRecord
 from ..errors import (
     ArchiveCorruptError,
@@ -130,6 +131,17 @@ def reanalyze_sync(
         msg = f"archive missing base generation: {archive_root / 'base_generation.txt'}"
         raise ValueError(msg)
 
+    if (
+        config.explanation.estimand is Estimand.OWEN
+        and config.explanation.groups is None
+    ):
+        # A grouping the partition found at run time is in the archived config.
+        groups = archived_config.explanation.groups
+        config = config.model_copy(
+            update={
+                "explanation": config.explanation.model_copy(update={"groups": groups})
+            }
+        )
     explanation = config.explanation
     for field_name, current, archived in (
         ("estimator", explanation.estimator, resolved_manifest.estimator),
