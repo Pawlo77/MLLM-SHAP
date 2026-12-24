@@ -38,7 +38,7 @@ FILL_INSTRUCTION = (
 """Prompt of each message; models asked to copy the text back rewrote kept words."""
 
 NUMBERED_WORD = re.compile(r"(?:\[(\d+)\]:?|(\d+)[:.)])\s*(\S+?)[.,]?")
-"""One line of the reply: a blank's number and its word."""
+"""Pattern of one reply line, with a blank's number and its word."""
 
 
 class LlmFillOptions(PluginOptions):

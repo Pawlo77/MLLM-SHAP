@@ -122,11 +122,37 @@ jobs:
         continue-on-error: true
         run: diff -ru -I '"image/png"' "$RUNNER_TEMP/nb-before" "$RUNNER_TEMP/nb-after"
 
+  docs:
+    # Strict HTML build, as Deploy Docs runs it on main; linkcheck stays out of PRs.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.3.0
+        with:
+          enable-cache: true
+          cache-python: true
+          version: "0.12.23"
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Sync dependencies
+        run: uv sync --locked --all-groups --extra api --extra viz
+
+      - name: Build documentation
+        run: uv run make -C docs html
+
   tests-passed:
     # Single required status check for branch protection.
     name: tests-passed
     if: always()
-    needs: [test, notebooks]
+    needs: [test, notebooks, docs]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
