@@ -8,6 +8,18 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+.. _release-0-12-1:
+
+0.12.1 (2026-12-24)
+-------------------
+
+Fixed
+~~~~~
+
+- ``reanalyze`` and ``rescore`` score a coalition by the mean of its
+  ``generation.num_samples`` draws, as ``explain`` does. They used one draw, so archives
+  of runs with several draws gave other values on replay.
+
 .. _release-0-12-0:
 
 0.12.0 (2026-12-07)
