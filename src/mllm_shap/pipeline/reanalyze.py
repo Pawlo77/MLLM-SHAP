@@ -203,8 +203,9 @@ def reanalyze_sync(
 
     aggregation_started = time.perf_counter()
     with sink.span("reanalyze.aggregate"):
-        mask_presents = [list(MaskCodec.unpack(record.mask)) for record in records]
-        lookup = dict(zip((tuple(m) for m in mask_presents), payoffs, strict=True))
+        lookup = _mean_of_draws(records, payoffs)
+        mask_presents = list(lookup)
+        payoffs = list(lookup.values())
         num_players = len(mask_presents[0])
         budget = archived_config.explanation.budget
         _check_coalition_rows(
@@ -295,6 +296,19 @@ def _warn_embeddings(
     if strict:
         raise ReanalyzeMismatchError(msg)
     logger.warning(msg)
+
+
+def _mean_of_draws(
+    records: Sequence[CoalitionRecord], payoffs: Sequence[float]
+) -> dict[tuple[bool, ...], float]:
+    """Return each coalition's payoff, the mean over its draws as ``explain`` takes it.
+
+    Every draw of a coalition (``generation.num_samples``) is its own record.
+    """
+    draws: dict[tuple[bool, ...], list[float]] = {}
+    for record, payoff in zip(records, payoffs, strict=True):
+        draws.setdefault(tuple(MaskCodec.unpack(record.mask)), []).append(payoff)
+    return {mask: sum(scores) / len(scores) for mask, scores in draws.items()}
 
 
 def _archived_records(

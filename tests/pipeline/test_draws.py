@@ -100,6 +100,40 @@ def test_each_coalition_is_drawn_num_samples_times_and_scored_by_the_mean() -> N
     assert set(estimator.seen.values()) == {2.5}
 
 
+class GrowingBackend(CountingBackend):
+    """The first draw of a prompt is one word, the second repeats the prompt."""
+
+    async def generate(
+        self, snapshot: ConversationSnapshot, generation: GenerationConfig
+    ) -> GenerationRecord:
+        prompt = " ".join(message.text for message in snapshot.messages())
+        self.calls[prompt] = self.calls.get(prompt, 0) + 1
+        return GenerationRecord(text="w" if self.calls[prompt] == 1 else prompt)
+
+
+def test_reanalyze_scores_a_coalition_by_the_mean_of_its_draws(
+    tmp_path: Path,
+) -> None:
+    config = ExplainConfig.model_validate({
+        "backend": {"kind": "mock", "model_id": "counting"},
+        "generation": {"temperature": 0.7, "top_k": 0, "num_samples": 2},
+        "explanation": {
+            "estimator": "exact",
+            "value_fn": "word_count",
+            "absence_policy": "delete",
+            "archive": {"path": str(tmp_path)},
+        },
+    })
+    runner = ExplainRunner(
+        config, _registry(SingleMaskEstimator()), backend=GrowingBackend()
+    )
+    live = runner.explain_sync(_snapshot())
+    replay = runner.reanalyze(tmp_path)
+    assert replay.result.values == pytest.approx(live.result.values)
+    assert replay.result.grand_value == pytest.approx(live.result.grand_value)
+    assert any(abs(value) > 0 for value in live.result.values)
+
+
 def _sampled_infill(filler: SeedFiller) -> PluginRegistry:
     class SeededInfill(InfillPolicy):
         def __init__(self, context: PluginContext) -> None:
