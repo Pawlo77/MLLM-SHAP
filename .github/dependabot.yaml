@@ -5,10 +5,10 @@ updates:
   - package-ecosystem: uv
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     groups:
       python:
-        update-types: [minor, patch]
+        patterns: ["*"]
     commit-message:
       prefix: "build"
     labels: [dependencies]
