@@ -25,6 +25,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 import yaml
 
@@ -420,6 +421,7 @@ def check_plan_hub(vault: Vault) -> list[Finding]:
     for hub in (path for path in vault.plans if path.name == "Plans.md"):
         text = hub.read_text(encoding="utf-8")
         linked = {Path(match.group(1).strip()).name for match in LINK.finditer(text)}
+        linked |= {Path(unquote(m.group(1))).stem for m in MD_LINK.finditer(text)}
         if not linked:  # a hub nothing has been listed in yet
             continue
         findings += [
@@ -445,7 +447,7 @@ def check_code_domains(vault: Vault) -> list[Finding]:
         for folder in ("src", "scripts", "tests")
         for path in sorted((vault.root / folder).rglob("*.py"))
         if not re.search(
-            r"(?m)^@domain [a-z][a-z0-9-]*$",
+            r'(?m)^@domain [a-z][a-z0-9_-]*(?=[ \t]*(?:"""|$))',
             "\n".join(path.read_text(encoding="utf-8").splitlines()[:30]),
         )
     ]

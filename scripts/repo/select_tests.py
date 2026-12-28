@@ -80,7 +80,12 @@ def _modules(root: Path) -> dict[str, Path]:
     for folder in CODE_DIRS:
         for path in sorted((root / folder).rglob("*.py")):
             rel = path.relative_to(root)
-            for start in {root, root / "src", root / "scripts" / "repo"}:
+            for start in {
+                root,
+                root / "src",
+                root / "scripts",
+                root / "scripts" / "repo",
+            }:
                 if path.is_relative_to(start):
                     parts = list(path.relative_to(start).with_suffix("").parts)
                     if parts[-1] == "__init__":
