@@ -1,7 +1,7 @@
 """Say whether a pull request is finished: green, up to date and without open comments.
 
 Usage:
-    python scripts/pr_follow.py [PR] [--json]
+    python scripts/repo/pr_follow.py [PR] [--json]
 
 ``PR`` defaults to the pull request of the current branch. Exit 0 means ready; exit 1
 lists what is left (failing or pending checks, a branch behind or in conflict with its
@@ -9,6 +9,8 @@ base, requested changes, unresolved review threads); exit 2 means ``gh`` failed.
 latest comment of everyone but the PR's author (Codecov, Copilot, CodeQL, reviewers) is
 always printed, because a coverage report or a remark is not a check and must be read,
 not assumed. Stdlib only.
+
+@domain repo
 """
 
 import argparse

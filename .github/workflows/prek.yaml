@@ -58,4 +58,4 @@ jobs:
           source scripts/hooks/kit_conf.sh
           args="$(kit_conf vault-ci-args)"
           # shellcheck disable=SC2086
-          [ -z "$args" ] || uv run python scripts/check_vault.py $args
+          [ -z "$args" ] || uv run python scripts/repo/check_vault.py $args

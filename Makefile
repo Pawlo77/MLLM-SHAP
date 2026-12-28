@@ -59,4 +59,4 @@ build: ## Build source and wheel distributions
 	uv build
 
 graph: ## Offline Code Graph report; ARGS="--codemap" or ARGS="--neighbors <path|note>"
-	uv run python scripts/build_knowledge.py --graph $(ARGS)
+	uv run python scripts/repo/build_knowledge.py --graph $(ARGS)

@@ -1,6 +1,7 @@
 """Classify a branch for the delivery autopilot: routine (merges itself) or review.
 
-Usage: ``python scripts/pr_policy.py [--base B] [--json] [--write-marker] [--pr N]``.
+Usage: ``python scripts/repo/pr_policy.py`` with ``--base B``, ``--json``,
+``--write-marker`` or ``--pr N``.
 
 Routine: only routine-type commits, nothing under the review paths, the same pin,
 ``[project]`` changes limited to :func:`_project_review`, within the line and file caps
@@ -8,6 +9,8 @@ Routine: only routine-type commits, nothing under the review paths, the same pin
 result for ``scripts/hooks/merge_gate.sh``; ``--bump`` prints :func:`suggest_bump`.
 What differs per repository lives in ``[tool.agent-kit.pr-policy]`` (``Settings``).
 Stdlib only.
+
+@domain repo
 """
 
 import argparse
@@ -28,7 +31,7 @@ from typing import Literal, TypedDict, cast
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit_config import load as load_config
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 """Repository root."""
 
 MAX_LINES = 400
@@ -48,10 +51,10 @@ PROTECTED = frozenset({
     ".github/workflows/template-drift.yaml",
     ".pre-commit-config.yaml",
     ".github/workflows/template-sync.yaml",
-    "scripts/pr_policy.py",
+    "scripts/repo/pr_policy.py",
     "kit.mk",
-    "scripts/sync_configs.py",
-    "scripts/template_drift.py",
+    "scripts/repo/sync_configs.py",
+    "scripts/repo/template_drift.py",
     "scripts/hooks/merge_gate.sh",
     "scripts/hooks/commit_msg.py",
     "scripts/hooks/lib.sh",

@@ -1,6 +1,6 @@
 """Tests for the AI watermark stripper.
 
-@see [[scripts/strip_watermarks.py]]
+@see [[scripts/repo/strip_watermarks.py]]
 """
 
 from collections.abc import Callable
@@ -14,7 +14,7 @@ ROBOT = "\U0001f916"
 
 @pytest.fixture(scope="module")
 def strip(script: Callable[[str], ModuleType]) -> ModuleType:
-    """Load scripts/strip_watermarks.py."""
+    """Load scripts/repo/strip_watermarks.py."""
     return script("strip_watermarks")
 
 
@@ -55,7 +55,7 @@ def test_watermark_lines(strip: ModuleType, line: str) -> None:
         "Notebooks are generated with Jupyter.",
         "Claude reviews its own work before a PR (skill `review`).",
         "Copilot's review threads are answered by the agent.",
-        "# Generated from .cursor/rules/tests.mdc by scripts/sync_rules.py",
+        "# Generated from .cursor/rules/tests.mdc by scripts/repo/sync_rules.py",
         "model: claude-sonnet-4-5",
         "The generator is Qwen2.5-3B-Instruct; the judge is the same model.",
     ],
@@ -97,6 +97,8 @@ def test_own_files_are_skipped(strip: ModuleType) -> None:
     here = Path(__file__).resolve()
     assert strip.strip_file(here, check=True) == []
     assert (
-        strip.strip_file(strip.ROOT / "scripts" / "strip_watermarks.py", check=True)
+        strip.strip_file(
+            strip.ROOT / "scripts" / "repo" / "strip_watermarks.py", check=True
+        )
         == []
     )

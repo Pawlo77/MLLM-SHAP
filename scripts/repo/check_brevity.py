@@ -2,12 +2,14 @@
 
 Usage::
 
-    uv run python scripts/check_brevity.py          # exit 1 on any file over budget
-    uv run python scripts/check_brevity.py --list   # every check, count and budget
+    uv run python scripts/repo/check_brevity.py  # exit 1 on any file over budget
+    uv run python scripts/repo/check_brevity.py --list   # every check, count and budget
 
 Words exclude frontmatter, comments and code; files in the ``VENDORED.md`` tables are
 exempt. Shared budgets: :data:`BASE_BUDGETS`; a repository adds budgets, existing caps,
 skips and notebook folders in ``[tool.agent-kit.brevity]``.
+
+@domain repo
 """
 
 import argparse
@@ -23,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit_config import load as load_config
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 """Repository root."""
 
 LONG_SENTENCE = 35
@@ -253,6 +255,8 @@ def docstring(rel: str, text: str) -> list[Measure]:
     if not (isinstance(first, ast.Expr) and isinstance(first.value, ast.Constant)):
         return []
     span = (first.end_lineno or first.lineno) - first.lineno + 1
+    if "\n\n@domain " in str(first.value.value):
+        span -= 2  # the tag and its blank line are metadata, not text to read
     return [Measure(rel, span, 12, "module docstring lines")]
 
 

@@ -10,7 +10,7 @@ description: >-
 ## Green gate for every pull request
 
 A pull request is not finished until every check is green and GitHub does not call it
-`BEHIND` or `DIRTY`: run `uv run python scripts/pr_follow.py` after each push until it exits 0.
+`BEHIND` or `DIRTY`: run `uv run python scripts/repo/pr_follow.py` after each push until it exits 0.
 
 1. Before each push: `git fetch`. Merge `origin/main` into the branch (no rebase, no force
    push) only when `gh pr view <n> --json mergeStateStatus` says `BEHIND` or `DIRTY`: an

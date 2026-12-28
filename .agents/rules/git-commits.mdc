@@ -12,5 +12,5 @@ Approval: rule `communication`. Delivery steps: skill `ship`.
 - Before committing: the exit criteria in `AGENTS.md`, then `git status` and `git diff`; stage only that commit's files.
 - No AI attribution (`Co-Authored-By: Claude`, `Generated with …`) anywhere.
 - Never `--no-verify`, amend or force-push; never push `main`; no draft or WIP PRs.
-- After pushing, run `uv run python scripts/pr_follow.py` until it exits 0; never hand off on red.
+- After pushing, run `uv run python scripts/repo/pr_follow.py` until it exits 0; never hand off on red.
 - PR body: `.github/pull_request_template.md`. After `gh pr create`: `gh pr edit <n> --add-assignee Pawlo77 --add-label <label>`, with `bug` for `fix`, `documentation` for `docs` and `enhancement` otherwise.

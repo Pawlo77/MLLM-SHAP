@@ -3,7 +3,7 @@
 Agents copied from upstream with attribution. Only MIT or Anthropic (Apache-2.0) sources are
 vendored; Trail of Bits skills (CC-BY-SA-4.0) are installed as plugins and never copied here.
 To update, re-fetch the file at a newer commit, re-apply the local edits listed below and change
-the commit. `scripts/sync_agents.py` regenerates `.codex/agents/*.toml` from these files.
+the commit. `scripts/repo/sync_agents.py` regenerates `.codex/agents/*.toml` from these files.
 
 | Agent | Upstream path | Commit | Licence |
 |-------|---------------|--------|---------|

@@ -1,6 +1,6 @@
 """Run only the tests a branch can affect (the pre-push hook and CI).
 
-Usage: ``uv run python scripts/select_tests.py [--base REF] [--list] [-- PYTEST ARGS]``
+``uv run python scripts/repo/select_tests.py [--base REF] [--list] [-- PYTEST ARGS]``
 
 The changed files are the diff of ``HEAD`` against the merge base with ``--base``
 (default: the upstream branch, else ``origin/main``). A test is selected when its import
@@ -9,6 +9,8 @@ closure reaches a changed Python file, or when it or a local module names a chan
 notes and agent settings select nothing. The whole suite runs for the test setup, the
 lock file, the dependencies (``pyproject.toml`` outside `UNRELATED`), a deleted Python
 file or no base; ``[tool.agent-kit.tests]`` ``full`` adds globs.
+
+@domain repo
 """
 
 import argparse
@@ -22,7 +24,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit_config import load as load_config
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 CODE_DIRS = ("src", "scripts", "tests")
 """Where imports resolve; ``src`` and ``scripts`` are import roots as well."""
 FULL = (
@@ -78,7 +80,7 @@ def _modules(root: Path) -> dict[str, Path]:
     for folder in CODE_DIRS:
         for path in sorted((root / folder).rglob("*.py")):
             rel = path.relative_to(root)
-            for start in {root, root / "src", root / "scripts"}:
+            for start in {root, root / "src", root / "scripts" / "repo"}:
                 if path.is_relative_to(start):
                     parts = list(path.relative_to(start).with_suffix("").parts)
                     if parts[-1] == "__init__":

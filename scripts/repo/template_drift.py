@@ -1,13 +1,15 @@
 """Report template-managed files that were edited in this repository.
 
 Usage:
-    python scripts/template_drift.py [--copier "uvx --from copier==9.18.2 copier"]
+    python scripts/repo/template_drift.py [--copier "uvx --from copier==9.18.2 copier"]
 
 Renders the template at the commit recorded in ``.copier-answers.yml`` into a temporary
 directory (tasks skipped) and compares every rendered file with the repository's copy.
 Exit 0: no drift; exit 1: lists the files that differ or are missing; exit 2: the render
 failed. Edit the template instead, or move the change to a project-owned file.
 Stdlib only.
+
+@domain repo
 """
 
 import argparse
@@ -19,7 +21,7 @@ import tempfile
 from collections.abc import Callable
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 ANSWERS = ".copier-answers.yml"
 SKIP = {ANSWERS}
 """Rendered files that are bookkeeping, not content."""

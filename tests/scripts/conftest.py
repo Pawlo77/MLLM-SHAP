@@ -13,11 +13,13 @@ SCRIPTS = Path(__file__).resolve().parents[2] / "scripts"
 
 
 def load_script(name: str) -> ModuleType:
-    """Import ``scripts/<name>.py`` (or ``scripts/hooks/<name>.py``) by path."""
+    """Import ``scripts/<name>.py`` (or ``repo/``, ``hooks/``) by path."""
     path = SCRIPTS / f"{name}.py"
-    if not path.is_file():
-        path = SCRIPTS / "hooks" / f"{name}.py"
-    for folder in (SCRIPTS, SCRIPTS / "hooks"):
+    folders = (SCRIPTS, SCRIPTS / "repo", SCRIPTS / "hooks")
+    path = next(
+        (f / f"{name}.py" for f in folders if (f / f"{name}.py").is_file()), path
+    )
+    for folder in folders:
         if str(folder) not in sys.path:
             sys.path.insert(0, str(folder))
     spec = importlib.util.spec_from_file_location(f"_script_{name}", path)

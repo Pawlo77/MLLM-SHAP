@@ -1,6 +1,6 @@
 """Subagent roster: frontmatter, attribution and the Codex copies.
 
-@see [[scripts/sync_agents.py]]
+@see [[scripts/repo/sync_agents.py]]
 """
 
 import importlib.util
@@ -20,8 +20,8 @@ VENDORED = {"docs-auditor", "pr-writer"}
 
 @pytest.fixture(scope="module")
 def sync_agents() -> ModuleType:
-    """Load scripts/sync_agents.py without installing it as a package."""
-    path = ROOT / "scripts" / "sync_agents.py"
+    """Load scripts/repo/sync_agents.py without installing it as a package."""
+    path = ROOT / "scripts" / "repo" / "sync_agents.py"
     spec = importlib.util.spec_from_file_location("sync_agents", path)
     assert spec is not None
     assert spec.loader is not None

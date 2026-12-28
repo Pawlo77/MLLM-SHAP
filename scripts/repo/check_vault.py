@@ -1,14 +1,16 @@
 """Consistency checks for the Obsidian vault in the repository root.
 
 Usage:
-    python scripts/check_vault.py [--quiet] [--strict] [--strict-tags] [--root DIR]
+    python scripts/repo/check_vault.py [--quiet] [--strict] [--strict-tags] [--root DIR]
 
 Prints ``path:line: message`` per finding and exits 1 on any error. Shared checks:
 wikilinks and Markdown links, stray files Obsidian creates, isolated and duplicate
-notes, secrets (``secrets = false`` skips them), the frontmatter schema and plan
-status against folder, all set in ``[tool.agent-kit.vault]``. Project rules live in
-``scripts/vault_rules.py`` (``check_file``, ``check_vault``, ``code_files``).
+notes, secrets (``secrets = false`` skips them), the frontmatter schema, plan status
+against folder, the plan hub and code domains (``[tool.agent-kit.vault]``). Project
+rules live in ``scripts/vault_rules.py`` (``check_file``, ``check_vault``).
 ``--strict`` promotes warnings of group ``strict``, ``--strict-tags`` those of ``tags``.
+
+@domain repo
 """
 
 import argparse
@@ -26,9 +28,9 @@ from typing import Any
 
 import yaml
 
-SCRIPTS = Path(__file__).resolve().parent
+SCRIPTS = Path(__file__).resolve().parents[1]
 ROOT = SCRIPTS.parent
-sys.path.insert(0, str(SCRIPTS))
+sys.path.insert(0, str(SCRIPTS / "repo"))
 sys.path.insert(0, str(SCRIPTS / "hooks"))
 
 from check_memory_files import (  # noqa: E402  # ty: ignore
@@ -49,6 +51,7 @@ DEFAULTS: dict[str, Any] = {
     "link-dirs": [],
     "stray-skip": [],
     "secrets": True,
+    "code-domains": False,
     "done-statuses": ["realized", "done"],
     "shelved-statuses": ["rejected", "deferred", "merged", "superseded"],
 }
@@ -411,6 +414,43 @@ def check_plan_folder(vault: Vault, path: Path, text: str) -> list[Finding]:
     return [Finding(rel, 1, f"plan status '{status}' belongs {where}")]
 
 
+def check_plan_hub(vault: Vault) -> list[Finding]:
+    """Return a finding for each active plan that its folder's ``Plans.md`` omits."""
+    findings: list[Finding] = []
+    for hub in (path for path in vault.plans if path.name == "Plans.md"):
+        text = hub.read_text(encoding="utf-8")
+        linked = {Path(match.group(1).strip()).name for match in LINK.finditer(text)}
+        if not linked:  # a hub nothing has been listed in yet
+            continue
+        findings += [
+            Finding(vault.rel(plan), 1, f"plan is not linked from {vault.rel(hub)}")
+            for plan in vault.plans
+            if plan.parent == hub.parent
+            and re.match(r"\d{4}-\d{2}-\d{2}-", plan.name)
+            and not plan.stem.endswith(" - implementation")
+            and plan.stem not in linked
+        ]
+    return findings
+
+
+def check_code_domains(vault: Vault) -> list[Finding]:
+    """Return a finding for each Python file without an ``@domain`` line near its top.
+
+    Off unless ``code-domains = true``; the Code Graph plugin groups and colors by it.
+    """
+    if not vault.cfg["code-domains"]:
+        return []
+    return [
+        Finding(vault.rel(path), 1, "no '@domain <name>' line in the module docstring")
+        for folder in ("src", "scripts", "tests")
+        for path in sorted((vault.root / folder).rglob("*.py"))
+        if not re.search(
+            r"(?m)^@domain [a-z][a-z0-9-]*$",
+            "\n".join(path.read_text(encoding="utf-8").splitlines()[:30]),
+        )
+    ]
+
+
 def check_privacy(
     vault: Vault, path: Path, text: str, emails: set[str]
 ) -> list[Finding]:
@@ -574,6 +614,7 @@ def run(
         text = path.read_text(encoding="utf-8")
         findings += check_privacy(vault, path, text, emails)
     findings += check_duplicates(vault) + check_isolation(vault)
+    findings += check_plan_hub(vault) + check_code_domains(vault)
     count = 0
     if rules is not None:
         findings += rules.check_vault(vault)

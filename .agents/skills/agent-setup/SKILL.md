@@ -7,7 +7,7 @@ description: >-
 
 # mllm-shap agent setup
 
-Delivery runs through skill `ship`: routine changes (`scripts/pr_policy.py`) merge after
+Delivery runs through skill `ship`: routine changes (`scripts/repo/pr_policy.py`) merge after
 green CI, others stop before the merge. Copilot review is off (`[tool.agent-kit.ship]` in
 `pyproject.toml`); turn it on there and in the repository settings (Copilot, Code review).
 
@@ -32,9 +32,9 @@ One source per concern; each tool reads it through its own entry point.
 | Instructions | `AGENTS.md`, nested `AGENTS.md` | native | `CLAUDE.md` symlinks | native |
 | Skills | `.agents/skills/` | `.cursor/skills` symlink | `.claude/skills` symlink | native |
 | Commands | `.cursor/commands/` | native | `.claude/commands` symlink | none |
-| Rules | `.cursor/rules/*.mdc` | native | `.claude/rules/*.md` (`scripts/sync_rules.py`) | skill `python-style` |
+| Rules | `.cursor/rules/*.mdc` | native | `.claude/rules/*.md` (`scripts/repo/sync_rules.py`) | skill `python-style` |
 | Hooks | `scripts/hooks/*.sh` | `.cursor/hooks.json` | `.claude/settings.json` | `.codex/hooks.json` |
-| Subagents | `.claude/agents/*.md` (read-only) | reads `.claude/agents/` | native | `.codex/agents/*.toml` (`scripts/sync_agents.py`) |
+| Subagents | `.claude/agents/*.md` (read-only) | reads `.claude/agents/` | native | `.codex/agents/*.toml` (`scripts/repo/sync_agents.py`) |
 | Settings | per tool | `.cursor/hooks.json` | `.claude/settings.json` | `.codex/config.toml` |
 
 Generated files are never edited by hand: change the source, rerun its generator.

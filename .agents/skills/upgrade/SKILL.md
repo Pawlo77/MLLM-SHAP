@@ -7,7 +7,7 @@ description: >-
 
 # Upgrade: dependencies and pins on a routine branch
 
-`scripts/upgrade.py` checks and applies; skill `ship` delivers. Invoking `/upgrade` (or
+`scripts/repo/upgrade.py` checks and applies; skill `ship` delivers. Invoking `/upgrade` (or
 its scheduled run) is the request to commit, push and ship the upgrade branch.
 
 | Target | Upgrades |
@@ -32,7 +32,7 @@ maintainer; how they are handled here: `local.md` in this folder, when it exists
    changed, `ci: upgrade workflow action pins` instead.
 5. Housekeeping (`local.md`) as its own commit, `chore: prune <what>`; skip it when
    nothing is stale.
-6. Run skill `ship`; `scripts/pr_policy.py` classifies it routine (`build:`/`ci:` commits,
+6. Run skill `ship`; `scripts/repo/pr_policy.py` classifies it routine (`build:`/`ci:` commits,
    lock, hook revisions, pins, same package set) and it merges after CI.
 
 ## Weekly cadence

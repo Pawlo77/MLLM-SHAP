@@ -2,13 +2,15 @@
 
 The template owns the engines under ``scripts/``; what differs per repository (vault
 folders, tree folders, review paths, budgets) lives in that table. Stdlib only.
+
+@domain repo
 """
 
 import tomllib
 from pathlib import Path
 from typing import Any
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
 TOOLS = ("claude", "cursor", "codex")
 """Agent tools the template can configure (Copier answer ``agent_tools``)."""

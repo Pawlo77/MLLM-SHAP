@@ -18,19 +18,19 @@ this repository: `local.md` in this folder, when it exists.
 - `make upgrade-check`: report outdated items (skill `upgrade` applies them).
 - `make check` green, plus the pre-PR steps of `local.md`.
 - Commits per rule `git-commits` (one logical change each, `type: summary`, no AI attribution).
-- `uv run python scripts/pr_policy.py --write-marker --session <key>` (key from the
+- `uv run python scripts/repo/pr_policy.py --write-marker --session <key>` (key from the
   session-start banner); state the kind and why (rules: the docstring of
-  `scripts/pr_policy.py`, settings `[tool.agent-kit.pr-policy]`). `scripts/hooks/merge_gate.sh`
+  `scripts/repo/pr_policy.py`, settings `[tool.agent-kit.pr-policy]`). `scripts/hooks/merge_gate.sh`
   checks the marker before a merge; re-run after every commit.
 
 ## 2. Open
 
 ```bash
 git push -u origin HEAD
-uv run python scripts/strip_watermarks.py <body>
+uv run python scripts/repo/strip_watermarks.py <body>
 gh pr create --title "<type>: <summary>" --body-file <body>
 gh pr edit <n> --add-assignee @me --add-label <enhancement|bug|documentation>
-uv run python scripts/pr_policy.py --pr <n> --session <key>
+uv run python scripts/repo/pr_policy.py --pr <n> --session <key>
 ```
 
 Body from agent `pr-writer`: it names the kind (routine, or "Needs maintainer review") and
@@ -41,7 +41,7 @@ follow the "With Copilot on" notes below.
 
 ## 3. Follow-up loop (at most 5 rounds)
 
-Green gate first: skill `ci`, then `scripts/pr_follow.py <n>` after every push.
+Green gate first: skill `ci`, then `scripts/repo/pr_follow.py <n>` after every push.
 
 1. Wait for CI: `gh pr checks <n> --watch --fail-level error`. Fix a red check (skill `ci`)
    in a commit pushed to the same PR. With Copilot on, also wait for its review (poll every

@@ -38,13 +38,13 @@ install: ## Set up the development environment
 setup: install obsidian-plugins tests ## Environment, hooks, Obsidian settings and plugins, then the tests
 
 upgrade-check: ## List outdated packages, action pins, uv and Obsidian plugins
-	uv run python scripts/upgrade.py --check
+	uv run python scripts/repo/upgrade.py --check
 
 upgrade: ## Upgrade them all except the protected items
-	uv run python scripts/upgrade.py --apply
+	uv run python scripts/repo/upgrade.py --apply
 
 upgrade-pin: ## Move the configured library pin to its branch head (a review PR)
-	uv run python scripts/upgrade.py --pin
+	uv run python scripts/repo/upgrade.py --pin
 
 clean: ## Remove virtual environment and cache files; uninstalls the git hooks in the main checkout
 	@if [ "$$(git rev-parse --git-dir)" = "$$(git rev-parse --git-common-dir)" ]; then \
@@ -64,7 +64,7 @@ tests: ## Run the test suite
 	uv run pytest $(TEST_ARGS)
 
 tests-changed: ## Run only the tests the branch's changes can reach (whole suite when unsure)
-	uv run python scripts/select_tests.py -- $(TEST_ARGS)
+	uv run python scripts/repo/select_tests.py -- $(TEST_ARGS)
 
 push-check: ## Pre-push: the changed tests, then all quality hooks (CI runs every test)
 	$(MAKE) tests-changed
@@ -79,28 +79,28 @@ check: ## Tests, all quality hooks and the vault check
 	$(MAKE) vault-check
 
 vault-check: ## Vault consistency: notes, links, generated notes, brevity
-	@test ! -f scripts/check_vault.py || uv run python scripts/check_vault.py $(VAULT_ARGS)
-	uv run python scripts/check_brevity.py
-	@test ! -f scripts/build_knowledge.py || uv run python scripts/build_knowledge.py --check
+	@test ! -f scripts/repo/check_vault.py || uv run python scripts/repo/check_vault.py $(VAULT_ARGS)
+	uv run python scripts/repo/check_brevity.py
+	@test ! -f scripts/repo/build_knowledge.py || uv run python scripts/repo/build_knowledge.py --check
 	$(VAULT_CHECK_EXTRA)
 
 knowledge: ## Rebuild the generated notes from the code
-	@test ! -f scripts/build_knowledge.py || uv run python scripts/build_knowledge.py
+	@test ! -f scripts/repo/build_knowledge.py || uv run python scripts/repo/build_knowledge.py
 
 rules: ## Regenerate the Claude Code and Cursor rules from .agents/rules/
-	uv run python scripts/sync_rules.py
+	uv run python scripts/repo/sync_rules.py
 
 agents: ## Regenerate .codex/agents/*.toml from .claude/agents/*.md (Codex only)
-	uv run python scripts/sync_agents.py
+	uv run python scripts/repo/sync_agents.py
 
 configs: ## Regenerate the configs of the selected agent tools (.claude, .codex, .cursor)
-	uv run python scripts/sync_configs.py
+	uv run python scripts/repo/sync_configs.py
 
 skills-check: ## Skill and subagent frontmatter follows the Agent Skills spec
 	uv run pytest -q -p no:cacheprovider $(SKILLS_TESTS)
 
 obsidian-init: ## Seed .obsidian/*.json from the examples where missing or empty
-	@test ! -d .obsidian || uv run python scripts/install_obsidian_plugins.py --init
+	@test ! -d .obsidian || uv run python scripts/repo/install_obsidian_plugins.py --init
 
 obsidian-plugins: obsidian-init ## Download the pinned community plugin releases into .obsidian/plugins
-	@test ! -d .obsidian || uv run python scripts/install_obsidian_plugins.py
+	@test ! -d .obsidian || uv run python scripts/repo/install_obsidian_plugins.py

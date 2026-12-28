@@ -1,6 +1,7 @@
 """Generate Codex subagents (``.codex/agents/*.toml``) from ``.claude/agents/*.md``.
 
-Usage: ``uv run python scripts/sync_agents.py [--check]``; ``--check`` exits 1 if stale.
+Usage: ``uv run python scripts/repo/sync_agents.py [--check]``.
+``--check`` exits 1 if stale.
 
 Only for Codex (answer ``agent_tools``); otherwise the generated files are removed.
 The Markdown body becomes ``developer_instructions`` verbatim. The sandbox is read-only
@@ -21,7 +22,7 @@ import yaml
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit_config import agent_tools
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 """Repository root."""
 
 SOURCE_DIR = Path(".claude") / "agents"
@@ -43,8 +44,8 @@ SANDBOX_MODES = {"read-only", "workspace-write"}
 """Values ``codex-sandbox`` may take."""
 
 HEADER = (
-    "# Generated from {source} by scripts/sync_agents.py; do not edit.\n"
-    "# Change the Markdown file and run: uv run python scripts/sync_agents.py\n"
+    "# Generated from {source} by scripts/repo/sync_agents.py; do not edit.\n"
+    "# Change the Markdown file and run: uv run python scripts/repo/sync_agents.py\n"
 )
 """First lines of every generated file."""
 
@@ -205,7 +206,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         for path in orphans:
             print(f"orphan: {path.relative_to(root).as_posix()}")
         if stale or orphans:
-            print("run: uv run python scripts/sync_agents.py")
+            print("run: uv run python scripts/repo/sync_agents.py")
             return 1
         print(f"agents: {len(outputs)} Codex agents up to date")
         return 0

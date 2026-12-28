@@ -1,7 +1,7 @@
 version: 2
 updates:
   # Action pins and hook revisions of the shipped files move in python-kit-template
-  # (its Upgrade pins job); scripts/upgrade.py covers the workflows this repository owns.
+  # (its Upgrade pins job); scripts/repo/upgrade.py covers the workflows this repository owns.
   - package-ecosystem: uv
     directory: /
     schedule:

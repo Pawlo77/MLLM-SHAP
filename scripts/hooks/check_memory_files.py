@@ -8,6 +8,8 @@ Checks the given files, else every ``.remember/*.md`` and the ``**/*.md`` under 
 ``path:line: <rule>`` per finding and exits 1 on any. Allowed e-mail addresses: the
 ``pyproject.toml`` authors, ``noreply`` and ``example.com``/``.org`` (never the local
 ``git config user.email``); loopback IPv4 addresses are allowed.
+
+@domain hooks
 """
 
 import re
@@ -16,8 +18,8 @@ import tomllib
 from collections.abc import Iterable, Iterator
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from kit_config import words
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "repo"))
+from kit_config import words  # ty: ignore
 
 ROOT = Path(__file__).resolve().parents[2]
 

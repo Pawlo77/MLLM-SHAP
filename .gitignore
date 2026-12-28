@@ -90,20 +90,7 @@ dmypy.json
 # PyPI configuration
 .pypirc
 
-# Obsidian: per-machine UI state and plugin caches. Plugin manifests and snippets are
-# committed; `make obsidian-plugins` downloads the pinned releases (main.js, styles.css).
-.obsidian/workspace*.json
-.obsidian/graph.json
-.obsidian/plugins/*/main.js
-.obsidian/plugins/*/styles.css
-.obsidian/plugins/*/wasm/
-# Per-machine settings (Obsidian rewrites them): copy the committed *.example.json (CONTRIBUTING.md)
-.obsidian/app.json
-.obsidian/appearance.json
-.obsidian/community-plugins.json
-.obsidian/core-plugins.json
-.obsidian/templates.json
-.obsidian/plugins/*/data.json
+# Obsidian plugin caches (vault ignores: .obsidian/.gitignore)
 .smart-env/
 
 # Agent tooling: user-local Claude Code settings
@@ -120,7 +107,7 @@ runs/
 examples/runs/
 
 # Obsidian: AI plugins keep embeddings and settings that may hold keys; Claudian's pinned
-# manifest stays committed (scripts/install_obsidian_plugins.py)
+# manifest stays committed (scripts/repo/install_obsidian_plugins.py)
 .obsidian/plugins/realclaudian/*
 !.obsidian/plugins/realclaudian/manifest.json
 .obsidian/plugins/smart-connections/

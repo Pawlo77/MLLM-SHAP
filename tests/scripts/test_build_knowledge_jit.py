@@ -1,6 +1,6 @@
 """Tests for the just-in-time context entries generated from the vault.
 
-@see [[scripts/build_knowledge.py]]
+@see [[scripts/repo/build_knowledge.py]]
 """
 
 import re
@@ -18,7 +18,7 @@ REPO = Path(__file__).resolve().parents[2]
 
 @pytest.fixture(scope="module")
 def builder(script: Callable[[str], ModuleType]) -> ModuleType:
-    """Load scripts/build_knowledge.py."""
+    """Load scripts/repo/build_knowledge.py."""
     return script("knowledge_extra")
 
 
