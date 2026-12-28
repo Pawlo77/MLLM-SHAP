@@ -5,7 +5,7 @@
 # differs from .remember/tmp/tests-ok.<key>, the hash session_start.sh seeds and every
 # green run updates; shell edits (sed, heredocs) change the hash too. Other sessions never
 # gate this one, and a session without a tests-ok file (no session start seen) is not gated.
-# It runs `make tests-changed` (the tests the changes can reach, scripts/select_tests.py;
+# It runs `make tests-changed` (the tests the changes can reach, scripts/repo/select_tests.py;
 # prek never runs from a hook)
 # with a 180 s limit and a WARNING on stderr past 120 s. Red: Claude Code and Codex get
 # decision "block" with at most 20 failing-test lines, Cursor gets a followup_message.

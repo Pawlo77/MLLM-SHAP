@@ -1,8 +1,8 @@
 # Project extension of session_start.sh (not template-managed): extra banner lines and memory.
 project_memory() {
-  if [ -f scripts/build_knowledge.py ] && command -v uv >/dev/null 2>&1; then
+  if [ -f scripts/repo/build_knowledge.py ] && command -v uv >/dev/null 2>&1; then
     local issues
-    issues="$(uv run --quiet python scripts/build_knowledge.py --open-issues 2>/dev/null)"
+    issues="$(uv run --quiet python scripts/repo/build_knowledge.py --open-issues 2>/dev/null)"
     [ -n "$issues" ] && mem_item "Open issues" "knowledge/issues/" 4096 "$issues"
   fi
 }
@@ -19,8 +19,8 @@ project_state() {
   else
     echo "- sibling: ../MLLM-Shap-legacy (legacy port)"
   fi
-  if [ -f scripts/build_knowledge.py ] && command -v uv >/dev/null 2>&1; then
-    echo "- open issues: $(uv run --quiet python scripts/build_knowledge.py --open-issues 2>/dev/null | grep -c .)"
+  if [ -f scripts/repo/build_knowledge.py ] && command -v uv >/dev/null 2>&1; then
+    echo "- open issues: $(uv run --quiet python scripts/repo/build_knowledge.py --open-issues 2>/dev/null | grep -c .)"
   fi
   if grep -q '^graph:' Makefile 2>/dev/null; then
     echo "- find existing code: make graph ARGS=--codemap; before changing a module or note: make graph ARGS=\"--neighbors <path>\""

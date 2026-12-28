@@ -72,10 +72,10 @@ repos:
 
       - id: strip-watermarks
         name: strip AI attribution watermarks
-        entry: uv run python scripts/strip_watermarks.py
+        entry: uv run python scripts/repo/strip_watermarks.py
         language: system
         types: [text]
-        exclude: ^scripts/strip_watermarks\.py$
+        exclude: ^scripts/repo/strip_watermarks\.py$
 
       - id: memory-content-guard
         name: memory files contain no secrets or personal data
@@ -99,30 +99,30 @@ repos:
 
       - id: brevity
         name: brevity budgets (rule brevity)
-        entry: uv run python scripts/check_brevity.py
+        entry: uv run python scripts/repo/check_brevity.py
         language: system
         files: \.(md|mdc|rst|py|ipynb)$
         pass_filenames: false
 
       - id: rules-sync
         name: generated agent rules match .agents/rules
-        entry: uv run python scripts/sync_rules.py --check
+        entry: uv run python scripts/repo/sync_rules.py --check
         language: system
-        files: ^(\.(agents|cursor)/rules/.*\.mdc|\.claude/rules/.*\.md|scripts/sync_rules\.py|\.copier-answers\.yml)$
+        files: ^(\.(agents|cursor)/rules/.*\.mdc|\.claude/rules/.*\.md|scripts/repo/sync_rules\.py|\.copier-answers\.yml)$
         pass_filenames: false
 
       - id: agents-sync
         name: Codex agents match Claude Code agents
-        entry: uv run python scripts/sync_agents.py --check
+        entry: uv run python scripts/repo/sync_agents.py --check
         language: system
-        files: ^(\.claude/agents/.*\.md|\.codex/agents/.*\.toml|scripts/sync_agents\.py|\.copier-answers\.yml)$
+        files: ^(\.claude/agents/.*\.md|\.codex/agents/.*\.toml|scripts/repo/sync_agents\.py|\.copier-answers\.yml)$
         pass_filenames: false
 
       - id: configs-sync
-        name: agent tool configs match scripts/sync_configs.py
-        entry: uv run python scripts/sync_configs.py --check
+        name: agent tool configs match scripts/repo/sync_configs.py
+        entry: uv run python scripts/repo/sync_configs.py --check
         language: system
-        files: ^(\.claude/settings\.json|\.codex/(hooks\.json|config\.toml)|\.cursor/hooks\.json|scripts/sync_configs\.py|pyproject\.toml|\.copier-answers\.yml)$
+        files: ^(\.claude/settings\.json|\.codex/(hooks\.json|config\.toml)|\.cursor/hooks\.json|scripts/repo/sync_configs\.py|pyproject\.toml|\.copier-answers\.yml)$
         pass_filenames: false
 
       - id: skills-ref
@@ -149,7 +149,7 @@ repos:
 
       - id: strip-watermarks-msg
         name: strip AI attribution from the commit message
-        entry: uv run python scripts/strip_watermarks.py
+        entry: uv run python scripts/repo/strip_watermarks.py
         language: system
         stages: [commit-msg]
         always_run: true

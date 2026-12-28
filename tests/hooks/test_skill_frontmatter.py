@@ -5,7 +5,9 @@ The skill checks re-implement the Agent Skills specification validator
 with one difference: the client extension keys in ``CLIENT_FIELDS`` are allowed, because
 Claude Code and Cursor read them and the upstream validator rejects them.
 
-@see [[scripts/sync_agents.py]]
+@see [[scripts/repo/sync_agents.py]]
+
+@domain tests
 """
 
 import re

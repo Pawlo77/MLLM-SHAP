@@ -1,6 +1,6 @@
 """Every enabled community plugin of this vault is pinned by a committed manifest.
 
-@see [[scripts/install_obsidian_plugins.py]]
+@see [[scripts/repo/install_obsidian_plugins.py]]
 """
 
 import importlib.util
@@ -11,7 +11,8 @@ from tests.hooks._hookrun import ROOT
 def test_every_enabled_repository_plugin_is_pinned() -> None:
     """Every enabled community plugin has a repository and a pinned manifest."""
     spec = importlib.util.spec_from_file_location(
-        "install_obsidian_plugins", ROOT / "scripts" / "install_obsidian_plugins.py"
+        "install_obsidian_plugins",
+        ROOT / "scripts" / "repo" / "install_obsidian_plugins.py",
     )
     assert spec is not None
     assert spec.loader is not None

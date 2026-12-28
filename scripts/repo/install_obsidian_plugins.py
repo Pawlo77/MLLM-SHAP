@@ -1,12 +1,14 @@
 """Install the vault's Obsidian community plugins from their pinned GitHub releases.
 
 Usage:
-    uv run python scripts/install_obsidian_plugins.py [--force | --check | --init]
+    uv run python scripts/repo/install_obsidian_plugins.py [--force | --check | --init]
 
 Downloads ``main.js`` and ``styles.css`` of the release pinned by each committed
 ``manifest.json`` (Obsidian disables a plugin whose ``main.js`` is missing). Plugin id
-to GitHub repository: ``dataview`` and ``realclaudian`` (Claudian) plus the
+to GitHub repository: the built-in ones in ``repositories`` plus the
 ``[tool.agent-kit.obsidian-plugins]`` table. ``PATCHES`` fixes known plugin bugs.
+
+@domain repo
 """
 
 import argparse
@@ -20,18 +22,25 @@ from typing import Any
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit_config import load as load_config
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parents[2]
 OBSIDIAN = ROOT / ".obsidian"
+
+
+BUILTIN = {
+    "dataview": "blacksmithgu/obsidian-dataview",
+    "realclaudian": "YishenTu/claudian",
+    "code-graph": "mrjw717/obsidian-code-graph",
+    "smart-connections": "brianpetro/obsidian-smart-connections",
+    "obsidian-languagetool-plugin": "Clemens-E/obsidian-languagetool-plugin",
+    "smart-lookup": "brianpetro/smart-lookup-obsidian",
+}
+"""Plugins every vault gets; more come from ``[tool.agent-kit.obsidian-plugins]``."""
 
 
 def repositories(root: Path = ROOT) -> dict[str, str]:
     """Plugin id -> GitHub repository, as listed in obsidianmd/obsidian-releases."""
     extra = load_config(root).get("obsidian-plugins", {})
-    return {
-        "dataview": "blacksmithgu/obsidian-dataview",
-        "realclaudian": "YishenTu/claudian",
-        **{str(key): str(value) for key, value in extra.items()},
-    }
+    return BUILTIN | {str(key): str(value) for key, value in extra.items()}
 
 
 REPOSITORIES: dict[str, str] = repositories()

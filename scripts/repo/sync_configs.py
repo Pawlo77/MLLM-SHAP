@@ -8,7 +8,9 @@ or ``autopilot``: may Claude commit, push and merge unasked), ``allow``, ``deny`
 outputs. Add a plugin to ``plugins`` (and ``marketplaces``) there and run ``make
 configs``; ``claude plugin install --scope project`` is lost on the next run.
 
-Usage: ``uv run python scripts/sync_configs.py [--check]``; exits 1 if stale.
+Usage: ``uv run python scripts/repo/sync_configs.py [--check]``; exits 1 if stale.
+
+@domain repo
 """
 
 import argparse
@@ -21,7 +23,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit_config import agent_tools, answer
 from kit_config import load as load_config
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 """Repository root."""
 
 MARKETPLACES = {
@@ -374,7 +376,7 @@ def codex_config(root: Path = ROOT) -> str:
         "# (the shared scripts/hooks/*.sh; trust them once in Codex's hook review) and "
         "subagents in\n"
         "# .codex/agents/*.toml, generated from .claude/agents/*.md by "
-        "scripts/sync_agents.py.\n\n"
+        "scripts/repo/sync_agents.py.\n\n"
         "# Edits stay inside the workspace; network and paths outside it need "
         "approval.\n"
         'sandbox_mode = "workspace-write"\n\n'
@@ -455,7 +457,7 @@ def main(argv: list[str] | None = None) -> int:
             (args.root / rel).unlink()
     stale += unused
     if args.check and stale:
-        print("run: uv run python scripts/sync_configs.py", file=sys.stderr)
+        print("run: uv run python scripts/repo/sync_configs.py", file=sys.stderr)
     return 1 if args.check and stale else 0
 
 

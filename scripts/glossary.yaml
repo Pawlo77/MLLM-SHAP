@@ -1,5 +1,5 @@
 # Abbreviations used in the vault, with the expansion used at first mention.
-# scripts/check_vault.py flags a knowledge note that uses one without spelling it out
+# scripts/repo/check_vault.py flags a knowledge note that uses one without spelling it out
 # anywhere in its prose. Add new abbreviations here when a note introduces them.
 # Keys are matched case-sensitively as whole words (an optional plural "s" is allowed).
 ADR:

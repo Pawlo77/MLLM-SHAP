@@ -7,7 +7,6 @@ quiet_exit() {
   exit 0
 }
 
-
 # Terminate a process and its descendants (make -> uv -> pytest).
 kill_tree() {
   local child
@@ -52,7 +51,6 @@ run_limited() {
   fi
   return "$rc"
 }
-
 
 # Session key for per-session gate state: session_id (Claude Code, Codex), else
 # conversation_id (Cursor), else this process id (state then never outlives the hook).

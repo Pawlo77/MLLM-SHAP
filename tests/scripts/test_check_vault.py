@@ -1,6 +1,6 @@
 """Tests for the vault consistency checker.
 
-@see [[scripts/check_vault.py]]
+@see [[scripts/repo/check_vault.py]]
 """
 
 import subprocess
@@ -14,7 +14,7 @@ from _vault_helpers import note, write
 
 @pytest.fixture(scope="module")
 def checker(script: Callable[[str], ModuleType]) -> ModuleType:
-    """Load scripts/check_vault.py."""
+    """Load scripts/repo/check_vault.py."""
     return script("check_vault")
 
 

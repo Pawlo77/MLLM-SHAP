@@ -1,11 +1,14 @@
-"""Conventional commit subject validation shared by prek and the agent hooks."""
+"""Conventional commit subject validation shared by prek and the agent hooks.
+
+@domain hooks
+"""
 
 import re
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from strip_watermarks import is_watermark
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "repo"))
+from strip_watermarks import is_watermark  # ty: ignore
 
 COMMIT_TYPES: tuple[str, ...] = (
     "feat",

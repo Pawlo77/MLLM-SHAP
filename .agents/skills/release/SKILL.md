@@ -14,7 +14,7 @@ commit, tag and push the tag.
 
 ## Decide
 
-`uv run python scripts/pr_policy.py --bump` prints `<bump> <next version>` from the
+`uv run python scripts/repo/pr_policy.py --bump` prints `<bump> <next version>` from the
 commits since the last `v*` tag (never below the `pyproject.toml` version):
 
 | Commits since the tag | Bump |
@@ -35,7 +35,7 @@ Skip a step that is already done (the version already reads `X.Y.Z`).
 4. `make notebooks` when a public workflow changed (examples print the version); then
    `make docs`, `make check` and `make practical TIER=deep` (skill `practical`; red
    blocks the release, its summary line goes into the PR body).
-5. Commit `chore: release vX.Y.Z`. `scripts/pr_policy.py` treats the version change as
+5. Commit `chore: release vX.Y.Z`. `scripts/repo/pr_policy.py` treats the version change as
    routine when it equals that subject's version.
 
 ## After merge (on `main`)

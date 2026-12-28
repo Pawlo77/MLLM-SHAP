@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # PreToolUse on Bash: `gh pr merge` runs only for a routine branch classified by skill
-# ship (scripts/pr_policy.py marker for this session, made on HEAD). Every other command
+# ship (scripts/repo/pr_policy.py marker for this session, made on HEAD). Every other command
 # passes through to the tool's own permission settings.
 source "$(dirname "$0")/lib.sh"
 source "$(dirname "$0")/gate_lib.sh"
@@ -11,7 +11,7 @@ case "$cmd" in
   *) is_cursor && jq -n '{permission: "allow"}'; exit 0 ;;
 esac
 
-verdict="$(cd "$ROOT" && uv run --quiet python scripts/pr_policy.py --merge-ok --session "$(session_key)" 2>&1)"
+verdict="$(cd "$ROOT" && uv run --quiet python scripts/repo/pr_policy.py --merge-ok --session "$(session_key)" 2>&1)"
 if [ "$verdict" = "ok" ]; then
   is_cursor && jq -n '{permission: "allow"}'
   exit 0

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # After an agent edit (Claude Code PostToolUse, Codex PostToolUse on apply_patch, Cursor
-# afterFileEdit/afterTabFileEdit): strip AI attribution lines (scripts/strip_watermarks.py)
+# afterFileEdit/afterTabFileEdit): strip AI attribution lines (scripts/repo/strip_watermarks.py)
 # from each edited file, then Ruff-fix and format each edited .py file. --force-exclude
 # keeps pyproject.toml's extend-exclude in force for explicitly passed paths. Unused imports
 # and variables (F401, F841) are never auto-fixed: an import added one edit before the edit
@@ -14,7 +14,7 @@ fix_one() {
   local f="$1" fixed before what="" marks
   case "$f" in /*) ;; *) f="$ROOT/$f" ;; esac
   [ -f "$f" ] || return 0
-  marks="$(uv run --quiet python "$ROOT/scripts/strip_watermarks.py" "$f" </dev/null 2>/dev/null | wc -l | tr -d ' ')"
+  marks="$(uv run --quiet python "$ROOT/scripts/repo/strip_watermarks.py" "$f" </dev/null 2>/dev/null | wc -l | tr -d ' ')"
   [ "${marks:-0}" -gt 0 ] && what="removed $marks AI attribution line(s)"
   case "$f" in
     *.py) ;;

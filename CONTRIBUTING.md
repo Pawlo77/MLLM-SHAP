@@ -80,8 +80,8 @@ Write tests first for new behaviour and bug fixes.
 
 ## Project rules
 
-- **Brevity:** one home per fact, link instead of restating; file budgets are enforced by `scripts/check_brevity.py`.
-- **Generated files:** never edit `.claude/rules/`, `.codex/agents/` or `knowledge/generated/`; change the source and rerun `scripts/sync_rules.py`, `scripts/sync_agents.py` or `make knowledge`.
+- **Brevity:** one home per fact, link instead of restating; file budgets are enforced by `scripts/repo/check_brevity.py`.
+- **Generated files:** never edit `.claude/rules/`, `.codex/agents/` or `knowledge/generated/`; change the source and rerun `scripts/repo/sync_rules.py`, `scripts/repo/sync_agents.py` or `make knowledge`.
 - **Template files:** files that come from [python-kit-template](https://github.com/Pawlo77/python-kit-template) change there, not here.
 
 ## Branches, commits and pull requests
@@ -121,7 +121,7 @@ Cursor Bugbot reviews every pull request. CodeQL runs on every PR. Resolve or an
 
 ## Releases
 
-The next version comes from `scripts/pr_policy.py --bump` (commits since the last `v*` tag); the pull request carries the `chore: release vX.Y.Z` commit and `vX.Y.Z` is tagged on `main` after the merge. The Publish workflow uploads to PyPI and creates the GitHub Release. Failed releases are fixed forward; tags never move.
+The next version comes from `scripts/repo/pr_policy.py --bump` (commits since the last `v*` tag); the pull request carries the `chore: release vX.Y.Z` commit and `vX.Y.Z` is tagged on `main` after the merge. The Publish workflow uploads to PyPI and creates the GitHub Release. Failed releases are fixed forward; tags never move.
 
 ## Upgrades
 

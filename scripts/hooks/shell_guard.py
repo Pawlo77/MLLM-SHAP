@@ -9,6 +9,8 @@ and draft or WIP pull requests. Asks before cluster jobs (``sbatch``, ``srun``,
 create``) and ``rsync``/``scp`` uploads.
 Projects extend the "ask" rules in ``pyproject.toml``, table
 ``[tool.agent-kit.shell-guard]``: ``ask-patterns`` (regexes) and ``ask-scripts``.
+
+@domain hooks
 """
 
 import json

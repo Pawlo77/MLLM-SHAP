@@ -1,5 +1,5 @@
 # Changes here will be overwritten by Copier; run `copier update` instead.
-_commit: v6.0.0
+_commit: v7.0.0
 _src_path: gh:Pawlo77/python-kit-template
 agent_tools:
 - claude

@@ -1,4 +1,7 @@
-"""Helpers to run the shared agent hook scripts in tests."""
+"""Helpers to run the shared agent hook scripts in tests.
+
+@domain tests
+"""
 
 import importlib.util
 import json
@@ -19,8 +22,9 @@ HAVE_TOOLS = shutil.which("bash") is not None and shutil.which("jq") is not None
 
 
 def load_script(name: str) -> ModuleType:
-    """Import ``scripts/<name>.py`` without installing it as a package."""
-    spec = importlib.util.spec_from_file_location(name, ROOT / "scripts" / f"{name}.py")
+    """Import ``scripts/repo/<name>.py`` without installing it as a package."""
+    path = ROOT / "scripts" / "repo" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(name, path)
     assert spec is not None
     assert spec.loader is not None
     module = importlib.util.module_from_spec(spec)
@@ -58,6 +62,7 @@ def scratch_repo(tmp: Path) -> Path:
     """Create a git repo under ``tmp`` holding a copy of the hook scripts."""
     repo = tmp / "repo"
     (repo / "scripts" / "hooks").mkdir(parents=True)
+    (repo / "scripts" / "repo").mkdir()
     for f in HOOKS.glob("*.sh"):
         shutil.copy2(f, repo / "scripts" / "hooks" / f.name)
     (repo / "pyproject.toml").write_text(

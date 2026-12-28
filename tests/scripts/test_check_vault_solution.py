@@ -1,6 +1,6 @@
 """The vault checker accepts solution notes and requires their sections.
 
-@see [[scripts/check_vault.py]]
+@see [[scripts/repo/check_vault.py]]
 """
 
 from collections.abc import Callable
@@ -18,7 +18,7 @@ SECTIONS = (
 
 @pytest.fixture(scope="module")
 def checker(script: Callable[[str], ModuleType]) -> ModuleType:
-    """Load scripts/check_vault.py."""
+    """Load scripts/repo/check_vault.py."""
     return script("check_vault")
 
 

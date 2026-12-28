@@ -1,7 +1,7 @@
 # Upgrade: MLLM-SHAP
 
 `make upgrade` runs `uv lock --upgrade`, `uv sync --all-groups --all-extras` and, for the
-Obsidian manifests, `install_obsidian_plugins.py --force`.
+Obsidian manifests, `scripts/repo/install_obsidian_plugins.py --force`.
 
 `publish.yaml` is protected: its pins, and the uv version while it pins one, are reported
 as `(protected: report only)`. List them in the PR body for the maintainer.

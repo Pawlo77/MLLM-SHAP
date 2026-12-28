@@ -1,12 +1,12 @@
-<!-- Generated from .agents/rules/brevity-local.mdc by scripts/sync_rules.py; do not edit. -->
+<!-- Generated from .agents/rules/brevity-local.mdc by scripts/repo/sync_rules.py; do not edit. -->
 
 # Brevity: this repository
 
-Budgets (`scripts/check_brevity.py`): nested AGENTS.md ≤ 60 lines; docs page ≤ 1200 words; release-note bullet ≤ 60; issue note ≤ 350 (`Fixed issues` table ≤ 800); decision log ≤ 700 (≤ 120 per decision); architecture/handbook note ≤ 700.
+Budgets (`scripts/repo/check_brevity.py`): nested AGENTS.md ≤ 60 lines; docs page ≤ 1200 words; release-note bullet ≤ 60; issue note ≤ 350 (`Fixed issues` table ≤ 800); decision log ≤ 700 (≤ 120 per decision); architecture/handbook note ≤ 700.
 
 Notebooks: markdown cell ≤ 150 words, code cell ≤ 40 lines, ≤ 900 markdown words per notebook; read a notebook with `jupyter nbconvert --to script --stdout`, never the raw file.
 
-<!-- Generated from .agents/rules/communication.mdc by scripts/sync_rules.py; do not edit. -->
+<!-- Generated from .agents/rules/communication.mdc by scripts/repo/sync_rules.py; do not edit. -->
 
 # Communication
 
@@ -42,7 +42,7 @@ Free: reading, searching, local checks, local git except commits and what the se
 - `git commit`, `git push`, tags, releases, publishing, opening or merging a PR (skill `ship` counts as allowed);
 - cluster jobs (`sbatch`, `srun`, `salloc`, `scancel`); with `AGENT_KIT_CLUSTER=allow` in the session environment they need no approval (the tool's own allow list still applies).
 
-<!-- Generated from .agents/rules/git-commits.mdc by scripts/sync_rules.py; do not edit. -->
+<!-- Generated from .agents/rules/git-commits.mdc by scripts/repo/sync_rules.py; do not edit. -->
 
 # Git commits and pull requests
 
@@ -53,10 +53,10 @@ Approval: rule `communication`. Delivery steps: skill `ship`.
 - Before committing: the exit criteria in `AGENTS.md`, then `git status` and `git diff`; stage only that commit's files.
 - No AI attribution (`Co-Authored-By: Claude`, `Generated with …`) anywhere.
 - Never `--no-verify`, amend or force-push; never push `main`; no draft or WIP PRs.
-- After pushing, run `uv run python scripts/pr_follow.py` until it exits 0; never hand off on red.
+- After pushing, run `uv run python scripts/repo/pr_follow.py` until it exits 0; never hand off on red.
 - PR body: `.github/pull_request_template.md`. After `gh pr create`: `gh pr edit <n> --add-assignee Pawlo77 --add-label <label>`, with `bug` for `fix`, `documentation` for `docs` and `enhancement` otherwise.
 
-<!-- Generated from .agents/rules/minimal-diff.mdc by scripts/sync_rules.py; do not edit. -->
+<!-- Generated from .agents/rules/minimal-diff.mdc by scripts/repo/sync_rules.py; do not edit. -->
 
 # Minimal diff
 
@@ -67,7 +67,7 @@ Approval: rule `communication`. Delivery steps: skill `ship`.
 - No dead code in what you touch: delete what nothing calls, including code only its own tests call, and those tests.
 - If two approaches work, pick the simpler one that matches the repository.
 
-<!-- Generated from .agents/rules/package-boundaries.mdc by scripts/sync_rules.py; do not edit. -->
+<!-- Generated from .agents/rules/package-boundaries.mdc by scripts/repo/sync_rules.py; do not edit. -->
 
 # Package boundaries
 

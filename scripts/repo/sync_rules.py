@@ -6,7 +6,10 @@ rule is merged into ``always.md``. For Cursor, each source is copied to
 ``.cursor/rules/<name>.mdc`` with a generated-file header. Bodies are copied verbatim;
 outputs of tools that are not selected are removed.
 
-Usage: ``uv run python scripts/sync_rules.py [--check]``; ``--check`` exits 1 if stale.
+Usage: ``uv run python scripts/repo/sync_rules.py [--check]``.
+``--check`` exits 1 if stale.
+
+@domain repo
 """
 
 import argparse
@@ -16,7 +19,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from kit_config import agent_tools
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 """Repository root."""
 
 SOURCE_DIR = Path(".agents") / "rules"
@@ -34,7 +37,7 @@ ALWAYS_NAME = "always.md"
 PLUGIN_RULES = frozenset({"ponytail"})
 """Rules a Claude Code plugin injects itself; they get no Claude copy."""
 
-HEADER = "<!-- Generated from {source} by scripts/sync_rules.py; do not edit. -->"
+HEADER = "<!-- Generated from {source} by scripts/repo/sync_rules.py; do not edit. -->"
 """First body line of every generated file."""
 
 
@@ -121,7 +124,7 @@ def replaceable(path: Path, root: Path) -> bool:
     if source.is_file() and source.read_text(encoding="utf-8") == text:
         return True
     body = text.split("\n---\n", 1)[-1]
-    return "by scripts/sync_rules.py; do not edit." in body[:400]
+    return "by scripts/repo/sync_rules.py; do not edit." in body[:400]
 
 
 def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
@@ -158,7 +161,7 @@ def main(argv: list[str] | None = None, root: Path = ROOT) -> int:
         for path in extra:
             print(f"not generated: {path.relative_to(root).as_posix()}")
         if stale or extra or legacy:
-            print("run: uv run python scripts/sync_rules.py", file=sys.stderr)
+            print("run: uv run python scripts/repo/sync_rules.py", file=sys.stderr)
         return 1 if stale or extra or legacy else 0
     for path, text in stale:
         path.parent.mkdir(parents=True, exist_ok=True)

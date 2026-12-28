@@ -21,7 +21,7 @@ Optional, not part of `make check`: `make tests-all`, `make bench`, `make practi
 - Chat in caveman ultra (rule `.cursor/rules/caveman.mdc`; Codex reads that file once per
   session). Files, code, commits, PR bodies and subagent reports stay normal prose.
 - Delivery goes through skill `ship` after `make check`: it commits, pushes, opens the PR,
-  follows it to green and addresses review threads; routine changes (`scripts/pr_policy.py`) merge
+  follows it to green and addresses review threads; routine changes (`scripts/repo/pr_policy.py`) merge
   by themselves, everything else stops before the merge with the PR link. Outside `ship`
   and `release`, no commit, push, tag or PR; never draft or WIP PRs, force pushes, amends
   or pushes to `main` (rule `git-commits`).
@@ -36,13 +36,13 @@ Optional, not part of `make check`: `make tests-all`, `make bench`, `make practi
 - Use `prek`, never the `pre-commit` CLI; change dependencies in `pyproject.toml` plus
   `uv lock`, never `pip install`.
 - Write the fewest lines that keep the meaning: one home per fact, link instead of
-  restating, budgets in rule `brevity` (checked by `scripts/check_brevity.py`).
+  restating, budgets in rule `brevity` (checked by `scripts/repo/check_brevity.py`).
 - Agent procedures live in `AGENTS.md`, skills and rules, never in README, CONTRIBUTING,
   docs or vault notes. A lone file sits in its parent folder (skill layouts excepted).
 - Never edit generated files: `.claude/rules/` (edit `.cursor/rules/*.mdc`, then
-  `uv run python scripts/sync_rules.py`), `.codex/agents/` (`scripts/sync_agents.py`), the
+  `uv run python scripts/repo/sync_rules.py`), `.codex/agents/` (`scripts/repo/sync_agents.py`), the
   tool configs `.claude/settings.json`, `.codex/hooks.json`, `.codex/config.toml` and
-  `.cursor/hooks.json` (set `[tool.agent-kit.configs]`, then `scripts/sync_configs.py`),
+  `.cursor/hooks.json` (set `[tool.agent-kit.configs]`, then `scripts/repo/sync_configs.py`),
   `knowledge/generated/` and `.claude/jit-context/*/10-auto/` (`make knowledge`).
 
 Keep this file general; detail lives in skills (`.agents/skills/`) and rules

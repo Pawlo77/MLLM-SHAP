@@ -17,7 +17,7 @@ here, and what else to run for the files you changed: `local.md` in this folder,
 
 ## After push
 
-Run `uv run python scripts/pr_follow.py` until it exits 0 (rule `git-commits`, skill `ci`).
+Run `uv run python scripts/repo/pr_follow.py` until it exits 0 (rule `git-commits`, skill `ci`).
 
 ## Stop
 

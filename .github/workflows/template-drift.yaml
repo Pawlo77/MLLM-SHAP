@@ -50,4 +50,4 @@ jobs:
             echo "::error::TEMPLATE_SYNC_TOKEN cannot read ${src}. Check that the token lists that repository and has Contents: read (and Workflows: read and write for the sync)."
             exit 1
           fi
-          python3 scripts/template_drift.py
+          python3 scripts/repo/template_drift.py

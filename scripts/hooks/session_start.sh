@@ -65,13 +65,13 @@ memory() {
 # a working vault even when nobody runs `make setup`.
 obsidian_setup() {
   local log
-  [ -d .obsidian ] && [ -f scripts/install_obsidian_plugins.py ] && [ -d .venv ] || return 0
+  [ -d .obsidian ] && [ -f scripts/repo/install_obsidian_plugins.py ] && [ -d .venv ] || return 0
   command -v uv >/dev/null 2>&1 || return 0
-  uv run --no-sync --quiet python scripts/install_obsidian_plugins.py --init >/dev/null 2>&1
-  uv run --no-sync --quiet python scripts/install_obsidian_plugins.py --check >/dev/null 2>&1 \
+  uv run --no-sync --quiet python scripts/repo/install_obsidian_plugins.py --init >/dev/null 2>&1
+  uv run --no-sync --quiet python scripts/repo/install_obsidian_plugins.py --check >/dev/null 2>&1 \
     && return 0
   log="${TMPDIR:-/tmp}/obsidian-plugins-$(basename "$ROOT").log"
-  nohup uv run --no-sync --quiet python scripts/install_obsidian_plugins.py >"$log" 2>&1 &
+  nohup uv run --no-sync --quiet python scripts/repo/install_obsidian_plugins.py >"$log" 2>&1 &
   OBSIDIAN_DOWNLOADING=1
   echo "- obsidian plugins: downloading in the background (log: $log); reload Obsidian after"
 }
@@ -118,11 +118,11 @@ state() {
   else
     echo "- setup: ok"
   fi
-  echo "- session key (skill ship: uv run python scripts/pr_policy.py --write-marker --session <key>): $(session_key)"
+  echo "- session key (skill ship: uv run python scripts/repo/pr_policy.py --write-marker --session <key>): $(session_key)"
   declare -F project_state >/dev/null && project_state
-  if [ -f scripts/check_vault.py ] && command -v uv >/dev/null 2>&1; then
+  if [ -f scripts/repo/check_vault.py ] && command -v uv >/dev/null 2>&1; then
     # shellcheck disable=SC2046
-    vault="$(uv run --quiet python scripts/check_vault.py $(kit_conf vault-check-args --quiet) 2>&1 | tail -n 1)"
+    vault="$(uv run --quiet python scripts/repo/check_vault.py $(kit_conf vault-check-args --quiet) 2>&1 | tail -n 1)"
     echo "- vault check: ${vault:-ok}"
   fi
   is_cursor && memory

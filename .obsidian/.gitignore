@@ -1,0 +1,17 @@
+# Rewritten by Obsidian on each machine; the committed *.example.json files hold the
+# shared settings, and `make obsidian-init` seeds the live files from them.
+app.json
+appearance.json
+community-plugins.json
+core-plugins.json
+templates.json
+plugins/*/data.json
+
+# Per-machine window layout and graph view
+workspace*.json
+graph.json
+
+# Downloaded by `make obsidian-plugins` at the versions pinned in each manifest.json
+plugins/*/main.js
+plugins/*/styles.css
+plugins/*/wasm/

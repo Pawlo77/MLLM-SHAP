@@ -1,21 +1,23 @@
 """Strip AI attribution watermarks from files and commit messages.
 
 Usage:
-    python scripts/strip_watermarks.py [--check] FILE ...
+    python scripts/repo/strip_watermarks.py [--check] FILE ...
 
 Removes whole lines that are only an AI attribution: ``Co-Authored-By``-style
 trailers naming an assistant, ``Generated with <assistant>`` banners and ``written by
 <assistant>`` comments. Prints ``path:line: <text>`` per removed line; ``--check``
 only reports and exits 1 on a finding. Run by prek, the edit hooks and skill ``ship``.
+
+@domain repo
 """
 
 import re
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 
-SKIP = ("scripts/strip_watermarks.py",)
+SKIP = ("scripts/repo/strip_watermarks.py",)
 SKIP_NAMES = ("test_strip_watermarks.py",)
 """Repository paths and file names that quote the patterns on purpose."""
 

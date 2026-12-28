@@ -7,6 +7,8 @@ and the package ``pin``, which only ``--pin`` moves, on its own review branch. B
 from ``[tool.agent-kit.upgrade]``. The files the template ships (:data:`KIT_WORKFLOWS`,
 the prek config) are bumped in the template; its own job passes ``--include-managed``.
 External commands go through an injectable :data:`Runner`. Stdlib only.
+
+@domain repo
 """
 
 import argparse
@@ -30,7 +32,7 @@ except ImportError:
 REPOSITORIES: dict[str, str] = _installer.REPOSITORIES if _installer else {}
 pinned_version = _installer.pinned_version if _installer else None
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 """Repository root."""
 
 SYNC_ARGS = "--all-groups"
@@ -48,7 +50,7 @@ KIT_WORKFLOWS = frozenset({
 
 PRE_COMMIT = ".pre-commit-config.yaml"
 PREK = ("uv", "run", "prek", "update", "--color", "never", "--no-progress")
-INSTALL_PLUGINS = ("uv", "run", "python", "scripts/install_obsidian_plugins.py")
+INSTALL_PLUGINS = ("uv", "run", "python", "scripts/repo/install_obsidian_plugins.py")
 
 _LOCK = re.compile(r"^(?:Would )?[Uu]pdate (\S+) v?(\S+) -> v?(\S+)$", re.MULTILINE)
 _HOOK = re.compile(r"would update rev `([^`]+)` -> `([^`]+)`")
