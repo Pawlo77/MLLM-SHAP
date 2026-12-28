@@ -13,8 +13,8 @@ this repository: `local.md` in this folder, when it exists.
 
 ## 1. Classify
 
-- `git fetch origin`; `main` must be in the branch (`git merge-base --is-ancestor
-  origin/main HEAD`), else `git merge origin/main` (never rebase), resolve, rerun checks.
+- `git fetch origin`; merge `origin/main` (never rebase) only when the pull request is
+  `BEHIND` or `DIRTY` (`gh pr view <n> --json mergeStateStatus`), resolve, rerun checks.
 - `make upgrade-check`: report outdated items (skill `upgrade` applies them).
 - `make check` green, plus the pre-PR steps of `local.md`.
 - Commits per rule `git-commits` (one logical change each, `type: summary`, no AI attribution).
@@ -54,8 +54,8 @@ Green gate first: skill `ci`, then `scripts/pr_follow.py <n>` after every push.
    and stop if the kind became review; push; reply; resolve (with Copilot on, re-request its
    review). A declined thread gets the reason, stays unresolved and forces the review outcome.
 4. Success: no unresolved thread, CI green, `gh pr view <n> --json mergeable` says
-   `MERGEABLE` and `origin/main` is in the branch (if `main` moved, merge it, push, watch
-   again). With Copilot on, a review that only reports its quota limit, or none at all,
+   `MERGEABLE` and not `BEHIND` (if it is, merge `origin/main`, push, watch again). With
+   Copilot on, a review that only reports its quota limit, or none at all,
    counts as done.
 
 ## 4. Outcome
@@ -68,5 +68,5 @@ Green gate first: skill `ci`, then `scripts/pr_follow.py <n>` after every push.
   <url>` plus one line per open point. Never merge a review PR.
 
 Never: force push, push to `main`, draft or WIP PRs, squash or rebase merges, `--admin`,
-merging or reporting ready with red or pending CI, unresolved threads, or `main`
-not merged into the branch.
+merging or reporting ready with red or pending CI, unresolved threads, or a
+`BEHIND` or `DIRTY` branch.

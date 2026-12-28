@@ -9,16 +9,17 @@ description: >-
 
 ## Green gate for every pull request
 
-A pull request is not finished until `main` is merged into it and every check is green:
-run `uv run python scripts/pr_follow.py` after each push until it exits 0.
+A pull request is not finished until every check is green and GitHub does not call it
+`BEHIND` or `DIRTY`: run `uv run python scripts/pr_follow.py` after each push until it exits 0.
 
-1. Before each push: `git fetch`; if `git log HEAD..origin/main` lists commits, merge
-   `origin/main` into the branch (no rebase, no force push), rerun `make check`, resolve
-   conflicts. `gh pr view <n> --json mergeStateStatus` must not say `BEHIND` or `DIRTY`.
+1. Before each push: `git fetch`. Merge `origin/main` into the branch (no rebase, no force
+   push) only when `gh pr view <n> --json mergeStateStatus` says `BEHIND` or `DIRTY`: an
+   update without a need only restarts CI. Rerun `make check` after a merge, resolve conflicts.
 2. After each push: watch the PR's checks (desktop app: `ccd_pr` `get_status`; else
    `gh pr checks <n>`) until the required ones pass; a skipped CodeQL is fine.
 3. A red check: read `gh run view <run-id> --log-failed`, reproduce locally, push the fix
-   to the same branch, and watch again. Report the PR only when it is green and up to date.
+   to the same branch, and watch again. Report the PR only when it is green and not
+   `BEHIND` or `DIRTY`.
 4. Reproduce CI, not your machine: tests must not need git-ignored or local-only files
    (plugin `main.js`, `.venv` extras, `mlflow.db`, tokens); check a clean state when a test
    touches such files.
