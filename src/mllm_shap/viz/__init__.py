@@ -10,6 +10,7 @@ if TYPE_CHECKING:
     from .audio import plot_audio_segments
     from .conversation import plot_conversation, render_conversation_html
     from .image import plot_image_players
+    from .media import plot_output_media
     from .render import (
         display_attribution_html,
         render_attribution,
@@ -21,6 +22,7 @@ __all__ = [
     "plot_audio_segments",
     "plot_conversation",
     "plot_image_players",
+    "plot_output_media",
     "render_attribution",
     "render_attribution_html",
     "render_conversation_html",
@@ -38,6 +40,10 @@ def __getattr__(name: str) -> object:
         from . import image
 
         return image.plot_image_players
+    if name == "plot_output_media":
+        from . import media
+
+        return media.plot_output_media
     if name in {"plot_conversation", "render_conversation_html"}:
         from . import conversation
 

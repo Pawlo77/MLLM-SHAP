@@ -20,6 +20,7 @@ related-code:
   - "[[src/mllm_shap/value/nli.py]]"
   - "[[src/mllm_shap/value/semascore.py]]"
   - "[[src/mllm_shap/value/speech.py]]"
+  - "[[src/mllm_shap/value/media.py]]"
   - "[[src/mllm_shap/value/teacher_forced.py]]"
   - "[[src/mllm_shap/value/tfidf.py]]"
   - "[[src/mllm_shap/value/wer.py]]"
@@ -40,7 +41,7 @@ related-code:
 - `ReferenceWerValue` (`reference_wer`, option `reference`): `1 - min(1, WER)`, word-level Levenshtein over lowercased `[\w']+` words.
 - `TfLogprobValue` (`tf_logprob`), `TfJsdValue` (`tf_jsd`, option `top_k`) `ContrastiveValue` (`contrastive`, options `target`, `foil`) and `LabelMarginValue` (`label_margin`, options `target`, `labels`: the target against the log-sum-exp of the other labels, one forward pass per label) implement `RequiresTeacherForcing`: they read `GenerationRecord.forced[y]` for `forced_continuations(base)` and, with `reads_candidate_text` false, no coalition answer is generated. `tf_jsd` is `-sum_t JSD` over each position's top-`k` law plus a rest bucket.
 - `BertScoreValue`, `NliLogOddsValue`, `SemaScoreValue`: `fit(corpus)` batch-encodes the answers; encoders load lazily from `encoders.py` (`TokenEncoder`, `NliModel`, `WordEncoder`) and tests inject fakes.
-- `SpeechBertScoreValue` reads the frames of the audio in `media`; `TranscribedValue` (`transcribed`) transcribes then applies a wrapped text value function.
+- `SpeechBertScoreValue` reads the frames of the audio in `media`; `TranscribedValue` (`transcribed`) transcribes then applies a wrapped text value function; `MediaAgreementValue` (`media_agreement`) counts samples voiced in both answers, for `mock_media_out`.
 - `JudgeGradeValue` (`judge_grade`): `PreparesScores.prepare` grades each distinct answer with a judge backend (digit probabilities via teacher forcing, else `samples` generations); refuses more than `max_coalitions` answers.
 - `manifest_info()` (optional) feeds `RunManifest.value_info`.
 - `generation_record_from_text(text)`: token rows from `text.split()` with 56-bit `blake2b` ids and 8-dimensional hash embeddings, all derived from the text only.
@@ -59,7 +60,7 @@ related-code:
 ## Known issues
 
 - Embedding values of a transformers run with `encoder: model_states` differ between `explain` (model embeddings) and `reanalyze` (hash embeddings of archived text).
-- Speech value functions need records with audio in `media`; no built-in backend returns speech.
+- Speech value functions need records with audio in `media`; only `mock_media_out` returns audio.
 - Fixed: C08, C15 ([[Fixed issues]]).
 
 ## Tests

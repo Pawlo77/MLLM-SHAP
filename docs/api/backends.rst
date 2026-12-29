@@ -14,6 +14,8 @@ Mock
 
 .. automodule:: mllm_shap.backends.mock.audio
 
+.. automodule:: mllm_shap.backends.mock.media_out
+
 Replay from run archives
 ------------------------
 

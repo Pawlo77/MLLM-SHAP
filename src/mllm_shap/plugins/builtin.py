@@ -8,7 +8,12 @@
 from ..alignment.partitions import SgpaSegmentPartitioner, UniformSegmentPartitioner
 from ..backends.api import ApiBackend
 from ..backends.lmstudio import LmStudioBackend
-from ..backends.mock import MockAudioBackend, MockBackend, MockImageBackend
+from ..backends.mock import (
+    MockAudioBackend,
+    MockBackend,
+    MockImageBackend,
+    MockMediaOutBackend,
+)
 from ..backends.replay import ReplayBackend
 from ..backends.transformers import TransformersTextBackend
 from ..estimation.complementary import ComplementaryEstimator
@@ -50,6 +55,7 @@ from ..value.contrastive import ContrastiveValue, LabelMarginValue
 from ..value.embedding import CosineEmbeddingValue
 from ..value.judge import JudgeGradeValue
 from ..value.logprob import LogprobValue, SelfLogprobValue
+from ..value.media import MediaAgreementValue
 from ..value.nli import NliLogOddsValue
 from ..value.semascore import SemaScoreValue
 from ..value.speech import SpeechBertScoreValue, TranscribedValue
@@ -95,6 +101,7 @@ BUILTIN_PLUGINS: dict[PluginGroup, dict[str, PluginFactory]] = {
         "semascore": SemaScoreValue,
         "speech_bertscore": SpeechBertScoreValue,
         "transcribed": TranscribedValue,
+        "media_agreement": MediaAgreementValue,
         "judge_grade": JudgeGradeValue,
         "reference_wer": ReferenceWerValue,
     },
@@ -108,6 +115,7 @@ BUILTIN_PLUGINS: dict[PluginGroup, dict[str, PluginFactory]] = {
         "mock": MockBackend,
         "mock_audio": MockAudioBackend,
         "mock_image": MockImageBackend,
+        "mock_media_out": MockMediaOutBackend,
         "lmstudio": LmStudioBackend,
         "transformers": TransformersTextBackend,
         "api": ApiBackend,

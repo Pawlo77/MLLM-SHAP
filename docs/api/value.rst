@@ -22,6 +22,8 @@ Value functions
 
 .. automodule:: mllm_shap.value.speech
 
+.. automodule:: mllm_shap.value.media
+
 .. automodule:: mllm_shap.value.judge
 
 .. automodule:: mllm_shap.value.encoders

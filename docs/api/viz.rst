@@ -14,6 +14,8 @@ Visualization
 
 .. automodule:: mllm_shap.viz.image
 
+.. automodule:: mllm_shap.viz.media
+
 .. automodule:: mllm_shap.viz.conversation
 
 .. automodule:: mllm_shap.viz.colors

@@ -5,13 +5,14 @@ domain: viz
 parent: "[[mllm-shap]]"
 tags: [architecture, viz]
 created: 2026-10-07
-updated: 2026-12-07
+updated: 2026-12-29
 related-code:
   - "[[src/mllm_shap/viz/__init__.py]]"
   - "[[src/mllm_shap/viz/audio.py]]"
   - "[[src/mllm_shap/viz/colors.py]]"
   - "[[src/mllm_shap/viz/conversation.py]]"
   - "[[src/mllm_shap/viz/labels.py]]"
+  - "[[src/mllm_shap/viz/media.py]]"
   - "[[src/mllm_shap/viz/render.py]]"
   - "[[src/mllm_shap/viz/style.py]]"
   - "[[src/mllm_shap/viz/token_bar.py]]"
@@ -34,6 +35,7 @@ related-code:
 - `plot_audio_segments(audio, segments, values=None)`: a two-panel figure of [[alignment]] segments, with the waveform, segment shading (by `values` on the diverging scale when given, at most 55 % opaque, every second segment lightened), refined boundaries, dashed CTC edges with arrows to where refinement moved them, and the RMS energy below; not a renderer plugin, since it draws audio, not a player attribution table.
 - `plot_conversation(output, snapshot, player_set, title=None)` and `render_conversation_html(...)`: the conversation message by message under `"<role>[/<speaker>] <n>"` headers, players shaded in place, text that is no player grey.
 - `plot_conversation` adds a waveform strip per audio clip and a heatmap strip per image with players, on the same colour scale (`image.plot_image_players` draws one image alone); it reuses the `token_text` layout and colours.
+- `plot_output_media(rows, score, top_k=3)`: waveforms of the full answer and the `top_k` coalitions `score` ranks highest, from an open archive's rows.
 - `colors.py` (red-blue diverging scale), `style.py` (seaborn theme).
 
 ## Data flow
@@ -58,4 +60,5 @@ related-code:
 - [[tests/viz/test_render.py]]
 - [[tests/viz/test_labels.py]]
 - [[tests/viz/test_conversation_view.py]]
+- [[tests/viz/test_media.py]]
 - [[tests/viz/test_audio.py]]

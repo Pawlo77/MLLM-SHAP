@@ -9,6 +9,7 @@ from .contrastive import ContrastiveValue, LabelMarginValue
 from .embedding import CosineEmbeddingValue
 from .judge import JudgeGradeValue
 from .logprob import LogprobValue, SelfLogprobValue
+from .media import MediaAgreementValue
 from .nli import NliLogOddsValue
 from .semascore import SemaScoreValue
 from .speech import SpeechBertScoreValue, TranscribedValue
@@ -23,6 +24,7 @@ __all__ = [
     "JudgeGradeValue",
     "LabelMarginValue",
     "LogprobValue",
+    "MediaAgreementValue",
     "NliLogOddsValue",
     "ReferenceWerValue",
     "SelfLogprobValue",

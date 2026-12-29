@@ -58,6 +58,7 @@ parent: "[[mllm-shap]]"
 | `LogprobValue` | [[src/mllm_shap/value/logprob.py]] | Deprecated name of :class:`SelfLogprobValue`, kept for one minor version. |
 | `LogprobsUnavailableError` | [[src/mllm_shap/errors.py]] | Raised when a value function needs token logprobs a generation lacks. |
 | `ManifestVersionError` | [[src/mllm_shap/errors.py]] | Raised when a run manifest or archive uses an unsupported schema version. |
+| `MediaAgreementValue` | [[src/mllm_shap/value/media.py]] | Count the samples voiced in both spoken answers. |
 | `Message` | [[src/mllm_shap/domain/conversation.py]] | One message of a conversation: a role and ordered content parts. |
 | `MessagePartitioner` | [[src/mllm_shap/masking/partitions.py]] | Partition a snapshot into one player per non-empty message. |
 | `MinMaxNormalizer` | [[src/mllm_shap/estimation/normalizers.py]] | Min-max scale to ``[0, 1]`` then normalize to sum one. |
@@ -65,6 +66,7 @@ parent: "[[mllm-shap]]"
 | `MockAudioBackend` | [[src/mllm_shap/backends/mock/audio.py]] | Echo text words and answer one token per voiced run of every audio part. |
 | `MockBackend` | [[src/mllm_shap/backends/mock/backend.py]] | Hash-based generative backend with no external model dependencies. |
 | `MockImageBackend` | [[src/mllm_shap/backends/mock/image.py]] | Echo text words and answer one token per visible coloured square of an image. |
+| `MockMediaOutBackend` | [[src/mllm_shap/backends/mock/media_out.py]] | Repeat the prompt's words, and with ``output: audio`` voice each as a tone. |
 | `MonteCarloEstimator` | [[src/mllm_shap/estimation/monte_carlo.py]] | Sample random coalitions and delegate attribution to an estimand plugin. |
 | `NeutralPolicy` | [[src/mllm_shap/masking/policies.py]] | Replace absent players with neutral fillers that preserve their width. |
 | `NeymanEstimator` | [[src/mllm_shap/estimation/neyman.py]] | Two-phase complementary estimator with Neyman coalition-size allocation. |

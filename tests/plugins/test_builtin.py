@@ -151,6 +151,7 @@ def test_builtin_registers_value_functions_and_normalizers() -> None:
         "judge_grade",
         "label_margin",
         "logprob",
+        "media_agreement",
         "nli_logodds",
         "reference_wer",
         "self_logprob",

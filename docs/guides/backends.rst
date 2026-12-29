@@ -24,6 +24,9 @@ Built-in backends
    * - ``mock_image``
      - ``[image]``
      - Image runs in tests and demos (:doc:`image_backends`)
+   * - ``mock_media_out``
+     - ``[audio]``
+     - Spoken answers in tests and demos
    * - ``replay``
      - *(core)*
      - Answers from run archives you already paid for
@@ -87,6 +90,11 @@ attributions test the plumbing, not a model.
    backend:
      kind: mock
      model_id: stub
+
+:class:`~mllm_shap.backends.mock.media_out.MockMediaOutBackend` (``mock_media_out``)
+repeats the prompt's words and, with ``generation.output: audio``, voices each as a tone
+in its own slot. Scored by ``media_agreement``, each of several distinct words is worth
+exactly its tone's samples, under ``delete``, ``pad`` and ``neutral`` alike.
 
 Replay
 ------

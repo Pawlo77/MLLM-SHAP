@@ -11,9 +11,10 @@ from typing import Any
 
 import pytest
 
-from mllm_shap import DeletionCurve, deletion_curve
+from mllm_shap import DeletionCurve, ExplainRunner, deletion_curve
 from tests.practical._harness import (
     LOOP,
+    MODELS,
     SCENARIOS,
     PracticalModel,
     Scenario,
@@ -125,6 +126,21 @@ def test_normalizers_rescore_one_archive(
     for name in ("power_shift", "min_max"):
         values = scaled[name].result.values
         assert (sum(values), min(values)) == pytest.approx((1.0, 0.0)), name
+
+
+@pytest.mark.parametrize("scenario", scenario_cases("value.media_agreement"))
+def test_spoken_words_are_worth_their_tones(
+    scenario: Scenario, practical_record: dict[str, Any]
+) -> None:
+    """The mock's answer to no words is silent and every word adds its samples."""
+    pytest.importorskip("soundfile")
+    output = ExplainRunner(scenario.config(MODELS[scenario.tier])).explain_sync(
+        scenario.snapshot
+    )
+    practical_record["numbers"] = summary(output)
+
+    assert output.result.values == pytest.approx(scenario.expect["values"])
+    assert output.result.base_value == 0.0
 
 
 @pytest.mark.parametrize(
