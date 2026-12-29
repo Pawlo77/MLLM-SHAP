@@ -51,6 +51,7 @@ related-code:
   - `snapshot_to_api_messages`: a message with media sends text, base64 WAV `input_audio` and data-URI `image_url` parts.
   - Sends `"logprobs": true`; `extract_logprobs` reads `choices[0].logprobs.content[*].logprob`, else `None`; an empty reply gets `()` (LM Studio sends `null`), which `self_logprob` scores 0. `returns_logprobs` is true (`SupportsLogprobs`).
   - Caches temperature-0 records in an LRU of `RESPONSE_CACHE_SIZE` (1024).
+  - `output: audio` sends `modalities`, `audio` and `seed`; `extract_spoken_answer` parses the reply.
   - `backend.api_host` is required (`ConfigError` without it).
   - Key: `MLLM_SHAP_API_KEY`, or `OPENAI_API_KEY` for `api.openai.com`.
 - `LmStudioBackend` (`lmstudio`): local LM Studio server through the `lmstudio` SDK.

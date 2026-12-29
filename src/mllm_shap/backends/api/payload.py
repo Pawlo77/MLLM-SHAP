@@ -11,9 +11,10 @@ import json
 from typing import Any
 
 from ...alignment.io import decode_audio, encode_wav
-from ...domain.config import ContentOrder, GenerationConfig
+from ...domain.config import AudioOutput, ContentOrder, GenerationConfig
 from ...domain.conversation import AudioPart, ConversationSnapshot, ImagePart, TextPart
-from ...errors import BackendUnavailableError
+from ...domain.generation import OutputMedia
+from ...errors import BackendUnavailableError, ConfigError
 from ...masking.image import decode_image, encode_png
 from .._chat import chat_role, message_chat_text, message_parts
 
@@ -69,13 +70,25 @@ def build_chat_payload(
     messages: list[dict[str, Any]],
     generation: GenerationConfig,
 ) -> dict[str, Any]:
-    """Build an OpenAI-style chat-completions JSON body that asks for logprobs."""
+    """Build an OpenAI-style chat-completions JSON body.
+
+    A text request asks for logprobs, an audio request for a spoken WAV answer.
+
+    Raises:
+        ConfigError: If ``generation.audio`` sets sampling, which the API cannot take.
+    """
     payload: dict[str, Any] = {
         "model": model_id,
         "messages": messages,
         "max_tokens": generation.max_new_tokens,
-        "logprobs": True,
     }
+    if generation.output == "audio":
+        payload["modalities"] = ["text", "audio"]
+        payload["audio"] = _audio_block(generation.audio)
+        if generation.seed is not None:
+            payload["seed"] = generation.seed
+    else:
+        payload["logprobs"] = True
     if generation.temperature > 0.0:
         payload["temperature"] = float(generation.temperature)
         if generation.top_k > 0:
@@ -83,6 +96,14 @@ def build_chat_payload(
     else:
         payload["temperature"] = 0.0
     return payload
+
+
+def _audio_block(audio: AudioOutput) -> dict[str, str]:
+    if audio.model_dump(exclude={"speaker"}, exclude_none=True):
+        msg = "the api backend takes only generation.audio.speaker, no audio sampling"
+        raise ConfigError(msg)
+    voice = {} if audio.speaker is None else {"voice": audio.speaker}
+    return {"format": "wav", **voice}
 
 
 def payload_cache_key(payload: dict[str, Any]) -> str:
@@ -102,6 +123,18 @@ def extract_message_content(data: dict[str, Any]) -> str:
         msg = "chat/completions content was not a string"
         raise BackendUnavailableError(msg)
     return content.strip()
+
+
+def extract_spoken_answer(data: dict[str, Any]) -> tuple[str, OutputMedia]:
+    """Parse the transcript and WAV bytes of a spoken chat-completions answer."""
+    try:
+        audio = data["choices"][0]["message"]["audio"]
+        text: str = audio["transcript"].strip()
+        wav = base64.b64decode(audio["data"], validate=True)
+    except (AttributeError, LookupError, TypeError, ValueError) as exc:
+        msg = "chat/completions response holds no audio answer"
+        raise BackendUnavailableError(msg) from exc
+    return text, OutputMedia.from_bytes("audio", "audio/wav", wav)
 
 
 def extract_logprobs(data: dict[str, Any]) -> tuple[float, ...] | None:

@@ -23,6 +23,7 @@ from .payload import (
     build_chat_payload,
     extract_logprobs,
     extract_message_content,
+    extract_spoken_answer,
     payload_cache_key,
     snapshot_to_api_messages,
 )
@@ -46,7 +47,7 @@ OPENAI_API_HOST = "api.openai.com"
 
 
 class ApiBackend:
-    """Generate text through an OpenAI-compatible ``/chat/completions`` endpoint."""
+    """Generate text or speech through an OpenAI-compatible chat endpoint."""
 
     options_model: ClassVar[type[PluginOptions]] = PluginOptions
     """Accepts no ``explanation.plugin_options``."""
@@ -72,19 +73,24 @@ class ApiBackend:
 
     @property
     def returns_logprobs(self) -> bool:
-        """Always true; requests ask for logprobs, servers that omit them give None."""
+        """Always true; text requests ask for logprobs, servers may omit them."""
         return True
+
+    @property
+    def output_modalities(self) -> frozenset[str]:
+        """Return text and audio; the served model decides whether it can speak."""
+        return frozenset({"text", "audio"})
 
     async def generate(
         self,
         snapshot: ConversationSnapshot,
         generation: GenerationConfig,
     ) -> GenerationRecord:
-        """Generate assistant text for ``snapshot`` via the HTTP API."""
+        """Generate the assistant's answer to ``snapshot`` via the HTTP API."""
         messages = snapshot_to_api_messages(snapshot, self._content_order)
         payload = build_chat_payload(self._config.model_id, messages, generation)
         cache_key: str | None = None
-        if generation.temperature == 0.0:
+        if generation.temperature == 0.0 and generation.output == "text":
             cache_key = payload_cache_key(payload)
             cached = self._response_cache.get(cache_key)
             if cached is not None:
@@ -137,7 +143,7 @@ class ApiBackend:
                     msg = "HTTP API generation request failed"
                     raise BackendUnavailableError(msg) from exc
             else:
-                return _parse_response(response)
+                return _parse_response(response, "audio" in payload)
             delay = _retry_delay(attempt, retry_after, self._config.timeout_s)
             logger.debug("retrying HTTP API request in %.2f s", delay)
             await asyncio.sleep(delay)
@@ -180,7 +186,7 @@ class ApiBackend:
             return self._client
 
 
-def _parse_response(response: Any) -> GenerationRecord:
+def _parse_response(response: Any, spoken: bool) -> GenerationRecord:
     try:
         data = response.json()
     except ValueError as exc:
@@ -189,6 +195,9 @@ def _parse_response(response: Any) -> GenerationRecord:
     if not isinstance(data, dict):
         msg = "HTTP API response was not a JSON object"
         raise BackendUnavailableError(msg)
+    if spoken:
+        text, wav = extract_spoken_answer(data)
+        return dataclasses.replace(generation_record_from_text(text), media=(wav,))
     record = generation_record_from_text(extract_message_content(data))
     logprobs = extract_logprobs(data)
     if logprobs is None and not record.text:
