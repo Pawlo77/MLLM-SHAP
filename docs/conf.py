@@ -120,7 +120,10 @@ nitpick_ignore_regex: list[tuple[str, str]] = [
     # ``tuple[str, ...]``) and then looks up the fragment before the comma.
     (
         "py:class",
-        r"(collections\.abc\.Mapping|collections\.OrderedDict|tuple|dict)\[(str|float)",
+        (
+            r"(collections\.abc\.Mapping|collections\.OrderedDict|tuple|dict)"
+            r"\[(str|float|~mllm_shap\.domain\.generation\.OutputMedia)"
+        ),
     ),
     # The same split in plugin option models: ``list[RoleName]`` expands to
     # ``list[Literal['user', ...]]``, ``SgpaOptions.transcript`` to
