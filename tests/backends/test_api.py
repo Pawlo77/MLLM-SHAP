@@ -8,6 +8,7 @@ import base64
 import io
 import json
 import wave
+from pathlib import Path
 
 import httpx
 import pytest
@@ -577,7 +578,7 @@ def _spoken_response(transcript: str) -> httpx.Response:
     return httpx.Response(200, json={"choices": [{"message": message}]})
 
 
-def test_an_audio_run_completes_an_exact_game_over_http() -> None:
+def test_an_audio_run_completes_an_exact_game_over_http(tmp_path: Path) -> None:
     pytest.importorskip("soundfile")
     sent: list[dict[str, object]] = []
 
@@ -603,6 +604,7 @@ def test_an_audio_run_completes_an_exact_game_over_http() -> None:
             "estimator": "exact",
             "value_fn": "media_agreement",
             "normalizer": "identity",
+            "archive": {"path": str(tmp_path / "run")},
         },
     })
     result = ExplainRunner(config, registry=registry).explain_sync(_snapshot("a b"))
