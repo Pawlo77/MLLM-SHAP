@@ -25,7 +25,7 @@ from mllm_shap.runtime.scheduler import (
 from mllm_shap.runtime.store import HotResultStore
 
 
-async def _slow_generate(snapshot: ConversationSnapshot) -> str:
+async def _slow_generate(snapshot: ConversationSnapshot, _key: str) -> str:
     await asyncio.sleep(0.01)
     return f"generated:{snapshot.snapshot_id}"
 
@@ -87,7 +87,7 @@ def test_scheduler_bounds_inflight(sample_snapshot: ConversationSnapshot) -> Non
     max_seen = 0
     lock = asyncio.Lock()
 
-    async def tracked_generate(snapshot: ConversationSnapshot) -> str:
+    async def tracked_generate(snapshot: ConversationSnapshot, _key: str) -> str:
         nonlocal concurrent, max_seen
         async with lock:
             concurrent += 1
@@ -122,7 +122,7 @@ def test_scheduler_reuses_store_for_repeated_masks(
     """One hundred jobs with ten unique coalition keys execute ten backend calls."""
     executed = 0
 
-    async def counting_generate(snapshot: ConversationSnapshot) -> str:
+    async def counting_generate(snapshot: ConversationSnapshot, _key: str) -> str:
         nonlocal executed
         executed += 1
         return "ok"
@@ -156,7 +156,7 @@ def test_scheduler_counts_deduplicated_inflight_duplicates(
     release = asyncio.Event()
     executed = 0
 
-    async def gated_generate(snapshot: ConversationSnapshot) -> str:
+    async def gated_generate(snapshot: ConversationSnapshot, _key: str) -> str:
         nonlocal executed
         executed += 1
         started.set()
@@ -258,7 +258,7 @@ def test_scheduler_raises_first_failure_and_cancels_rest(
     """A failure on an early job must surface from run(), not be swallowed."""
     calls: list[str] = []
 
-    async def generate(snapshot: ConversationSnapshot) -> str:
+    async def generate(snapshot: ConversationSnapshot, _key: str) -> str:
         calls.append("x")
         if len(calls) == 3:
             msg = "backend exploded"
@@ -282,7 +282,7 @@ def test_scheduler_unwraps_concurrent_failures(
 ) -> None:
     """Several jobs failing together raise one plain exception, not a group."""
 
-    async def generate(snapshot: ConversationSnapshot) -> str:
+    async def generate(snapshot: ConversationSnapshot, _key: str) -> str:
         await asyncio.sleep(0)
         msg = "every call fails"
         raise ValueError(msg)
@@ -304,7 +304,7 @@ def test_scheduler_propagates_job_iterator_failure(
     """An exception raised while producing jobs cancels running jobs and surfaces."""
     started: list[int] = []
 
-    async def generate(snapshot: ConversationSnapshot) -> str:
+    async def generate(snapshot: ConversationSnapshot, _key: str) -> str:
         started.append(1)
         await asyncio.sleep(10)
         return "never"
@@ -336,7 +336,7 @@ def test_scheduler_bounds_live_tasks_by_pending_limit(
             max_ahead = max(max_ahead, produced - finished)
             yield _job(index, sample_snapshot)
 
-    async def generate(snapshot: ConversationSnapshot) -> str:
+    async def generate(snapshot: ConversationSnapshot, _key: str) -> str:
         nonlocal finished
         await asyncio.sleep(0.001)
         finished += 1
@@ -379,7 +379,7 @@ def test_scheduler_keeps_logprobs_for_store_and_archive(
     root = tmp_path / "run-logprobs"
     store = HotResultStore()
 
-    async def generate(snapshot: ConversationSnapshot) -> GenerationRecord:
+    async def generate(snapshot: ConversationSnapshot, _key: str) -> GenerationRecord:
         return GenerationRecord(text="out", logprobs=(-0.5, -0.25))
 
     async def run() -> None:
@@ -413,7 +413,7 @@ def test_scheduled_media_are_read_back_from_the_archive(
     store = HotResultStore()
     made = OutputMedia.from_bytes("audio", "audio/wav", b"wave")
 
-    async def generate(snapshot: ConversationSnapshot) -> GenerationRecord:
+    async def generate(snapshot: ConversationSnapshot, _key: str) -> GenerationRecord:
         return GenerationRecord(text="out", media=(made,))
 
     with RunArchive.open(tmp_path / "run", run_manifest) as archive:

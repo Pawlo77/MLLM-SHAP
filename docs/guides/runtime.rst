@@ -173,7 +173,7 @@ Nine jobs over three distinct keys cost three backend calls:
 
    packed = MaskCodec.pack((True, False, True))
 
-   async def generate(prompt: ConversationSnapshot) -> str:
+   async def generate(prompt: ConversationSnapshot, _key: str) -> str:
        return prompt.turns[0].messages[0].text
 
    scheduler = InferenceScheduler(
@@ -246,7 +246,7 @@ cancelled and the first exception is re-raised unwrapped (no :class:`ExceptionGr
 
 .. code-block:: python
 
-   async def flaky(prompt: ConversationSnapshot) -> str:
+   async def flaky(prompt: ConversationSnapshot, _key: str) -> str:
        if "[MASK]" in prompt.turns[0].messages[0].text:
            msg = "backend refused a masked prompt"
            raise RuntimeError(msg)

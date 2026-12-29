@@ -250,6 +250,32 @@ def test_in_order_content_extends_the_key() -> None:
     assert legacy != in_order
 
 
+def test_output_settings_extend_the_key_only_for_media() -> None:
+    """Each voice has its own key; an empty block equals none."""
+    args = {
+        "snapshot_id": "snap",
+        "player_ids": ("a",),
+        "mask_present": (True,),
+        "absence_policy": "delete",
+        "model_id": "mock",
+    }
+    settings: list[dict[str, object]] = [
+        {},
+        {"output": "audio"},
+        {"output": "audio", "audio": {"speaker": "Ethan"}},
+        {"output": "audio", "audio": {"speaker": "Chelsie"}},
+        {"output": "image"},
+        {"output": "image", "image": {"size": (512, 512)}},
+    ]
+    keys = [
+        build_coalition_key(generation=GenerationConfig.model_validate(s), **args)
+        for s in settings
+    ]
+    assert len(set(keys)) == len(settings)
+    empty = GenerationConfig.model_validate({"output": "audio", "audio": {}})
+    assert build_coalition_key(generation=empty, **args) == keys[1]
+
+
 def test_processor_kwargs_extend_the_key_only_when_set() -> None:
     """No processor kwargs keep the golden key; each value gives its own key."""
     snapshot = GOLDEN_SNAPSHOTS["text"]

@@ -15,6 +15,7 @@ Newest first.
 | Date | Domain | Decision | Status |
 |---|---|---|---|
 | 2026-12-29 | runtime | [[Runtime decisions#2026-12-29 — Generated media live in the archive\|Generated media live in the archive]] | accepted |
+| 2026-12-29 | runtime | [[Runtime decisions#2026-12-29 — Audio and image answers are seeded by coalition key\|Audio and image answers are seeded by coalition key]] | accepted |
 | 2026-12-07 | alignment | [[Alignment decisions#2026-12-07 — Other languages through MMS adapters\|Other languages through MMS adapters]] | accepted |
 | 2026-12-07 | domain | [[Domain decisions#2026-12-07 — Owen value over a nested grouping\|Owen value over a nested grouping]] | accepted |
 | 2026-12-07 | masking | [[Masking decisions#2026-12-07 — llm_fill asks for the missing words only\|llm_fill asks for the missing words only]] | accepted |

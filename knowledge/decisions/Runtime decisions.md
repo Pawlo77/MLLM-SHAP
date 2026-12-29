@@ -23,6 +23,14 @@ Why: One file per answer would exhaust cluster file quotas, and paths break when
 
 Consequences: Archives grow with the media. Rejected: an `image_path` beside `audio_path`, which doubles the plumbing.
 
+## 2026-12-29 — Audio and image answers are seeded by coalition key
+
+Decision: The pipeline sets `generation.seed` from the coalition key, which includes the draw, and refuses a configured value.
+
+Why: Sampled talkers and diffusion models draw from global random streams, so a rerun changed the answers.
+
+Consequences: Each coalition has its own noise. Sharing noise across coalitions needs a new setting.
+
 ## 2026-10-07 — KV cache off by default
 
 Decision: `KvCacheConfig.enabled` defaults to `False` with a `max_entries` bound of 8, shipped in 0.1.18 together with real prefix reuse in the transformers backend.

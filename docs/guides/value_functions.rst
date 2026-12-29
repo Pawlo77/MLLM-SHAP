@@ -207,7 +207,7 @@ function, ignoring how they sound:
      plugin_options:
        transcribed: {value_fn: bertscore, recognizer: openai/whisper-base}
 
-Both read the audio in ``GenerationRecord.media``, so far set only by custom backends.
+Both need ``generation.output: audio``, so far served only by custom backends.
 
 Judge reference
 ---------------

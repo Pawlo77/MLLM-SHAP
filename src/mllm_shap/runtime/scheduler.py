@@ -20,9 +20,9 @@ from .dedup import CoalitionDedupRegistry
 from .progress import CoalitionProgress, NullCoalitionProgress
 from .store import HotResultStore, StoredGeneration
 
-GenerateFn = Callable[[ConversationSnapshot], Awaitable[str | GenerationRecord]]
+GenerateFn = Callable[[ConversationSnapshot, str], Awaitable[str | GenerationRecord]]
 """Async callable that returns the generated text, or a record carrying it and
-its token logprobs, for one snapshot."""
+its token logprobs, for one snapshot and its coalition key."""
 
 
 def _first_error(group: BaseExceptionGroup[BaseException]) -> BaseException:
@@ -207,7 +207,7 @@ class InferenceScheduler:
 
             async with self._semaphore:
                 started = time.perf_counter()
-                generated = await generate(job.snapshot)
+                generated = await generate(job.snapshot, job.coalition_key)
                 elapsed_ms = (time.perf_counter() - started) * 1000.0
             mutable["executed"] += 1
             entry = (

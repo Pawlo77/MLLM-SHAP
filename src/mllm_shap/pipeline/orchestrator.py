@@ -12,6 +12,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from typing import cast
 
 from ..domain.coalition import CoalitionMask
+from ..domain.config import GenerationConfig
 from ..domain.conversation import ConversationSnapshot
 from ..domain.enums import EmbeddingMode
 from ..domain.generation import ForcedScore, GenerationRecord
@@ -27,6 +28,7 @@ from ..plugins.options import plugin_option_values
 from ..protocols.backend import (
     GenerationResult,
     GenerativeBackend,
+    ProducesMedia,
     ReplaySource,
     ReportsCost,
     SupportsKvCache,
@@ -42,6 +44,7 @@ from ..protocols.estimator import (
 from ..protocols.masking import AbsencePolicy
 from ..protocols.normalizer import Normalizer
 from ..protocols.value import (
+    DeclaresValueInfo,
     FittableValueFunction,
     PreparesScores,
     RequiresEmbeddings,
@@ -141,6 +144,7 @@ class ExplainOrchestrator:
                 ),
             )
 
+            self._check_output(value_fn)
             self._check_logprobs(value_fn)
             self._check_teacher_forcing(value_fn)
             if (
@@ -396,19 +400,28 @@ class ExplainOrchestrator:
         return CostCounters()
 
     async def _generate_coalition(
-        self, snapshot: ConversationSnapshot
+        self, snapshot: ConversationSnapshot, coalition_key: str
     ) -> str | GenerationRecord:
         """Generate (unless the value function skips it) and force one coalition."""
         forcing = self._forcing
         if forcing is not None and not forcing.reads_candidate_text:
             record: GenerationResult = GenerationRecord(text="")
         else:
-            record = await self._backend.generate(snapshot, self._generation)
+            record = await self._backend.generate(
+                snapshot, self._draw_settings(coalition_key)
+            )
         self._keep_embeddings(record)
         forced = await self._force(snapshot)
         if forced:
             return dataclasses.replace(_as_record(record), forced=forced)
         return record if isinstance(record, GenerationRecord) else record.text
+
+    def _draw_settings(self, coalition_key: str) -> GenerationConfig:
+        """Return the backend's settings for one draw; audio and images are seeded."""
+        if self._generation.output == "text":
+            return self._generation
+        # 60 bits of the key's digest: within the range of every seeding function.
+        return self._generation.model_copy(update={"seed": int(coalition_key[:15], 16)})
 
     async def _generate_base(
         self,
@@ -422,10 +435,11 @@ class ExplainOrchestrator:
             grand_mask,
         )
         rendered = mask_builder.render(masked)
-        archived = await self._archived_base(rendered)
+        key = self._coalition_key(mask_builder, player_set, grand_mask)
+        archived = await self._archived_base(rendered, key)
         if archived is not None:
             return archived
-        generated = await self._backend.generate(rendered, self._generation)
+        generated = await self._backend.generate(rendered, self._draw_settings(key))
         self._keep_embeddings(generated)
         generated_record = _as_record(generated)
         base_record = dataclasses.replace(
@@ -441,13 +455,21 @@ class ExplainOrchestrator:
         return base_record
 
     async def _archived_base(
-        self, rendered: ConversationSnapshot
+        self, rendered: ConversationSnapshot, key: str
     ) -> GenerationRecord | None:
-        """Return the base generation of a replay source's archive, if it has one."""
+        """Return the base generation of a replay source's archive, if it has one.
+
+        A text base is found by its prompt, a spoken or drawn one by the full input's
+        ``key``: archives of one prompt may differ in voice, size or output.
+        """
         backend = self._backend
         if not isinstance(backend, ReplaySource):
             return None
-        found = backend.archived_base(self._context.snapshot.snapshot_id)
+        if self._generation.output == "text":
+            found = backend.archived_base(self._context.snapshot.snapshot_id)
+        else:
+            row = backend.archived_row(key)
+            found = None if row is None else (row.generation_text, row)
         if found is None:
             return None
         text, grand = found
@@ -504,6 +526,34 @@ class ExplainOrchestrator:
         )
         raise ConfigError(msg)
 
+    def _check_output(self, value_fn: ValueFunction) -> None:
+        """Refuse an output the backend cannot return or the value cannot score.
+
+        Raises:
+            ConfigError: Naming the medium, before any generation runs.
+        """
+        output = self._generation.output
+        served = (
+            self._backend.output_modalities
+            if isinstance(self._backend, ProducesMedia)
+            else {"text"}
+        )
+        if output not in served:
+            msg = (
+                f"backend {self._context.config.backend.kind!r} cannot serve "
+                f"generation.output {output!r}, only {', '.join(sorted(served))}"
+            )
+            raise ConfigError(msg)
+        needs = value_fn.info.needs if isinstance(value_fn, DeclaresValueInfo) else ()
+        for medium in ("audio", "image"):
+            if medium in needs and output != medium:
+                msg = (
+                    f"value_fn {self._context.config.explanation.value_fn!r} scores "
+                    f"{medium}; set generation.output: {medium} on a backend that "
+                    "returns it"
+                )
+                raise ConfigError(msg)
+
     def _check_logprobs(self, value_fn: ValueFunction) -> None:
         """Refuse a value function that needs logprobs on a backend without them.
 
@@ -512,6 +562,12 @@ class ExplainOrchestrator:
         """
         if not (isinstance(value_fn, RequiresLogprobs) and value_fn.needs_logprobs):
             return
+        if self._generation.output != "text":
+            msg = (
+                f"value_fn {self._context.config.explanation.value_fn!r} needs token "
+                "logprobs, which only text answers have; set generation.output: text"
+            )
+            raise ConfigError(msg)
         if isinstance(self._backend, SupportsLogprobs) and (
             self._backend.returns_logprobs
         ):

@@ -38,7 +38,7 @@ def _jobs(count: int) -> Iterator[CoalitionJob]:
         )
 
 
-async def _noop_generate(snapshot: ConversationSnapshot) -> str:
+async def _noop_generate(snapshot: ConversationSnapshot, _key: str) -> str:
     return snapshot.snapshot_id
 
 

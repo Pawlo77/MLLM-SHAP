@@ -6,7 +6,7 @@
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Protocol, runtime_checkable
+from typing import ClassVar, Protocol, runtime_checkable
 
 from ..domain.generation import GenerationRecord
 from .backend import GenerationResult
@@ -28,7 +28,8 @@ class ValueInfo:
 
     needs: tuple[str, ...] = ()
     """Capabilities required of the backend or archive, from ``logprobs``,
-    ``embeddings``, ``teacher_forcing``, ``judge`` and ``audio``."""
+    ``embeddings``, ``teacher_forcing``, ``judge``, ``audio`` and ``image``; the last
+    two must equal ``generation.output``."""
 
     extra_model: str = ""
     """Model the value function loads besides the explained one; empty for none."""
@@ -51,6 +52,13 @@ class ValueFunction(Protocol):
 
     def score(self, base: GenerationResult, candidate: GenerationResult) -> float:
         """Return utility for ``candidate`` relative to ``base``."""
+
+
+@runtime_checkable
+class DeclaresValueInfo(Protocol):
+    """Value function whose ``info`` the pipeline checks before a run."""
+
+    info: ClassVar[ValueInfo]
 
 
 @runtime_checkable

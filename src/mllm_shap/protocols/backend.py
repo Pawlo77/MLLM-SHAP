@@ -66,6 +66,15 @@ class ReplaySource(Protocol):
 
 
 @runtime_checkable
+class ProducesMedia(Protocol):
+    """Backend that can answer with audio or images; others answer with text only."""
+
+    @property
+    def output_modalities(self) -> frozenset[str]:
+        """Return the values of ``generation.output`` the backend can serve."""
+
+
+@runtime_checkable
 class SupportsKvCache(Protocol):
     """Backend that can reuse prompt-prefix KV state across coalitions."""
 

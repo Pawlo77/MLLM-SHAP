@@ -12,7 +12,7 @@ from mllm_shap.plugins.builtin import BUILTIN_PLUGINS
 from mllm_shap.protocols import ValueInfo
 
 COSTS = {"text", "encoder", "forward", "judge"}
-NEEDS = {"logprobs", "embeddings", "teacher_forcing", "judge", "audio"}
+NEEDS = {"logprobs", "embeddings", "teacher_forcing", "judge", "audio", "image"}
 NAMES = sorted(BUILTIN_PLUGINS[PluginGroup.VALUE_FNS])
 
 
