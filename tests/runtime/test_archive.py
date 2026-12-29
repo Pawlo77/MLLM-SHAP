@@ -231,6 +231,9 @@ def test_load_rejects_version_two_archives(
         conn.execute("PRAGMA user_version = 2")
     with pytest.raises(ManifestVersionError, match="Re-run explain"):
         RunArchive.load(root)
+    # Unfinished, but unreadable here: never replaced without asking.
+    with pytest.raises(ArchiveExistsError, match="on_exists"):
+        RunArchive.open(root, run_manifest)
 
 
 def test_load_rejects_unversioned_database(

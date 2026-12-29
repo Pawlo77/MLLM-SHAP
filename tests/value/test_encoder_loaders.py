@@ -6,8 +6,10 @@
 import sys
 import types
 
+import numpy as np
 import pytest
 
+from mllm_shap.alignment.io import encode_wav
 from mllm_shap.errors import BackendUnavailableError
 from mllm_shap.value import encoders
 
@@ -19,6 +21,21 @@ def _fresh_loader_caches() -> "object":
         loader = getattr(encoders, name)
         if hasattr(loader, "cache_clear"):
             loader.cache_clear()
+
+
+def test_recognizer_transcribes_decoded_audio() -> None:
+    pytest.importorskip("soundfile")
+
+    class Asr:
+        feature_extractor = types.SimpleNamespace(sampling_rate=16000)
+
+        def __call__(self, audio: dict[str, object]) -> dict[str, str]:
+            assert audio["sampling_rate"] == 16000
+            assert audio["raw"] == pytest.approx(np.full(1600, 0.5), abs=1e-3)
+            return {"text": " hello "}
+
+    wav = encode_wav(np.full(1600, 0.5), 16000)
+    assert encoders._PipelineRecognizer(Asr()).transcribe(wav) == "hello"
 
 
 def test_sentence_encoder_wraps_the_library_model() -> None:
