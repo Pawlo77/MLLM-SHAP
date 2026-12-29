@@ -9,7 +9,7 @@ from collections import OrderedDict
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 
-from ..domain.generation import ForcedScore
+from ..domain.generation import ForcedScore, OutputMedia
 
 
 @dataclass(frozen=True, slots=True)
@@ -19,7 +19,7 @@ class StoredGeneration:
     text: str
     logprobs: tuple[float, ...] | None = None
     forced: Mapping[str, ForcedScore] = field(default_factory=dict)
-    audio_path: str | None = None
+    media: tuple[OutputMedia, ...] = ()
 
 
 @dataclass
@@ -54,13 +54,13 @@ class HotResultStore:
         generation_text: str,
         logprobs: tuple[float, ...] | None = None,
         forced: Mapping[str, ForcedScore] | None = None,
-        audio_path: str | None = None,
+        media: tuple[OutputMedia, ...] = (),
     ) -> None:
         """Insert or refresh a cached generation result."""
         if coalition_key in self._values:
             self._values.move_to_end(coalition_key)
         self._values[coalition_key] = StoredGeneration(
-            generation_text, logprobs, forced or {}, audio_path
+            generation_text, logprobs, forced or {}, media
         )
         if self.maxsize is None:
             return

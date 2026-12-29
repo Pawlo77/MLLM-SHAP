@@ -217,17 +217,20 @@ class InferenceScheduler:
                     generated.text,
                     generated.logprobs,
                     generated.forced,
-                    generated.audio_path,
+                    generated.media,
                 )
             )
+            self._maybe_archive(job, entry, False, elapsed_ms=elapsed_ms)
             self._store.put(
                 job.coalition_key,
                 entry.text,
                 entry.logprobs,
                 entry.forced,
-                entry.audio_path,
+                # Archived bytes are read back when scored, not kept in memory.
+                entry.media
+                if self._archive is None
+                else self._archive.stored_media(entry.media),
             )
-            self._maybe_archive(job, entry, False, elapsed_ms=elapsed_ms)
         finally:
             self._finished += 1
             self._progress.on_coalition_finished(
@@ -255,7 +258,7 @@ class InferenceScheduler:
                 cache_hit=cache_hit,
                 logprobs=entry.logprobs,
                 forced=entry.forced,
-                audio_path=entry.audio_path,
+                media=entry.media,
                 fills=job.fills,
             )
         )

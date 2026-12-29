@@ -5,7 +5,7 @@ domain: pipeline
 parent: "[[mllm-shap]]"
 tags: [architecture, pipeline]
 created: 2026-10-07
-updated: 2026-12-24
+updated: 2026-12-29
 related-code:
   - "[[src/mllm_shap/pipeline/__init__.py]]"
   - "[[src/mllm_shap/pipeline/config.py]]"
@@ -37,7 +37,7 @@ Signatures: [[Public API]]; keys: [[Config keys]].
 - `ExplainOrchestrator.run()`: see Data flow. `score_coalitions` fits a `FittableValueFunction` and scores each coalition; `reanalyze` uses it too.
 - `reanalyze_sync` ([[Reanalyze]]): for a run scored with backend embeddings and a `RequiresEmbeddings` value function it logs a `WARNING`, or raises `ReanalyzeMismatchError` with `strict`; a `RequiresLogprobs` or `RequiresTeacherForcing` value function on rows without logprobs or `forced` scores raises `ReanalyzeMismatchError`. `rescore` rebuilds prompts from archived masks and fills, runs `score_continuations` only and reanalyzes ([[Value decisions#2026-10-18 — Teacher-forced value functions score y_N without generating|decision]]).
 - `ExplainResult`; `ExplainRunOutput` with `to_dict()` (`ExplainRunPayload`; each label adds `speaker` and `label`, the span's `display_label`); `player_set` is `None` after `reanalyze`.
-- `RunManifest`, `parse_manifest`, `MANIFEST_SCHEMA_VERSION` 5 ([[Manifest]]): `embedding_source` is `"none"`, `"hash"` or `"backend"`; `value_info`, `decoding` and `absence_options` record value-function, sampling and absence-policy settings; wrong types raise `ArchiveCorruptError`.
+- `RunManifest`, `parse_manifest`, `MANIFEST_SCHEMA_VERSION` 6 ([[Manifest]]): `embedding_source` is `"none"`, `"hash"` or `"backend"`; `value_info`, `decoding` and `absence_options` record value-function, sampling and absence-policy settings; wrong types raise `ArchiveCorruptError`.
 - `deletion_curve(config, snapshot, attributions, ks, registry, backend)` (async): samples `N - top_k` per `k`, returns `DeletionCurve` (`values`, `drops`, `area`); `removal_metrics` adds insertion, random-matched and flip metrics; `image_removal_metrics` matches areas.
 - `ExplainContext`: one run's inputs; `plugin_context()` builds its `PluginContext`.
 

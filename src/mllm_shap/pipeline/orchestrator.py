@@ -243,7 +243,7 @@ class ExplainOrchestrator:
                     base_record.text,
                     base_record.logprobs,
                     base_record.forced,
-                    base_record.audio_path,
+                    base_record.media,
                 )
                 dedup = (
                     CoalitionDedupRegistry()
@@ -431,7 +431,7 @@ class ExplainOrchestrator:
         base_record = dataclasses.replace(
             self._scoring_record(generated.text),
             logprobs=generated_record.logprobs,
-            audio_path=generated_record.audio_path,
+            media=generated_record.media,
         )
         if self._forcing is not None:
             self._continuations = self._forcing.forced_continuations(base_record)
@@ -454,7 +454,7 @@ class ExplainOrchestrator:
         base_record = dataclasses.replace(
             self._scoring_record(text),
             logprobs=None if grand is None else grand.logprobs,
-            audio_path=None if grand is None else grand.audio_path,
+            media=() if grand is None else grand.media,
         )
         if self._forcing is None:
             return base_record
@@ -612,7 +612,7 @@ class ExplainOrchestrator:
             and isinstance(record, GenerationRecord)
             and record.embedding
         ):
-            self._embedded[record.text] = record
+            self._embedded[record.text] = dataclasses.replace(record, media=())
 
     def _scoring_record(self, text: str) -> GenerationRecord:
         """Return the record scored for ``text``.
@@ -761,7 +761,7 @@ class ExplainOrchestrator:
                     self._scoring_record(text),
                     logprobs=None if entry is None else entry.logprobs,
                     forced={} if entry is None else entry.forced,
-                    audio_path=None if entry is None else entry.audio_path,
+                    media=() if entry is None else entry.media,
                 )
             )
         return records, metrics
@@ -854,7 +854,7 @@ class ExplainOrchestrator:
                     row.generation_text,
                     row.logprobs,
                     row.forced,
-                    row.audio_path,
+                    row.media,
                 )
             elif not backend.has_fallback:
                 bits = "".join("1" if present else "0" for present in mask.present)

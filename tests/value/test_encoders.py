@@ -106,7 +106,9 @@ def test_speech_encoder_and_recognizer_read_a_wav_file(tmp_path: Path) -> None:
             return {"input_values": torch.zeros(1, 4)}
 
     states = torch.ones(1, 5, 3)
-    frames = encoders._WavLmEncoder(Extractor(), _Hidden(states), 1).encode(str(path))
+    frames = encoders._WavLmEncoder(Extractor(), _Hidden(states), 1).encode(
+        path.read_bytes()
+    )
     assert frames.shape == (5, 3)
     assert np.linalg.norm(frames, axis=1) == pytest.approx(1.0)
 
@@ -117,4 +119,4 @@ def test_speech_encoder_and_recognizer_read_a_wav_file(tmp_path: Path) -> None:
             assert audio["sampling_rate"] == 16000
             return {"text": " hello "}
 
-    assert encoders._PipelineRecognizer(Asr()).transcribe(str(path)) == "hello"
+    assert encoders._PipelineRecognizer(Asr()).transcribe(path.read_bytes()) == "hello"

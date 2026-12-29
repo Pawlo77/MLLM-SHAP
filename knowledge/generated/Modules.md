@@ -12,7 +12,7 @@ parent: "[[mllm-shap]]"
 
 | Module | Summary | Domain | See | Lines | Architecture note |
 |---|---|---|---|---|---|
-| [[src/mllm_shap/__init__.py]] | Shapley-value attributions for conversational language models. | core | [[knowledge/architecture/core]] | 265 | [[core]] |
+| [[src/mllm_shap/__init__.py]] | Shapley-value attributions for conversational language models. | core | [[knowledge/architecture/core]] | 267 | [[core]] |
 | [[src/mllm_shap/_logging.py]] | Central logging bootstrap for mllm_shap. | core | [[knowledge/architecture/core]] | 149 | [[core]] |
 | [[src/mllm_shap/alignment/__init__.py]] | Spectrogram-guided alignment of transcript tokens to speech (``audio`` extra). | alignment | [[knowledge/architecture/alignment]] | 19 | [[alignment]] |
 | [[src/mllm_shap/alignment/ctc.py]] | CTC forced alignment (Viterbi over the blank-extended target sequence). | alignment | [[knowledge/architecture/alignment]] | 82 | [[alignment]] |
@@ -35,7 +35,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/backends/mock/backend.py]] | Deterministic mock backend for CI-safe E2E tests. | backends | [[knowledge/architecture/backends]] | 153 | [[backends]] |
 | [[src/mllm_shap/backends/mock/image.py]] | Deterministic mock backend that sees the coloured squares of images. | backends | [[knowledge/architecture/backends]] | 62 | [[backends]] |
 | [[src/mllm_shap/backends/replay/__init__.py]] | Replay backend plugin. | backends | [[knowledge/architecture/backends]] | 10 | [[backends]] |
-| [[src/mllm_shap/backends/replay/backend.py]] | Answer coalitions from run archives instead of a model. | backends | [[knowledge/architecture/backends]] | 155 | [[backends]] |
+| [[src/mllm_shap/backends/replay/backend.py]] | Answer coalitions from run archives instead of a model. | backends | [[knowledge/architecture/backends]] | 166 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/__init__.py]] | Hugging Face transformers text backend. | backends | [[knowledge/architecture/backends]] | 9 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/_torch.py]] | Lazy import of the optional ``torch`` dependency. | backends | [[knowledge/architecture/backends]] | 21 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/audio.py]] | Audio parts for a Hugging Face processor: waveforms, rates and template parts. | backends | [[knowledge/architecture/backends]] | 58 | [[backends]] |
@@ -46,14 +46,14 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/backends/transformers/processor.py]] | Model inputs for audio and image language models through a Hugging Face processor. | backends | [[knowledge/architecture/backends]] | 116 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/text.py]] | Hugging Face language model backend for text and, with a processor, audio. | backends | [[knowledge/architecture/backends]] | 836 | [[backends]] |
 | [[src/mllm_shap/cli.py]] | Command-line interface: ``mllm-shap explain\|reanalyze\|plugins\|config``. | core | [[knowledge/architecture/core]] | 290 | [[core]] |
-| [[src/mllm_shap/domain/__init__.py]] | Domain types for cooperative-game explainability. | domain | [[knowledge/architecture/domain]] | 46 | [[domain]] |
+| [[src/mllm_shap/domain/__init__.py]] | Domain types for cooperative-game explainability. | domain | [[knowledge/architecture/domain]] | 47 | [[domain]] |
 | [[src/mllm_shap/domain/coalition.py]] | Coalition masks over explainability players. | domain | [[knowledge/architecture/domain]] | 45 | [[domain]] |
 | [[src/mllm_shap/domain/config.py]] | Generation and runtime settings shared by backends, runtime and pipeline. | domain | [[knowledge/architecture/domain]] | 72 | [[domain]] |
 | [[src/mllm_shap/domain/conversation.py]] | Immutable conversation snapshots without backend or IO. | domain | [[knowledge/architecture/domain]] | 470 | [[domain]] |
 | [[src/mllm_shap/domain/enums.py]] | Conversation and explanation enumerations for the text MVP. | domain | [[knowledge/architecture/domain]] | 36 | [[domain]] |
 | [[src/mllm_shap/domain/estimands.py]] | Estimand labels for attribution outputs and archive manifests. | domain | [[knowledge/architecture/domain]] | 49 | [[domain]] |
 | [[src/mllm_shap/domain/game.py]] | Cooperative-game domain types. | domain | [[knowledge/architecture/domain]] | 18 | [[domain]] |
-| [[src/mllm_shap/domain/generation.py]] | Generation payloads scored by value functions. | domain | [[knowledge/architecture/domain]] | 78 | [[domain]] |
+| [[src/mllm_shap/domain/generation.py]] | Generation payloads scored by value functions. | domain | [[knowledge/architecture/domain]] | 105 | [[domain]] |
 | [[src/mllm_shap/domain/players.py]] | Player indexing for cooperative-game explainability. | domain | [[knowledge/architecture/domain]] | 95 | [[domain]] |
 | [[src/mllm_shap/errors.py]] | Typed errors raised by mllm-shap pipeline components. | core | [[knowledge/architecture/core]] | 72 | [[core]] |
 | [[src/mllm_shap/estimation/__init__.py]] | Estimation algorithms for cooperative-game attribution. | estimation | [[knowledge/architecture/estimation]] | 36 | [[estimation]] |
@@ -98,7 +98,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/pipeline/interactions.py]] | Pairwise interactions of an explained input, scored through the pipeline. | pipeline | [[knowledge/architecture/pipeline]] | 88 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/manifest.py]] | Versioned run manifest persisted next to every run archive. | pipeline | [[knowledge/architecture/pipeline]] | 280 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/orchestrator.py]] | Explain pipeline orchestration. | pipeline | [[knowledge/architecture/pipeline]] | 946 | [[pipeline]] |
-| [[src/mllm_shap/pipeline/reanalyze.py]] | Reanalyze archived coalition generations without backend calls. | pipeline | [[knowledge/architecture/pipeline]] | 387 | [[pipeline]] |
+| [[src/mllm_shap/pipeline/reanalyze.py]] | Reanalyze archived coalition generations without backend calls. | pipeline | [[knowledge/architecture/pipeline]] | 407 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/rescore.py]] | Rescore an archive with teacher-forced value functions, without generating. | pipeline | [[knowledge/architecture/pipeline]] | 131 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/result.py]] | Explain pipeline result types. | pipeline | [[knowledge/architecture/pipeline]] | 196 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/runner.py]] | Public explain pipeline entry point. | pipeline | [[knowledge/architecture/pipeline]] | 381 | [[pipeline]] |
@@ -121,12 +121,12 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/protocols/renderer.py]] | Attribution renderer protocol. | protocols | [[knowledge/architecture/protocols]] | 28 | [[protocols]] |
 | [[src/mllm_shap/protocols/value.py]] | Value function protocol. | protocols | [[knowledge/architecture/protocols]] | 136 | [[protocols]] |
 | [[src/mllm_shap/runtime/__init__.py]] | Runtime archive, deduplication, caching, and scheduling. | runtime | [[knowledge/architecture/runtime]] | 52 | [[runtime]] |
-| [[src/mllm_shap/runtime/archive.py]] | SQLite-backed run archive for coalition evaluation history. | runtime | [[knowledge/architecture/runtime]] | 468 | [[runtime]] |
+| [[src/mllm_shap/runtime/archive.py]] | SQLite-backed run archive for coalition evaluation history. | runtime | [[knowledge/architecture/runtime]] | 521 | [[runtime]] |
 | [[src/mllm_shap/runtime/dedup.py]] | Coalition deduplication keys and registry. | runtime | [[knowledge/architecture/runtime]] | 113 | [[runtime]] |
 | [[src/mllm_shap/runtime/kv_cache.py]] | Prefix-cache storage for shared prompt token prefixes. | runtime | [[knowledge/architecture/runtime]] | 142 | [[runtime]] |
 | [[src/mllm_shap/runtime/metrics.py]] | Performance summaries for explain pipeline runs. | runtime | [[knowledge/architecture/runtime]] | 63 | [[runtime]] |
 | [[src/mllm_shap/runtime/progress.py]] | Optional synchronous progress callbacks for coalition execution. | runtime | [[knowledge/architecture/runtime]] | 35 | [[runtime]] |
-| [[src/mllm_shap/runtime/scheduler.py]] | Async coalition inference scheduling with deduplication. | runtime | [[knowledge/architecture/runtime]] | 261 | [[runtime]] |
+| [[src/mllm_shap/runtime/scheduler.py]] | Async coalition inference scheduling with deduplication. | runtime | [[knowledge/architecture/runtime]] | 264 | [[runtime]] |
 | [[src/mllm_shap/runtime/store.py]] | Hot LRU cache for coalition generation results. | runtime | [[knowledge/architecture/runtime]] | 72 | [[runtime]] |
 | [[src/mllm_shap/runtime/telemetry.py]] | Optional observability hooks for explain pipeline stages. | runtime | [[knowledge/architecture/runtime]] | 58 | [[runtime]] |
 | [[src/mllm_shap/value/__init__.py]] | Coalition utility scoring plugins. | value | [[knowledge/architecture/value]] | 36 | [[value]] |
@@ -135,13 +135,13 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/value/bertscore.py]] | BERTScore F1 between a coalition answer and the full-input answer. | value | [[knowledge/architecture/value]] | 125 | [[value]] |
 | [[src/mllm_shap/value/contrastive.py]] | Contrastive log-odds of a target answer against a foil or a label set. | value | [[knowledge/architecture/value]] | 130 | [[value]] |
 | [[src/mllm_shap/value/embedding.py]] | Embedding-cosine value function. | value | [[knowledge/architecture/value]] | 142 | [[value]] |
-| [[src/mllm_shap/value/encoders.py]] | Lazy loaders of the sentence and token encoders behind semantic value functions. | value | [[knowledge/architecture/value]] | 310 | [[value]] |
+| [[src/mllm_shap/value/encoders.py]] | Lazy loaders of the sentence and token encoders behind semantic value functions. | value | [[knowledge/architecture/value]] | 303 | [[value]] |
 | [[src/mllm_shap/value/generation_records.py]] | Build generation records from generated text for value-function scoring. | value | [[knowledge/architecture/value]] | 64 | [[value]] |
 | [[src/mllm_shap/value/judge.py]] | Expected-grade value function from a judge model's score probabilities. | value | [[knowledge/architecture/value]] | 201 | [[value]] |
 | [[src/mllm_shap/value/logprob.py]] | Self-confidence value function from generated-token logprobs. | value | [[knowledge/architecture/value]] | 95 | [[value]] |
 | [[src/mllm_shap/value/nli.py]] | Bidirectional entailment log-odds between a coalition answer and the full one. | value | [[knowledge/architecture/value]] | 105 | [[value]] |
 | [[src/mllm_shap/value/semascore.py]] | SeMaScore: segment-aligned, importance-weighted meaning score for transcripts. | value | [[knowledge/architecture/value]] | 213 | [[value]] |
-| [[src/mllm_shap/value/speech.py]] | Speech value functions: SpeechBERTScore on audio and the transcription adapter. | value | [[knowledge/architecture/value]] | 199 | [[value]] |
+| [[src/mllm_shap/value/speech.py]] | Speech value functions: SpeechBERTScore on audio and the transcription adapter. | value | [[knowledge/architecture/value]] | 205 | [[value]] |
 | [[src/mllm_shap/value/teacher_forced.py]] | Teacher-forced value functions: log probability and Jensen-Shannon shift of ``y_N``. | value | [[knowledge/architecture/value]] | 202 | [[value]] |
 | [[src/mllm_shap/value/tfidf.py]] | Frozen-corpus TF-IDF cosine value function. | value | [[knowledge/architecture/value]] | 105 | [[value]] |
 | [[src/mllm_shap/value/wer.py]] | Word error rate against a reference text as a coalition value. | value | [[knowledge/architecture/value]] | 85 | [[value]] |

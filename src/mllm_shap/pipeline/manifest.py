@@ -9,7 +9,7 @@ from collections.abc import Mapping
 from dataclasses import dataclass, field
 from enum import StrEnum
 from importlib.metadata import PackageNotFoundError, version
-from typing import Any, TypedDict
+from typing import Any, TypedDict, cast
 
 from ..domain.estimands import Estimand, EstimandWire, estimand_to_wire
 from ..errors import ArchiveCorruptError
@@ -49,7 +49,7 @@ class RunManifestPayload(TypedDict):
     """JSON-compatible manifest payload persisted with a run archive."""
 
     schema_version: int
-    """Manifest schema version; only ``MANIFEST_SCHEMA_VERSION`` is accepted."""
+    """Manifest schema version, one of ``READABLE_SCHEMA_VERSIONS``."""
 
     mllm_shap_version: str
     """Package version that wrote the manifest."""
@@ -208,8 +208,8 @@ def parse_manifest(payload: Mapping[str, object]) -> RunManifest:
     ``embedding_model`` or ``absence_options`` as empty.
 
     Raises:
-        ManifestVersionError: If ``schema_version`` is missing or differs from
-            ``MANIFEST_SCHEMA_VERSION``.
+        ManifestVersionError: If ``schema_version`` is missing or not one of
+            ``READABLE_SCHEMA_VERSIONS``.
         ArchiveCorruptError: If a field has the wrong type or value, the
             recorded config is invalid, or the manifest records a config but
             lacks the run fields the explain pipeline always writes.
@@ -260,7 +260,7 @@ def parse_manifest(payload: Mapping[str, object]) -> RunManifest:
         decoding=_mapping(payload, "decoding"),
         config=config,
         mllm_shap_version=_text(payload, "mllm_shap_version"),
-        schema_version=MANIFEST_SCHEMA_VERSION,
+        schema_version=cast(int, payload["schema_version"]),
     )
 
 

@@ -12,6 +12,7 @@ from typing import Any, Protocol
 import numpy as np
 from numpy.typing import NDArray
 
+from ..alignment.io import decode_audio
 from ..errors import BackendUnavailableError
 
 AUDIO_EXTRA = "pip install 'mllm-shap[audio-semantic]'"
@@ -221,25 +222,17 @@ def load_nli_model(name: str, revision: str = "main") -> NliModel:
 
 
 class SpeechEncoder(Protocol):
-    """Map a waveform file to unit-length frame vectors."""
+    """Map an encoded waveform to unit-length frame vectors."""
 
-    def encode(self, path: str) -> NDArray[np.floating]:
+    def encode(self, audio: bytes) -> NDArray[np.floating]:
         """Return an ``(n_frames, dim)`` array."""
 
 
 class Recognizer(Protocol):
-    """Transcribe a waveform file."""
+    """Transcribe an encoded waveform."""
 
-    def transcribe(self, path: str) -> str:
+    def transcribe(self, audio: bytes) -> str:
         """Return the spoken words."""
-
-
-def _read_waveform(path: str, rate: int) -> NDArray[np.float32]:
-    from pathlib import Path
-
-    from ..alignment.io import decode_audio
-
-    return decode_audio(Path(path).read_bytes(), rate)[0]
 
 
 class _WavLmEncoder:
@@ -248,12 +241,12 @@ class _WavLmEncoder:
         self._model = model
         self._layer = layer
 
-    def encode(self, path: str) -> NDArray[np.floating]:  # pragma: no cover
+    def encode(self, audio: bytes) -> NDArray[np.floating]:  # pragma: no cover
         import torch
 
         rate = int(self._extractor.sampling_rate)
         inputs = self._extractor(
-            _read_waveform(path, rate), sampling_rate=rate, return_tensors="pt"
+            decode_audio(audio, rate)[0], sampling_rate=rate, return_tensors="pt"
         )
         with torch.no_grad():
             hidden = self._model(**inputs, output_hidden_states=True).hidden_states[
@@ -287,10 +280,10 @@ class _PipelineRecognizer:
     def __init__(self, asr: Any) -> None:
         self._asr = asr
 
-    def transcribe(self, path: str) -> str:
+    def transcribe(self, audio: bytes) -> str:
         rate = int(self._asr.feature_extractor.sampling_rate)
-        audio = {"raw": _read_waveform(path, rate), "sampling_rate": rate}
-        return str(self._asr(audio)["text"]).strip()
+        wave = {"raw": decode_audio(audio, rate)[0], "sampling_rate": rate}
+        return str(self._asr(wave)["text"]).strip()
 
 
 @lru_cache(maxsize=2)

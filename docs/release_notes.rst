@@ -8,6 +8,20 @@ Changes in each published ``mllm-shap`` version. Newest first.
 Unreleased
 ----------
 
+Added
+~~~~~
+
+- ``GenerationRecord.media`` holds generated audio and images as
+  :class:`~mllm_shap.domain.generation.OutputMedia`. Run archives store the bytes, so
+  replays and ``reanalyze`` score them without the model. Archives now have version 6;
+  version 5 still loads.
+
+Changed
+~~~~~~~
+
+- ``GenerationRecord.audio_path`` is replaced by ``media``, and the speech encoder and
+  recognizer protocols take encoded bytes instead of a path.
+
 .. _release-0-12-1:
 
 0.12.1 (2026-12-24)

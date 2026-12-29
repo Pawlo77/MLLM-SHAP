@@ -92,11 +92,33 @@ def reanalyze_sync(
         ConfigError: If ``explanation.plugin_options`` names a plugin outside the
             run or holds an unknown option.
     """
-    sink = telemetry or NullObservabilitySink()
+    # Open until scored: generated media are read from the archive on demand.
+    with RunArchive.load(archive_root) as archive:
+        return _reanalyze(
+            archive,
+            archive_root,
+            config,
+            registry,
+            manifest,
+            telemetry or NullObservabilitySink(),
+            strict,
+            forced or {},
+        )
+
+
+def _reanalyze(
+    archive: RunArchive,
+    archive_root: Path,
+    config: ExplainConfig,
+    registry: PluginRegistry,
+    manifest: RunManifest | None,
+    sink: ObservabilitySink,
+    strict: bool,
+    forced: Mapping[str, Mapping[str, ForcedScore]],
+) -> ExplainRunOutput:
     started = time.perf_counter()
 
     with sink.span("reanalyze.load"):
-        archive = RunArchive.load(archive_root)
         try:
             resolved_manifest = manifest or parse_manifest(
                 read_manifest_payload(archive_root / "manifest.json")
@@ -108,8 +130,6 @@ def reanalyze_sync(
             msg = f"cannot read archive database {archive_root / 'archive.sqlite'}: "
             msg += str(exc)
             raise ArchiveCorruptError(msg) from exc
-        finally:
-            archive.close()
 
     archived_config = resolved_manifest.config
     if archived_config is None or not resolved_manifest.estimator:
@@ -194,7 +214,7 @@ def reanalyze_sync(
     scoring_started = time.perf_counter()
     with sink.span("reanalyze.score"):
         base_record, coalition_records = _archived_records(
-            archive_root, value_fn, records, base_text, forced or {}
+            archive_root, value_fn, records, base_text, forced
         )
         if isinstance(value_fn, PreparesScores):
             asyncio.run(value_fn.prepare(base_record, coalition_records))
@@ -324,7 +344,7 @@ def _archived_records(
             generation_record_from_text(record.generation_text),
             logprobs=record.logprobs,
             forced={**record.forced, **extra.get(record.coalition_key, {})},
-            audio_path=record.audio_path,
+            media=record.media,
         )
         for record in records
     ]
@@ -332,7 +352,7 @@ def _archived_records(
     for row, scored in zip(records, coalition_records, strict=True):
         if all(MaskCodec.unpack(row.mask)):
             base_record = dataclasses.replace(
-                base_record, forced=scored.forced, audio_path=row.audio_path
+                base_record, forced=scored.forced, media=row.media
             )
             break
     _check_forced(archive_root, value_fn, base_record, coalition_records)

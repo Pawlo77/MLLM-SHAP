@@ -4,15 +4,24 @@ type: decision-log
 domain: runtime
 parent: "[[mllm-shap]]"
 created: 2026-10-07
-updated: 2026-10-08
+updated: 2026-12-29
 tags: [decisions, runtime]
 related-code:
   - "[[src/mllm_shap/pipeline/config.py]]"
   - "[[src/mllm_shap/runtime/kv_cache.py]]"
+  - "[[src/mllm_shap/runtime/archive.py]]"
 ---
 # Runtime decisions
 
 Architecture: [[runtime]]. Concept: [[Prefix hash]].
+
+## 2026-12-29 — Generated media live in the archive
+
+Decision: Archive and manifest schema 6 store generated audio and images in a `media` table, one row per digest. Schema 5 still loads, without media. Records hold lazy readers, so `reanalyze` keeps the archive open while scoring and `replay` until `aclose`.
+
+Why: One file per answer would exhaust cluster file quotas, and paths break when an archive moves.
+
+Consequences: Archives grow with the media. Rejected: an `image_path` beside `audio_path`, which doubles the plumbing.
 
 ## 2026-10-07 — KV cache off by default
 

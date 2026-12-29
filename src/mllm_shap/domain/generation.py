@@ -4,9 +4,14 @@
 @see [[knowledge/architecture/domain]]
 """
 
+import hashlib
 import json
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
+from typing import Literal, Self
+
+MediaKind = Literal["audio", "image"]
+"""Modality of a generated medium."""
 
 
 @dataclass(frozen=True, slots=True)
@@ -47,6 +52,28 @@ def forced_from_json(column: str | None) -> dict[str, ForcedScore]:
     }
 
 
+@dataclass(frozen=True, slots=True)
+class OutputMedia:
+    """One generated medium, held in memory or read from a run archive when needed."""
+
+    kind: MediaKind
+    """Modality of the medium."""
+
+    mime: str
+    """MIME type of the encoded bytes, such as ``audio/wav`` or ``image/png``."""
+
+    sha256: str
+    """Hex digest of the encoded bytes; archives store each digest once."""
+
+    data: Callable[[], bytes] = field(repr=False, compare=False)
+    """Return the encoded bytes; media of an archive need it open."""
+
+    @classmethod
+    def from_bytes(cls, kind: MediaKind, mime: str, data: bytes) -> Self:
+        """Hold ``data`` in memory."""
+        return cls(kind, mime, hashlib.sha256(data).hexdigest(), lambda: data)
+
+
 @dataclass(frozen=True)
 class GenerationRecord:
     """Concrete generation output consumed by built-in value functions."""
@@ -74,5 +101,5 @@ class GenerationRecord:
     """Teacher-forced scores keyed by continuation text, filled for value
     functions that need them."""
 
-    audio_path: str | None = None
-    """Waveform file of a spoken answer, for speech value functions."""
+    media: tuple[OutputMedia, ...] = ()
+    """Generated audio and images, for value functions that score them."""
