@@ -12,7 +12,7 @@ parent: "[[mllm-shap]]"
 
 | Module | Summary | Domain | See | Lines | Architecture note |
 |---|---|---|---|---|---|
-| [[src/mllm_shap/__init__.py]] | Shapley-value attributions for conversational language models. | core | [[knowledge/architecture/core]] | 267 | [[core]] |
+| [[src/mllm_shap/__init__.py]] | Shapley-value attributions for conversational language models. | core | [[knowledge/architecture/core]] | 275 | [[core]] |
 | [[src/mllm_shap/_logging.py]] | Central logging bootstrap for mllm_shap. | core | [[knowledge/architecture/core]] | 149 | [[core]] |
 | [[src/mllm_shap/alignment/__init__.py]] | Spectrogram-guided alignment of transcript tokens to speech (``audio`` extra). | alignment | [[knowledge/architecture/alignment]] | 19 | [[alignment]] |
 | [[src/mllm_shap/alignment/ctc.py]] | CTC forced alignment (Viterbi over the blank-extended target sequence). | alignment | [[knowledge/architecture/alignment]] | 82 | [[alignment]] |
@@ -30,10 +30,11 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/backends/lmstudio/chat.py]] | Convert conversation snapshots to LM Studio chat contexts. | backends | [[knowledge/architecture/backends]] | 69 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/models.py]] | Resolve and download LM Studio models through the ``lmstudio`` SDK. | backends | [[knowledge/architecture/backends]] | 185 | [[backends]] |
 | [[src/mllm_shap/backends/lmstudio/options.py]] | Settings of the LM Studio backend read from ``BackendConfig.options``. | backends | [[knowledge/architecture/backends]] | 48 | [[backends]] |
-| [[src/mllm_shap/backends/mock/__init__.py]] | Mock backend exports. | backends | [[knowledge/architecture/backends]] | 14 | [[backends]] |
+| [[src/mllm_shap/backends/mock/__init__.py]] | Mock backend exports. | backends | [[knowledge/architecture/backends]] | 21 | [[backends]] |
 | [[src/mllm_shap/backends/mock/audio.py]] | Deterministic mock backend that hears the voiced runs of audio parts. | backends | [[knowledge/architecture/backends]] | 81 | [[backends]] |
 | [[src/mllm_shap/backends/mock/backend.py]] | Deterministic mock backend for CI-safe E2E tests. | backends | [[knowledge/architecture/backends]] | 153 | [[backends]] |
 | [[src/mllm_shap/backends/mock/image.py]] | Deterministic mock backend that sees the coloured squares of images. | backends | [[knowledge/architecture/backends]] | 62 | [[backends]] |
+| [[src/mllm_shap/backends/mock/media_out.py]] | Deterministic mock backend that speaks its answer. | backends | [[knowledge/architecture/backends]] | 78 | [[backends]] |
 | [[src/mllm_shap/backends/replay/__init__.py]] | Replay backend plugin. | backends | [[knowledge/architecture/backends]] | 10 | [[backends]] |
 | [[src/mllm_shap/backends/replay/backend.py]] | Answer coalitions from run archives instead of a model. | backends | [[knowledge/architecture/backends]] | 178 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/__init__.py]] | Hugging Face transformers text backend. | backends | [[knowledge/architecture/backends]] | 9 | [[backends]] |
@@ -104,7 +105,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/pipeline/runner.py]] | Public explain pipeline entry point. | pipeline | [[knowledge/architecture/pipeline]] | 381 | [[pipeline]] |
 | [[src/mllm_shap/plugins/__init__.py]] | Plugin registry exports. | plugins | [[knowledge/architecture/plugins]] | 22 | [[plugins]] |
 | [[src/mllm_shap/plugins/backends.py]] | Backend plugin construction helpers. | plugins | [[knowledge/architecture/plugins]] | 22 | [[plugins]] |
-| [[src/mllm_shap/plugins/builtin.py]] | Built-in plugin registration and the default registry. | plugins | [[knowledge/architecture/plugins]] | 160 | [[plugins]] |
+| [[src/mllm_shap/plugins/builtin.py]] | Built-in plugin registration and the default registry. | plugins | [[knowledge/architecture/plugins]] | 168 | [[plugins]] |
 | [[src/mllm_shap/plugins/context.py]] | Context handed to every plugin factory. | plugins | [[knowledge/architecture/plugins]] | 59 | [[plugins]] |
 | [[src/mllm_shap/plugins/groups.py]] | Plugin group identifiers for entry-point loading. | plugins | [[knowledge/architecture/plugins]] | 36 | [[plugins]] |
 | [[src/mllm_shap/plugins/options.py]] | Lookup and validation of ``explanation.plugin_options``. | plugins | [[knowledge/architecture/plugins]] | 165 | [[plugins]] |
@@ -129,7 +130,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/runtime/scheduler.py]] | Async coalition inference scheduling with deduplication. | runtime | [[knowledge/architecture/runtime]] | 264 | [[runtime]] |
 | [[src/mllm_shap/runtime/store.py]] | Hot LRU cache for coalition generation results. | runtime | [[knowledge/architecture/runtime]] | 72 | [[runtime]] |
 | [[src/mllm_shap/runtime/telemetry.py]] | Optional observability hooks for explain pipeline stages. | runtime | [[knowledge/architecture/runtime]] | 58 | [[runtime]] |
-| [[src/mllm_shap/value/__init__.py]] | Coalition utility scoring plugins. | value | [[knowledge/architecture/value]] | 36 | [[value]] |
+| [[src/mllm_shap/value/__init__.py]] | Coalition utility scoring plugins. | value | [[knowledge/architecture/value]] | 38 | [[value]] |
 | [[src/mllm_shap/value/_metrics.py]] | Numpy similarity metrics for value functions. | value | [[knowledge/architecture/value]] | 24 | [[value]] |
 | [[src/mllm_shap/value/_token_hash.py]] | Token hashing helpers for TF-IDF value functions. | value | [[knowledge/architecture/value]] | 42 | [[value]] |
 | [[src/mllm_shap/value/bertscore.py]] | BERTScore F1 between a coalition answer and the full-input answer. | value | [[knowledge/architecture/value]] | 125 | [[value]] |
@@ -139,18 +140,20 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/value/generation_records.py]] | Build generation records from generated text for value-function scoring. | value | [[knowledge/architecture/value]] | 64 | [[value]] |
 | [[src/mllm_shap/value/judge.py]] | Expected-grade value function from a judge model's score probabilities. | value | [[knowledge/architecture/value]] | 201 | [[value]] |
 | [[src/mllm_shap/value/logprob.py]] | Self-confidence value function from generated-token logprobs. | value | [[knowledge/architecture/value]] | 95 | [[value]] |
+| [[src/mllm_shap/value/media.py]] | Model-free value function on generated media, for tests and demos. | value | [[knowledge/architecture/value]] | 57 | [[value]] |
 | [[src/mllm_shap/value/nli.py]] | Bidirectional entailment log-odds between a coalition answer and the full one. | value | [[knowledge/architecture/value]] | 105 | [[value]] |
 | [[src/mllm_shap/value/semascore.py]] | SeMaScore: segment-aligned, importance-weighted meaning score for transcripts. | value | [[knowledge/architecture/value]] | 213 | [[value]] |
 | [[src/mllm_shap/value/speech.py]] | Speech value functions: SpeechBERTScore on audio and the transcription adapter. | value | [[knowledge/architecture/value]] | 205 | [[value]] |
 | [[src/mllm_shap/value/teacher_forced.py]] | Teacher-forced value functions: log probability and Jensen-Shannon shift of ``y_N``. | value | [[knowledge/architecture/value]] | 202 | [[value]] |
 | [[src/mllm_shap/value/tfidf.py]] | Frozen-corpus TF-IDF cosine value function. | value | [[knowledge/architecture/value]] | 105 | [[value]] |
 | [[src/mllm_shap/value/wer.py]] | Word error rate against a reference text as a coalition value. | value | [[knowledge/architecture/value]] | 85 | [[value]] |
-| [[src/mllm_shap/viz/__init__.py]] | Token attribution visualization plugins. | viz | [[knowledge/architecture/viz]] | 50 | [[viz]] |
+| [[src/mllm_shap/viz/__init__.py]] | Token attribution visualization plugins. | viz | [[knowledge/architecture/viz]] | 56 | [[viz]] |
 | [[src/mllm_shap/viz/audio.py]] | Figure of aligned audio segments: waveform, refined boundaries and energy. | viz | [[knowledge/architecture/viz]] | 134 | [[viz]] |
 | [[src/mllm_shap/viz/colors.py]] | SHAP-inspired diverging colors for signed attributions. | viz | [[knowledge/architecture/viz]] | 65 | [[viz]] |
 | [[src/mllm_shap/viz/conversation.py]] | Conversation view: each message under its role, players coloured in place. | viz | [[knowledge/architecture/viz]] | 341 | [[viz]] |
 | [[src/mllm_shap/viz/image.py]] | Heatmap of image players over their picture. | viz | [[knowledge/architecture/viz]] | 83 |  |
 | [[src/mllm_shap/viz/labels.py]] | Token label helpers for attribution renderers. | viz | [[knowledge/architecture/viz]] | 58 | [[viz]] |
+| [[src/mllm_shap/viz/media.py]] | Figure of generated media: the full answer above the best coalitions' answers. | viz | [[knowledge/architecture/viz]] | 83 | [[viz]] |
 | [[src/mllm_shap/viz/render.py]] | Public helpers for attribution visualization. | viz | [[knowledge/architecture/viz]] | 106 | [[viz]] |
 | [[src/mllm_shap/viz/style.py]] | Seaborn-backed styling for attribution figures. | viz | [[knowledge/architecture/viz]] | 95 | [[viz]] |
 | [[src/mllm_shap/viz/token_bar.py]] | Horizontal bar chart renderer for token attributions. | viz | [[knowledge/architecture/viz]] | 137 | [[viz]] |

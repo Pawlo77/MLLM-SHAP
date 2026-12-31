@@ -24,6 +24,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.backends | backend.kind | `mock` | `MockBackend` | [[src/mllm_shap/backends/mock/backend.py]] | entry point | Hash-based generative backend with no external model dependencies. |
 | mllm_shap.backends | backend.kind | `mock_audio` | `MockAudioBackend` | [[src/mllm_shap/backends/mock/audio.py]] | entry point | Echo text words and answer one token per voiced run of every audio part. |
 | mllm_shap.backends | backend.kind | `mock_image` | `MockImageBackend` | [[src/mllm_shap/backends/mock/image.py]] | entry point | Echo text words and answer one token per visible coloured square of an image. |
+| mllm_shap.backends | backend.kind | `mock_media_out` | `MockMediaOutBackend` | [[src/mllm_shap/backends/mock/media_out.py]] | entry point | Repeat the prompt's words, and with ``output: audio`` voice each as a tone. |
 | mllm_shap.backends | backend.kind | `replay` | `ReplayBackend` | [[src/mllm_shap/backends/replay/backend.py]] | entry point | Serve archived coalition generations; compute misses with a fallback. |
 | mllm_shap.backends | backend.kind | `transformers` | `TransformersTextBackend` | [[src/mllm_shap/backends/transformers/text.py]] | entry point | Generate text with a local Hugging Face language model. |
 | mllm_shap.estimands | explanation.estimand | `banzhaf` | `BanzhafAggregator` | [[src/mllm_shap/estimation/estimands/banzhaf.py]] | entry point | Aggregate coalition samples with uniform Banzhaf coalition weights. |
@@ -61,6 +62,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.value_fns | explanation.value_fn | `judge_grade` | `JudgeGradeValue` | [[src/mllm_shap/value/judge.py]] | entry point | Score :math:`v(S) = \sum_g g\,p(g)` for a judge's grade distribution. |
 | mllm_shap.value_fns | explanation.value_fn | `label_margin` | `LabelMarginValue` | [[src/mllm_shap/value/contrastive.py]] | entry point | Score :math:`v(S) = \log p(t \mid x_S) - \log \sum_{l \ne t} p(l \mid x_S)`. |
 | mllm_shap.value_fns | explanation.value_fn | `logprob` | `LogprobValue` | [[src/mllm_shap/value/logprob.py]] | entry point | Deprecated name of :class:`SelfLogprobValue`, kept for one minor version. |
+| mllm_shap.value_fns | explanation.value_fn | `media_agreement` | `MediaAgreementValue` | [[src/mllm_shap/value/media.py]] | entry point | Count the samples voiced in both spoken answers. |
 | mllm_shap.value_fns | explanation.value_fn | `nli_logodds` | `NliLogOddsValue` | [[src/mllm_shap/value/nli.py]] | entry point | Score the log-odds that the two answers entail each other. |
 | mllm_shap.value_fns | explanation.value_fn | `reference_wer` | `ReferenceWerValue` | [[src/mllm_shap/value/wer.py]] | entry point | Score ``1 - min(1, WER)`` of a coalition's answer against a reference. |
 | mllm_shap.value_fns | explanation.value_fn | `self_logprob` | `SelfLogprobValue` | [[src/mllm_shap/value/logprob.py]] | entry point | Score a coalition by the model's confidence in its own generation. |

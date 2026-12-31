@@ -207,7 +207,9 @@ function, ignoring how they sound:
      plugin_options:
        transcribed: {value_fn: bertscore, recognizer: openai/whisper-base}
 
-Both need ``generation.output: audio``, so far served only by custom backends.
+Both need ``generation.output: audio``, served by ``mock_media_out`` and custom backends.
+``media_agreement`` counts the samples voiced in both answers; use it with the
+mock only, as it ignores what is said.
 
 Judge reference
 ---------------

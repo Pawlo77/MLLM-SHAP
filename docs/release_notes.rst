@@ -21,6 +21,11 @@ Added
   another medium stops before generating.
 - Each audio or image answer gets ``generation.seed`` from its coalition key, so a rerun
   draws the same answers.
+- Backend ``mock_media_out`` speaks each prompt word as a tone and value function
+  ``media_agreement`` counts the samples voiced in both answers, so spoken-answer games
+  have closed-form Shapley values.
+- :func:`~mllm_shap.viz.plot_output_media` draws the full answer's waveform above those
+  of the best coalitions.
 
 Changed
 ~~~~~~~

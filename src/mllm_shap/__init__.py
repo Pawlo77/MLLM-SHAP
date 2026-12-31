@@ -10,7 +10,12 @@ from ._logging import bootstrap_logging, configure_logging
 from .alignment.partitions import SgpaSegmentPartitioner, UniformSegmentPartitioner
 from .backends.api import ApiBackend
 from .backends.lmstudio import LmStudioBackend
-from .backends.mock import MockAudioBackend, MockBackend, MockImageBackend
+from .backends.mock import (
+    MockAudioBackend,
+    MockBackend,
+    MockImageBackend,
+    MockMediaOutBackend,
+)
 from .backends.replay import ReplayBackend
 from .backends.transformers import TransformersTextBackend
 from .domain import (
@@ -109,6 +114,7 @@ from .value import (
     JudgeGradeValue,
     LabelMarginValue,
     LogprobValue,
+    MediaAgreementValue,
     NliLogOddsValue,
     ReferenceWerValue,
     SelfLogprobValue,
@@ -190,6 +196,7 @@ __all__ = [
     "LogprobValue",
     "LogprobsUnavailableError",
     "ManifestVersionError",
+    "MediaAgreementValue",
     "Message",
     "MessagePartitioner",
     "MinMaxNormalizer",
@@ -197,6 +204,7 @@ __all__ = [
     "MockAudioBackend",
     "MockBackend",
     "MockImageBackend",
+    "MockMediaOutBackend",
     "MonteCarloEstimator",
     "NeutralPolicy",
     "NeymanEstimator",

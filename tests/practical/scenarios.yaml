@@ -217,6 +217,15 @@ scenarios:
         value_fn: transcribed
         plugin_options: {transcribed: {value_fn: bertscore}}
     expect: {skip: no spoken answers}
+  value.media_agreement:
+    # The speaking mock voices each word as a tone of four samples per character.
+    tier: fast
+    turns: *france
+    overrides:
+      backend: {kind: mock_media_out, model_id: stub, options: null}
+      generation: {output: audio}
+      explanation: {value_fn: media_agreement}
+    expect: {values: [12, 28, 8, 24, 8]}
   value.reference_wer:
     # Deletion curve of the tfidf_cosine exact ranking, scored by reference_wer
     # against the full answer: a utility other than the explanation's. Measured

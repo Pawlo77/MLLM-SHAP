@@ -123,6 +123,17 @@ Image regions
 on the words' scale, so with ``question: true`` you see whether the answer came from the
 photo or the question.
 
+Spoken answers
+--------------
+
+:func:`~mllm_shap.viz.plot_output_media` draws the spoken answer to the full input above
+those of the coalitions a value function scores highest, read from an open run archive:
+
+.. code-block:: python
+
+   with RunArchive.load(root) as archive:
+       plot_output_media(archive.history_lazy(), MediaAgreementValue().score, top_k=3)
+
 Jupyter HTML
 ------------
 

@@ -21,6 +21,7 @@ related-code:
   - "[[src/mllm_shap/backends/mock/audio.py]]"
   - "[[src/mllm_shap/backends/mock/backend.py]]"
   - "[[src/mllm_shap/backends/mock/image.py]]"
+  - "[[src/mllm_shap/backends/mock/media_out.py]]"
   - "[[src/mllm_shap/backends/replay/__init__.py]]"
   - "[[src/mllm_shap/backends/replay/backend.py]]"
   - "[[src/mllm_shap/backends/transformers/__init__.py]]"
@@ -43,14 +44,14 @@ related-code:
 
 - Backends read `context.config.backend`; `generate(snapshot, generation)`.
 - `MockBackend` (`mock`): deterministic text hashed from the snapshot id, each `message_chat_text`, model id and generation; at most 16 four-character tokens. `score_continuations` draws an 8-token law per position from the prompt hash.
-- `MockAudioBackend` (`mock_audio`): echoes words, then a token per voiced run of each `AudioPart` (amplitude above `SILENCE` 0.01, runs split by `MIN_GAP_S` 0.01 s) ([[Backends decisions#2026-10-11 — Audio mock backend answers one token per voiced run|decision]]). 16-bit WAV decodes with `wave`, other formats with `decode_audio`. `MockImageBackend` (`mock_image`): a token per square of one saturated colour.
+- `MockAudioBackend` (`mock_audio`): echoes words, then a token per voiced run of each `AudioPart` (amplitude above `SILENCE` 0.01, runs split by `MIN_GAP_S` 0.01 s) ([[Backends decisions#2026-10-11 — Audio mock backend answers one token per voiced run|decision]]). `MockImageBackend` (`mock_image`): a token per square of one saturated colour. `MockMediaOutBackend` (`mock_media_out`): voices words as tones.
 - `ReplayBackend` (`replay`): serves archived text/media by coalition key; a miss raises `ReplayMissError` unless `fallback` serves it.
-- `ApiBackend` (`api`): OpenAI-compatible `/chat/completions` over `httpx`, with `Timeout(backend.timeout_s)` and `max_inflight` connections.
+- `ApiBackend` (`api`): OpenAI-compatible `/chat/completions` over `httpx`, `Timeout(backend.timeout_s)`, `max_inflight` connections.
   - Retries `RETRYABLE_STATUS` (408, 429, 5xx gateway codes) and transport errors up to `backend.max_retries` with backoff, honouring `Retry-After` up to `timeout_s`. Non-JSON responses raise `BackendUnavailableError`.
   - `snapshot_to_api_messages`: a message with media sends text, base64 WAV `input_audio` and data-URI `image_url` parts.
   - Sends `"logprobs": true`; `extract_logprobs` reads `choices[0].logprobs.content[*].logprob`, else `None`; an empty reply gets `()` (LM Studio sends `null`), which `self_logprob` scores 0. `returns_logprobs` is true (`SupportsLogprobs`).
   - Caches temperature-0 records in an LRU of `RESPONSE_CACHE_SIZE` (1024).
-  - `backend.api_host` is required (`ConfigError` without it; no environment or localhost fallback).
+  - `backend.api_host` is required (`ConfigError` without it).
   - Key: `MLLM_SHAP_API_KEY`, or `OPENAI_API_KEY` for `api.openai.com`.
 - `LmStudioBackend` (`lmstudio`): local LM Studio server through the `lmstudio` SDK.
   - `LmStudioOptions` (`hub_search`, `quantization`, `auto_download`, `serialize_generate`, `audio`) come from `backend.options`; unknown keys raise `ConfigError`.
@@ -88,6 +89,7 @@ related-code:
 
 - [[tests/backends/test_mock.py]]
 - [[tests/backends/test_mock_audio.py]]
+- [[tests/backends/test_mock_media_out.py]]
 - [[tests/backends/test_api.py]]
 - [[tests/backends/test_lmstudio.py]]
 - [[tests/backends/test_lmstudio_chat.py]]

@@ -1,4 +1,5 @@
-"""MVP sign-off: pipeline-level invariants only, for text and image input.
+"""MVP sign-off: pipeline-level invariants only, for text and image input
+and spoken answers.
 
 Unit-level checks live next to their modules (domain imports, scheduler, archive,
 API backend); this file keeps what only the full pipeline can show.
@@ -25,8 +26,9 @@ from mllm_shap.domain.enums import Role
 SQUARES = Path(__file__).parents[1] / "examples" / "colour_squares.png"
 """Six coloured squares, one in each cell of a 3 by 2 grid."""
 
-MODALITIES = ("text", "image")
-"""Inputs of the pipeline checks: four words, or a six-cell grid over an image."""
+MODALITIES = ("text", "image", "spoken")
+"""Runs of the pipeline checks: four words, a six-cell grid over an image, or four
+words answered in speech."""
 
 
 def _snapshot(modality: str) -> ConversationSnapshot:
@@ -41,13 +43,20 @@ def _snapshot(modality: str) -> ConversationSnapshot:
 
 
 def _config(modality: str, archive_path: str = "") -> ExplainConfig:
-    image = modality == "image"
+    image, spoken = modality == "image", modality == "spoken"
+    if spoken:
+        pytest.importorskip("soundfile")
+    kinds = {"text": "mock", "image": "mock_image", "spoken": "mock_media_out"}
     return ExplainConfig.model_validate({
-        "backend": {"kind": "mock_image" if image else "mock", "model_id": "stub"},
-        "generation": {"max_new_tokens": 8, "temperature": 0.0},
+        "backend": {"kind": kinds[modality], "model_id": "stub"},
+        "generation": {
+            "max_new_tokens": 8,
+            "temperature": 0.0,
+            "output": "audio" if spoken else "text",
+        },
         "explanation": {
             "estimator": "exact",
-            "value_fn": "tfidf_cosine",
+            "value_fn": "media_agreement" if spoken else "tfidf_cosine",
             "absence_policy": "pad",
             "players": "image_grid" if image else "tokens",
             "plugin_options": {"image_grid": {"rows": 2, "cols": 3}} if image else {},

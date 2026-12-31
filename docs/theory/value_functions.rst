@@ -70,6 +70,9 @@ prompt with players :math:`S` present and :math:`y_S` its answer:
    * - ``transcribed``
      - A text value function on recogniser transcripts of :math:`y_S`, :math:`y_N`
      -
+   * - ``media_agreement``
+     - Number of audio samples voiced in both :math:`y_S` and :math:`y_N`
+     - Closed-form checks with ``mock_media_out``
    * - ``judge_grade``
      - :math:`\sum_{g=1}^{5} g\,p(g \mid \text{judge prompt})`
      - G-Eval (`arXiv:2303.16634 <https://arxiv.org/abs/2303.16634>`_)
