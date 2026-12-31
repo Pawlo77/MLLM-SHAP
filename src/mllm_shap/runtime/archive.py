@@ -10,11 +10,17 @@ import logging
 import shutil
 import sqlite3
 from collections.abc import Iterator, Mapping
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
+from functools import partial
 from pathlib import Path
 from typing import Final, Literal, Protocol, Self
 
-from ..domain.generation import ForcedScore, forced_from_json, forced_to_json
+from ..domain.generation import (
+    ForcedScore,
+    OutputMedia,
+    forced_from_json,
+    forced_to_json,
+)
 from ..errors import (
     ArchiveCorruptError,
     ArchiveExistsError,
@@ -29,11 +35,14 @@ logger = logging.getLogger(__name__)
 BASE_GENERATION_FILE = "base_generation.txt"
 """Filename for the grand-coalition reference generation at the archive root."""
 
-ARCHIVE_SCHEMA_VERSION: Final[int] = 5
-"""SQLite ``user_version`` written by this release and required on load."""
+ARCHIVE_SCHEMA_VERSION: Final[int] = 6
+"""SQLite ``user_version`` written by this release."""
 
-MANIFEST_SCHEMA_VERSION: Final[int] = 5
-"""Manifest ``schema_version`` written by this release and required on load."""
+MANIFEST_SCHEMA_VERSION: Final[int] = 6
+"""Manifest ``schema_version`` written by this release."""
+
+READABLE_SCHEMA_VERSIONS: Final = (5, 6)
+"""Archive and manifest versions this release loads; version 5 has no media."""
 
 
 class ManifestPayloadSource(Protocol):
@@ -44,17 +53,17 @@ class ManifestPayloadSource(Protocol):
 
 
 def check_manifest_schema_version(payload: Mapping[str, object]) -> None:
-    """Refuse manifests written with a different schema version.
+    """Refuse manifests of a schema version this release cannot read.
 
     Raises:
-        ManifestVersionError: If ``schema_version`` is missing or differs from
-            ``MANIFEST_SCHEMA_VERSION``.
+        ManifestVersionError: If ``schema_version`` is missing or not one of
+            ``READABLE_SCHEMA_VERSIONS``.
     """
     schema_version = payload.get("schema_version")
-    if schema_version != MANIFEST_SCHEMA_VERSION:
+    if schema_version not in READABLE_SCHEMA_VERSIONS:
         msg = (
             f"unsupported manifest schema_version {schema_version!r}; "
-            f"expected {MANIFEST_SCHEMA_VERSION}. Re-run explain to rebuild "
+            f"expected one of {READABLE_SCHEMA_VERSIONS}. Re-run explain to rebuild "
             "the archive."
         )
         raise ManifestVersionError(msg)
@@ -115,8 +124,8 @@ class CoalitionRecord:
     forced: Mapping[str, ForcedScore] = field(default_factory=dict)
     """Teacher-forced scores by continuation text; empty when none were computed."""
 
-    audio_path: str | None = None
-    """Waveform file of a spoken answer, when the backend produced one."""
+    media: tuple[OutputMedia, ...] = ()
+    """Generated audio and images, in the order the backend returned them."""
 
     fills: Fills = ()
     """Words a fill policy wrote, one tuple per filled message; empty otherwise."""
@@ -156,15 +165,15 @@ class CoalitionRecordDraft:
     forced: Mapping[str, ForcedScore] = field(default_factory=dict)
     """Teacher-forced scores by continuation text; empty when none were computed."""
 
-    audio_path: str | None = None
-    """Waveform file of a spoken answer, when the backend produced one."""
+    media: tuple[OutputMedia, ...] = ()
+    """Generated audio and images, in the order the backend returned them."""
 
     fills: Fills = ()
     """Words a fill policy wrote, one tuple per filled message; empty otherwise."""
 
 
 class RunArchive:
-    """Persist coalition records, generation text included, to one SQLite file.
+    """Persist coalition records, with their text and media, to one SQLite file.
 
     The database uses WAL journaling with ``synchronous=NORMAL``; rows are
     committed every ``flush_every`` appends and on :meth:`close`.
@@ -192,9 +201,10 @@ class RunArchive:
                 # No pages outside the main file: skip the locks and -shm file that
                 # fail under concurrent readers on NFS and in read-only folders.
                 uri += "&immutable=1"
-            self._conn = sqlite3.connect(uri, uri=True)
         else:
-            self._conn = sqlite3.connect(self._db_path)
+            uri = self._db_path.resolve().as_uri()
+        # Media are read when scored, maybe in another thread than the opener's.
+        self._conn = sqlite3.connect(uri, uri=True, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         if not read_only:
             self._initialize()
@@ -250,7 +260,7 @@ class RunArchive:
             ArchiveCorruptError: If the manifest is not a JSON object or the
                 database cannot be read.
             ManifestVersionError: If the manifest or SQLite schema version is not
-                the one written by this release.
+                one of ``READABLE_SCHEMA_VERSIONS``.
         """
         manifest_path = root / "manifest.json"
         if not manifest_path.is_file():
@@ -270,11 +280,12 @@ class RunArchive:
             archive._conn.close()
             msg = f"cannot read archive database {db_path}: {exc}"
             raise ArchiveCorruptError(msg) from exc
-        if user_version != ARCHIVE_SCHEMA_VERSION:
+        if user_version not in READABLE_SCHEMA_VERSIONS:
             archive._conn.close()
             msg = (
                 f"archive {root} has SQLite user_version {user_version}; "
-                f"expected {ARCHIVE_SCHEMA_VERSION}. Re-run explain to rebuild it."
+                f"expected one of {READABLE_SCHEMA_VERSIONS}. Re-run explain to "
+                "rebuild it."
             )
             raise ManifestVersionError(msg)
         return archive
@@ -300,6 +311,11 @@ class RunArchive:
 
     def append(self, draft: CoalitionRecordDraft) -> int:
         """Append one coalition record and return its archive identifier."""
+        for item in draft.media:
+            self._conn.execute(
+                "INSERT OR IGNORE INTO media (sha256, data) VALUES (?, ?)",
+                (item.sha256, item.data()),
+            )
         cursor = self._conn.execute(
             """
             INSERT INTO coalition_records (
@@ -314,7 +330,7 @@ class RunArchive:
                 generation_text,
                 logprobs,
                 forced,
-                audio_path,
+                media,
                 fills
             ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
@@ -330,7 +346,9 @@ class RunArchive:
                 draft.generation_text,
                 None if draft.logprobs is None else json.dumps(draft.logprobs),
                 forced_to_json(draft.forced) if draft.forced else None,
-                draft.audio_path,
+                json.dumps([[m.kind, m.mime, m.sha256] for m in draft.media])
+                if draft.media
+                else None,
                 json.dumps(draft.fills) if draft.fills else None,
             ),
         )
@@ -341,6 +359,26 @@ class RunArchive:
         if self._pending >= self._flush_every:
             self.flush()
         return int(cursor.lastrowid)
+
+    def read_media(self, sha256: str) -> bytes:
+        """Return the stored bytes of one generated medium.
+
+        Raises:
+            ArchiveCorruptError: If the archive holds no such medium.
+        """
+        row = self._conn.execute(
+            "SELECT data FROM media WHERE sha256 = ?", (sha256,)
+        ).fetchone()
+        if row is None:
+            msg = f"archive {self._root} lacks the generated medium {sha256}"
+            raise ArchiveCorruptError(msg)
+        return bytes(row[0])
+
+    def stored_media(self, media: tuple[OutputMedia, ...]) -> tuple[OutputMedia, ...]:
+        """Return appended ``media`` with their bytes read from this archive."""
+        return tuple(
+            replace(item, data=partial(self.read_media, item.sha256)) for item in media
+        )
 
     def mark_complete(self) -> None:
         """Record that every coalition of the run was archived."""
@@ -367,8 +405,8 @@ class RunArchive:
         cursor = self._conn.execute(
             "SELECT * FROM coalition_records ORDER BY record_id"
         )
-        # Archives written before 0.12.0 have no fills column.
-        has_fills = any(column[0] == "fills" for column in cursor.description)
+        # Archives written before 0.12.0 have no fills column, version 5 no media.
+        columns = {column[0] for column in cursor.description}
         for row in cursor:
             yield CoalitionRecord(
                 record_id=int(row["record_id"]),
@@ -385,8 +423,10 @@ class RunArchive:
                 cache_hit=bool(row["cache_hit"]),
                 logprobs=_logprobs_from_json(row["logprobs"]),
                 forced=forced_from_json(row["forced"]),
-                audio_path=row["audio_path"],
-                fills=_fills_from_json(row["fills"] if has_fills else None),
+                media=self._media_from_json(
+                    row["media"] if "media" in columns else None
+                ),
+                fills=_fills_from_json(row["fills"] if "fills" in columns else None),
             )
 
     def close(self) -> None:
@@ -401,6 +441,15 @@ class RunArchive:
     def __exit__(self, *_exc: object) -> None:
         """Flush and close the archive."""
         self.close()
+
+    def _media_from_json(self, column: str | None) -> tuple[OutputMedia, ...]:
+        """Decode the ``media`` column: a JSON list of kind, MIME type and digest."""
+        if column is None:
+            return ()
+        return tuple(
+            OutputMedia(kind, mime, sha256, partial(self.read_media, sha256))
+            for kind, mime, sha256 in json.loads(column)
+        )
 
     def _initialize(self) -> None:
         self._conn.execute("PRAGMA journal_mode=WAL")
@@ -420,10 +469,14 @@ class RunArchive:
                 generation_text TEXT NOT NULL,
                 logprobs TEXT,
                 forced TEXT,
-                audio_path TEXT,
+                media TEXT,
                 fills TEXT
             )
             """
+        )
+        self._conn.execute(
+            "CREATE TABLE IF NOT EXISTS media "
+            "(sha256 TEXT PRIMARY KEY, data BLOB NOT NULL)"
         )
         self._conn.execute(
             "CREATE TABLE IF NOT EXISTS archive_meta "
@@ -436,13 +489,13 @@ class RunArchive:
 def _archive_is_complete(db_path: Path) -> bool:
     """Return whether the archive at ``db_path`` holds the completion marker.
 
-    Databases of another schema version count as complete, so they are never
+    Databases this release cannot read count as complete, so they are never
     replaced without ``on_exists='overwrite'``.
     """
     conn = sqlite3.connect(db_path)
     try:
         user_version = int(conn.execute("PRAGMA user_version").fetchone()[0])
-        if user_version != ARCHIVE_SCHEMA_VERSION:
+        if user_version not in READABLE_SCHEMA_VERSIONS:
             return True
         row = conn.execute(
             "SELECT value FROM archive_meta WHERE key = 'complete'"

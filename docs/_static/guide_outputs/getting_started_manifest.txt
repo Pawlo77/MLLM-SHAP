@@ -1,4 +1,4 @@
-schema_version: 5
+schema_version: 6
 estimand: shapley
 estimator: exact
 players: ('c917d8ae9bbeef10:0:0:0', 'c917d8ae9bbeef10:0:0:1', 'c917d8ae9bbeef10:0:0:2', 'c917d8ae9bbeef10:0:0:3', 'c917d8ae9bbeef10:0:0:4', 'c917d8ae9bbeef10:0:0:5')

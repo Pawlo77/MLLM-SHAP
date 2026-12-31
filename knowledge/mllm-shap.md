@@ -44,7 +44,7 @@ Groups, config keys and built-in names: [[Plugins]]. `BUILTIN_PLUGINS` registers
 - **Efficiency**: for the Shapley estimand on the full coalition table, `sum(values) + base_value == grand_value` (empty- and full-coalition payoffs); partial budgets converge to it.
 - **Complementary pairs**: complementary contribution sampling evaluates a coalition together with its complement, starting with `(N, ∅)` and the singleton pairs ([[Estimation decisions#2026-10-07 — Singleton-first complementary sampling|Singleton-first complementary sampling]]).
 - **Run id**: identifies one snapshot under one configuration: the snapshot id plus a configuration digest ([[Run id]]).
-- **Manifest**: every run archive carries a versioned manifest (schema 4) with the full configuration ([[Pipeline decisions#2026-10-07 — Manifest schema version 2|Manifest schema version 2]]).
+- **Manifest**: every run archive carries a versioned manifest (schema 6) with the full configuration ([[Pipeline decisions#2026-10-07 — Manifest schema version 2|Manifest schema version 2]]).
 
 ## Concepts
 

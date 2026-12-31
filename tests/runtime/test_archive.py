@@ -11,6 +11,7 @@ from pathlib import Path
 import pytest
 
 from mllm_shap.domain.estimands import Estimand
+from mllm_shap.domain.generation import OutputMedia
 from mllm_shap.errors import (
     ArchiveCorruptError,
     ArchiveExistsError,
@@ -74,7 +75,7 @@ def test_archive_stores_generation_text_inline(
     assert not (root / "blobs").exists()
     with sqlite3.connect(root / "archive.sqlite") as conn:
         assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
-        assert conn.execute("PRAGMA user_version").fetchone()[0] == 5
+        assert conn.execute("PRAGMA user_version").fetchone()[0] == 6
         (text,) = conn.execute(
             "SELECT generation_text FROM coalition_records"
         ).fetchone()
@@ -146,6 +147,47 @@ def test_fills_round_trip_and_older_archives_read_without_them(
         assert [r.fills for r in archive.history_lazy()] == [()]
 
 
+def test_media_round_trip_and_equal_bytes_are_stored_once(
+    tmp_path: Path, run_manifest: RunManifest
+) -> None:
+    root = tmp_path / "run-media"
+    spoken = OutputMedia.from_bytes("audio", "audio/wav", b"wave")
+    drawn = OutputMedia.from_bytes("image", "image/png", b"pixels")
+    with RunArchive.open(root, run_manifest) as archive:
+        archive.append(dataclasses.replace(_draft("a"), media=(spoken, drawn)))
+        archive.append(dataclasses.replace(_draft("b"), media=(spoken,)))
+        archive.append(_draft("c"))
+    with RunArchive.load(root) as archive:
+        media = [record.media for record in archive.history_lazy()]
+        assert media == [(spoken, drawn), (spoken,), ()]
+        assert [item.data() for item in media[0]] == [b"wave", b"pixels"]
+        with pytest.raises(ArchiveCorruptError, match="lacks the generated medium"):
+            archive.read_media("0" * 64)
+    with sqlite3.connect(root / "archive.sqlite") as conn:
+        assert conn.execute("SELECT COUNT(*) FROM media").fetchone()[0] == 2
+
+
+def test_version_five_archives_load_without_media(
+    tmp_path: Path, run_manifest: RunManifest
+) -> None:
+    root = tmp_path / "run-v5"
+    with RunArchive.open(root, run_manifest) as archive:
+        archive.append(_draft("old"))
+        archive.mark_complete()
+    conn = sqlite3.connect(root / "archive.sqlite")
+    conn.execute("DROP TABLE media")
+    conn.execute("ALTER TABLE coalition_records RENAME COLUMN media TO audio_path")
+    conn.execute("PRAGMA user_version = 5")
+    conn.close()
+    path = root / "manifest.json"
+    path.write_text(json.dumps({**json.loads(path.read_text()), "schema_version": 5}))
+    with RunArchive.load(root) as archive:
+        assert [r.media for r in archive.history_lazy()] == [()]
+    assert parse_manifest(json.loads(path.read_text())).schema_version == 5
+    with pytest.raises(ArchiveExistsError):
+        RunArchive.open(root, run_manifest)
+
+
 def test_open_existing_archive_raises_by_default(
     tmp_path: Path,
     run_manifest: RunManifest,
@@ -189,6 +231,9 @@ def test_load_rejects_version_two_archives(
         conn.execute("PRAGMA user_version = 2")
     with pytest.raises(ManifestVersionError, match="Re-run explain"):
         RunArchive.load(root)
+    # Unfinished, but unreadable here: never replaced without asking.
+    with pytest.raises(ArchiveExistsError, match="on_exists"):
+        RunArchive.open(root, run_manifest)
 
 
 def test_load_rejects_unversioned_database(

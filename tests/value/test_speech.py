@@ -8,7 +8,7 @@ from typing import ClassVar
 import numpy as np
 import pytest
 
-from mllm_shap.domain.generation import GenerationRecord
+from mllm_shap.domain.generation import GenerationRecord, OutputMedia
 from mllm_shap.errors import ConfigError
 from mllm_shap.pipeline.config import ExplainConfig
 from mllm_shap.plugins import PluginContext, default_registry
@@ -16,19 +16,20 @@ from mllm_shap.value.speech import SpeechBertScoreValue, TranscribedValue
 
 
 class _Frames:
-    """Speech encoder: the path names the frames, ``a`` and ``b`` are axes."""
+    """Speech encoder: the bytes name the frames, ``a`` and ``b`` are axes."""
 
     def __init__(self) -> None:
-        self.calls: list[str] = []
+        self.calls: list[bytes] = []
 
-    def encode(self, path: str) -> np.ndarray:
-        self.calls.append(path)
+    def encode(self, audio: bytes) -> np.ndarray:
+        self.calls.append(audio)
         axes = {"a": (1.0, 0.0), "b": (0.0, 1.0)}
-        return np.array([axes[c] for c in path.split("/")[-1].removesuffix(".wav")])
+        return np.array([axes[c] for c in audio.decode()])
 
 
 def _spoken(name: str) -> GenerationRecord:
-    return GenerationRecord(text="", audio_path=f"/audio/{name}.wav")
+    audio = OutputMedia.from_bytes("audio", "audio/wav", name.encode())
+    return GenerationRecord(text="", media=(audio,))
 
 
 def test_speech_bertscore_is_precision_of_the_answer_frames() -> None:
@@ -40,24 +41,25 @@ def test_speech_bertscore_is_precision_of_the_answer_frames() -> None:
     # Answer {a, a}: also perfect; reference {a} against answer {a, b}:
     # b has best cosine 0 to {a}, so precision is (1 + 0) / 2.
     assert value_fn.score(_spoken("a"), _spoken("ab")) == pytest.approx(0.5)
-    assert encoder.calls.count("/audio/ab.wav") == 1  # each file is encoded once
+    assert encoder.calls.count(b"ab") == 1  # each answer is encoded once
 
 
-def test_speech_bertscore_needs_the_audio_path() -> None:
+def test_speech_bertscore_needs_audio_among_the_media() -> None:
     value_fn = SpeechBertScoreValue(encoder=_Frames())
-    with pytest.raises(ConfigError, match="audio_path"):
-        value_fn.score(GenerationRecord(text="x"), _spoken("a"))
+    drawn = OutputMedia.from_bytes("image", "image/png", b"a")
+    with pytest.raises(ConfigError, match="no audio media"):
+        value_fn.score(GenerationRecord(text="x", media=(drawn,)), _spoken("a"))
 
 
 class _Recognizer:
-    TEXT: ClassVar = {"/audio/one.wav": "the cat sat", "/audio/two.wav": "the dog sat"}
+    TEXT: ClassVar = {b"one": "the cat sat", b"two": "the dog sat"}
 
     def __init__(self) -> None:
         self.calls = 0
 
-    def transcribe(self, path: str) -> str:
+    def transcribe(self, audio: bytes) -> str:
         self.calls += 1
-        return self.TEXT[path]
+        return self.TEXT[audio]
 
 
 def _transcribed(

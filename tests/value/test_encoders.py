@@ -94,7 +94,7 @@ def test_nli_model_returns_the_entailment_probability() -> None:
     assert nli.entailment([("p", "h")]) == pytest.approx([1 / 3])
 
 
-def test_speech_encoder_and_recognizer_read_a_wav_file(tmp_path: Path) -> None:
+def test_speech_encoder_reads_a_wav_file(tmp_path: Path) -> None:
     path = tmp_path / "answer.wav"
     soundfile.write(path, np.zeros(1600, dtype=np.float32), 16000)
 
@@ -106,15 +106,8 @@ def test_speech_encoder_and_recognizer_read_a_wav_file(tmp_path: Path) -> None:
             return {"input_values": torch.zeros(1, 4)}
 
     states = torch.ones(1, 5, 3)
-    frames = encoders._WavLmEncoder(Extractor(), _Hidden(states), 1).encode(str(path))
+    frames = encoders._WavLmEncoder(Extractor(), _Hidden(states), 1).encode(
+        path.read_bytes()
+    )
     assert frames.shape == (5, 3)
     assert np.linalg.norm(frames, axis=1) == pytest.approx(1.0)
-
-    class Asr:
-        feature_extractor = Extractor()
-
-        def __call__(self, audio: dict[str, object]) -> dict[str, str]:
-            assert audio["sampling_rate"] == 16000
-            return {"text": " hello "}
-
-    assert encoders._PipelineRecognizer(Asr()).transcribe(str(path)) == "hello"

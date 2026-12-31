@@ -79,10 +79,10 @@ archive first:
 Run manifest
 ------------
 
-Archive rows hold generated text, token logprobs, teacher-forced scores and the audio
-path of a spoken answer (SQLite, WAL journal). The manifest's ``schema_version`` must
-equal :data:`~mllm_shap.runtime.archive.MANIFEST_SCHEMA_VERSION` and the database's
-``PRAGMA user_version`` :data:`~mllm_shap.runtime.archive.ARCHIVE_SCHEMA_VERSION`, or
+Archive rows hold generated text, token logprobs, teacher-forced scores and generated
+audio and images, equal media stored once (SQLite, WAL journal). The manifest's
+``schema_version`` and the database's ``PRAGMA user_version`` must be one of
+:data:`~mllm_shap.runtime.archive.READABLE_SCHEMA_VERSIONS`, or
 :meth:`~mllm_shap.runtime.archive.RunArchive.load` raises
 :exc:`~mllm_shap.errors.ManifestVersionError` (for example, archives of 0.1.17 or
 earlier); re-run ``explain`` to rebuild them. The manifest records:

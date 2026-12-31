@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING, ClassVar, cast
 import numpy as np
 from pydantic import Field
 
-from ..domain.generation import GenerationRecord
+from ..domain.generation import GenerationRecord, OutputMedia
 from ..errors import ConfigError
 from ..protocols.backend import GenerationResult
 from ..protocols.plugin import PluginOptions
@@ -23,15 +23,21 @@ if TYPE_CHECKING:
     from ..plugins.context import PluginContext
 
 
-def _audio_path(result: GenerationResult, value_fn: str) -> str:
-    path = result.audio_path if isinstance(result, GenerationRecord) else None
-    if path is None:
-        msg = (
-            f"value_fn {value_fn!r} scores spoken answers, but the generation "
-            "has no audio_path"
-        )
-        raise ConfigError(msg)
-    return path
+def spoken_audio(result: GenerationResult, value_fn: str) -> OutputMedia:
+    """Return the first audio of ``result``, which ``value_fn`` needs.
+
+    Raises:
+        ConfigError: Naming ``value_fn``, if ``result`` has no audio.
+    """
+    media = result.media if isinstance(result, GenerationRecord) else ()
+    for item in media:
+        if item.kind == "audio":
+            return item
+    msg = (
+        f"value_fn {value_fn!r} scores spoken answers, but the generation "
+        "has no audio media"
+    )
+    raise ConfigError(msg)
 
 
 class SpeechBertScoreOptions(PluginOptions):
@@ -53,7 +59,7 @@ class SpeechBertScoreValue:
     Every frame of the coalition's audio takes its best cosine match among the
     frames of the full-input answer's audio, and :math:`v(S)` is the mean
     (Saeki et al., 2024). The two recordings need not align or share a length.
-    Records must carry ``audio_path``.
+    Records must carry audio in ``media``.
     """
 
     options_model: ClassVar[type[PluginOptions]] = SpeechBertScoreOptions
@@ -95,20 +101,20 @@ class SpeechBertScoreValue:
 
     def score(self, base: GenerationResult, candidate: GenerationResult) -> float:
         """Return the mean best-match cosine of ``candidate``'s frames."""
-        reference = self._embed(_audio_path(base, self.name))
-        heard = self._embed(_audio_path(candidate, self.name))
+        reference = self._embed(spoken_audio(base, self.name))
+        heard = self._embed(spoken_audio(candidate, self.name))
         if not len(reference) or not len(heard):
             return 0.0
         return float((heard @ reference.T).max(axis=1).mean())
 
-    def _embed(self, path: str) -> np.ndarray:
-        if path not in self._frames:
+    def _embed(self, audio: OutputMedia) -> np.ndarray:
+        if audio.sha256 not in self._frames:
             if self._encoder is None:
                 self._encoder = load_speech_encoder(
                     self._options.encoder, self._options.layer, self._options.revision
                 )
-            self._frames[path] = self._encoder.encode(path)
-        return self._frames[path]
+            self._frames[audio.sha256] = self._encoder.encode(audio.data())
+        return self._frames[audio.sha256]
 
 
 class TranscribedOptions(PluginOptions):
@@ -129,7 +135,7 @@ class TranscribedValue:
 
     It answers content-only questions: the fixed recogniser removes how the
     answer sounds. The wrapped function sees records whose text is the transcript
-    (``audio_path`` is dropped), and is fitted on the transcripts when it needs it.
+    (the audio is dropped), and is fitted on the transcripts when it needs it.
     """
 
     options_model: ClassVar[type[PluginOptions]] = TranscribedOptions
@@ -191,9 +197,9 @@ class TranscribedValue:
     def _transcribe(self, result: GenerationResult) -> GenerationRecord:
         from ..value.generation_records import generation_record_from_text
 
-        path = _audio_path(result, self.name)
-        if path not in self._transcripts:
+        audio = spoken_audio(result, self.name)
+        if audio.sha256 not in self._transcripts:
             if self._recognizer is None:
                 self._recognizer = load_recognizer(self._options.recognizer)
-            self._transcripts[path] = self._recognizer.transcribe(path)
-        return generation_record_from_text(self._transcripts[path])
+            self._transcripts[audio.sha256] = self._recognizer.transcribe(audio.data())
+        return generation_record_from_text(self._transcripts[audio.sha256])

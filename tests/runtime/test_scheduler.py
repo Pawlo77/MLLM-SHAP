@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from mllm_shap.domain.conversation import ConversationSnapshot
-from mllm_shap.domain.generation import GenerationRecord
+from mllm_shap.domain.generation import GenerationRecord, OutputMedia
 from mllm_shap.masking.codec import MaskCodec
 from mllm_shap.pipeline.config import GenerationConfig
 from mllm_shap.runtime.archive import RunArchive
@@ -404,3 +404,29 @@ def test_scheduler_keeps_logprobs_for_store_and_archive(
         (False, (-0.5, -0.25)),
         (True, (-0.5, -0.25)),
     ]
+
+
+def test_scheduled_media_are_read_back_from_the_archive(
+    tmp_path: Path, sample_snapshot: ConversationSnapshot, run_manifest
+) -> None:
+    """The store keeps no bytes: its media are readers of the archive."""
+    store = HotResultStore()
+    made = OutputMedia.from_bytes("audio", "audio/wav", b"wave")
+
+    async def generate(snapshot: ConversationSnapshot) -> GenerationRecord:
+        return GenerationRecord(text="out", media=(made,))
+
+    with RunArchive.open(tmp_path / "run", run_manifest) as archive:
+        scheduler = InferenceScheduler(
+            max_inflight=1,
+            generation=GenerationConfig(),
+            store=store,
+            archive=archive,
+        )
+        job = _make_job(sample_snapshot, coalition_key="key")
+        asyncio.run(scheduler.run([job], generate))
+        entry = store.entry("key")
+        assert entry is not None
+        (kept,) = entry.media
+        assert kept.data is not made.data
+        assert kept.data() == b"wave"

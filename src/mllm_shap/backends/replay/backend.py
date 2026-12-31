@@ -59,6 +59,8 @@ class ReplayBackend:
         self._rows: dict[str, CoalitionRecord] = {}
         self._base: dict[str, tuple[str, CoalitionRecord | None]] = {}
         self._model_id = ""
+        # Archives with generated media stay open: their bytes are read when scored.
+        self._open: list[RunArchive] = []
         for folder in options.archives:
             self._index(Path(folder))
         self._fallback: GenerativeBackend | None = None
@@ -87,12 +89,18 @@ class ReplayBackend:
             raise ConfigError(msg)
         self._model_id = model_id
         grand: CoalitionRecord | None = None
-        with RunArchive.load(root) as archive:
-            for row in archive.history_lazy():
-                self._rows.setdefault(row.coalition_key, row)
-                if all(MaskCodec.unpack(row.mask)):
-                    grand = grand or row
-            text = archive.read_base_generation()
+        archive = RunArchive.load(root)
+        has_media = False
+        for row in archive.history_lazy():
+            self._rows.setdefault(row.coalition_key, row)
+            has_media = has_media or bool(row.media)
+            if all(MaskCodec.unpack(row.mask)):
+                grand = grand or row
+        text = archive.read_base_generation()
+        if has_media:
+            self._open.append(archive)
+        else:
+            archive.close()
         if text is not None:
             self._base.setdefault(snapshot_id, (text, grand))
 
@@ -149,7 +157,10 @@ class ReplayBackend:
         raise ReplayMissError(msg)
 
     async def aclose(self) -> None:
-        """Close the fallback backend, if any."""
+        """Close the archives kept open for their media, and the fallback backend."""
+        for archive in self._open:
+            archive.close()
+        self._open.clear()
         close = getattr(self._fallback, "aclose", None)
         if callable(close):
             await close()
