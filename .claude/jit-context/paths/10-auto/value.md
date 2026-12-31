@@ -22,5 +22,5 @@ Full note: `knowledge/architecture/value.md`; update it in the same change (skil
 ## Known issues
 
 - Embedding values of a transformers run with `encoder: model_states` differ between `explain` (model embeddings) and `reanalyze` (hash embeddings of archived text).
-- Speech value functions need records with audio in `media`; only `mock_media_out` returns audio.
+- Speech value functions need records with audio in `media`; `api` returns speech.
 - Fixed: C08, C15 (Fixed issues (`knowledge/issues/Fixed issues.md`)).

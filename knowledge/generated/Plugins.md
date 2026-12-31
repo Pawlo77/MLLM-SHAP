@@ -19,7 +19,7 @@ A plugin registered only as an entry point resolves only through `PluginRegistry
 | mllm_shap.absence_policies | explanation.absence_policy | `llm_fill` | `LlmFillPolicy` | [[src/mllm_shap/masking/llm_fill.py]] | entry point | Replace absent players with the fills of a causal language model. |
 | mllm_shap.absence_policies | explanation.absence_policy | `neutral` | `NeutralPolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Replace absent players with neutral fillers that preserve their width. |
 | mllm_shap.absence_policies | explanation.absence_policy | `pad` | `PadPolicy` | [[src/mllm_shap/masking/policies.py]] | entry point | Replace absent players with a fixed mask placeholder. |
-| mllm_shap.backends | backend.kind | `api` | `ApiBackend` | [[src/mllm_shap/backends/api/backend.py]] | entry point | Generate text through an OpenAI-compatible ``/chat/completions`` endpoint. |
+| mllm_shap.backends | backend.kind | `api` | `ApiBackend` | [[src/mllm_shap/backends/api/backend.py]] | entry point | Generate text or speech through an OpenAI-compatible chat endpoint. |
 | mllm_shap.backends | backend.kind | `lmstudio` | `LmStudioBackend` | [[src/mllm_shap/backends/lmstudio/backend.py]] | entry point | Generate text through a local LM Studio API server. |
 | mllm_shap.backends | backend.kind | `mock` | `MockBackend` | [[src/mllm_shap/backends/mock/backend.py]] | entry point | Hash-based generative backend with no external model dependencies. |
 | mllm_shap.backends | backend.kind | `mock_audio` | `MockAudioBackend` | [[src/mllm_shap/backends/mock/audio.py]] | entry point | Echo text words and answer one token per voiced run of every audio part. |

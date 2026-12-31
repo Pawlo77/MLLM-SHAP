@@ -24,6 +24,7 @@ Added
 - Backend ``mock_media_out`` speaks each prompt word as a tone and value function
   ``media_agreement`` counts the samples voiced in both answers, so spoken-answer games
   have closed-form Shapley values.
+- The ``api`` backend returns spoken answers from OpenAI-compatible servers.
 - :func:`~mllm_shap.viz.plot_output_media` draws the full answer's waveform above those
   of the best coalitions.
 

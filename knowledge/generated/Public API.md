@@ -13,7 +13,7 @@ parent: "[[mllm-shap]]"
 | Name | Defined in | Summary |
 |---|---|---|
 | `AbsSumNormalizer` | [[src/mllm_shap/estimation/normalizers.py]] | Scale attributions by the sum of absolute values. |
-| `ApiBackend` | [[src/mllm_shap/backends/api/backend.py]] | Generate text through an OpenAI-compatible ``/chat/completions`` endpoint. |
+| `ApiBackend` | [[src/mllm_shap/backends/api/backend.py]] | Generate text or speech through an OpenAI-compatible chat endpoint. |
 | `ArchiveCorruptError` | [[src/mllm_shap/errors.py]] | Raised when a run archive or its manifest cannot be read or parsed. |
 | `ArchiveExistsError` | [[src/mllm_shap/errors.py]] | Raised when a run archive already exists and ``on_exists`` is ``"error"``. |
 | `ArchiveIncompleteError` | [[src/mllm_shap/errors.py]] | Raised when reanalyze meets an archive of a run that did not finish. |

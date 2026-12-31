@@ -8,10 +8,12 @@ import base64
 import io
 import json
 import wave
+from pathlib import Path
 
 import httpx
 import pytest
 
+from mllm_shap import ExplainConfig, ExplainRunner, PluginGroup, PluginRegistry
 from mllm_shap.backends.api import ApiBackend
 from mllm_shap.backends.api import payload as api_payload
 from mllm_shap.domain.config import GenerationConfig
@@ -24,8 +26,9 @@ from mllm_shap.domain.conversation import (
 )
 from mllm_shap.domain.enums import Role
 from mllm_shap.domain.generation import GenerationRecord
-from mllm_shap.errors import BackendUnavailableError
+from mllm_shap.errors import BackendUnavailableError, ConfigError
 from mllm_shap.pipeline.config import BackendConfig
+from mllm_shap.plugins import register_builtin_plugins
 from mllm_shap.protocols import SupportsLogprobs
 from tests.backends._context import backend_context
 
@@ -193,13 +196,13 @@ def test_api_backend_raises_on_http_error() -> None:
         asyncio.run(run())
 
 
-def _wav(frames: int = 160) -> bytes:
+def _wav(frames: int = 160, level: int = 1) -> bytes:
     buffer = io.BytesIO()
     with wave.open(buffer, "wb") as writer:
         writer.setnchannels(1)
         writer.setsampwidth(2)
         writer.setframerate(16_000)
-        writer.writeframes(b"\x01\x00" * frames)
+        writer.writeframes(level.to_bytes(2, "little") * frames)
     return buffer.getvalue()
 
 
@@ -562,3 +565,78 @@ def test_api_backend_sends_images_as_data_uri_parts() -> None:
     assert url == "data:image/png;base64," + base64.b64encode(png).decode("ascii")
     (legacy,) = api_payload.snapshot_to_api_messages(snapshot)
     assert [part["type"] for part in legacy["content"]] == ["text", "image_url"]
+
+
+def _spoken_response(transcript: str) -> httpx.Response:
+    frames = 100 * len(transcript.split())
+    audio = {
+        "id": "audio_1",
+        "data": base64.b64encode(_wav(frames, 8192)).decode(),
+        "transcript": transcript,
+    }
+    message = {"role": "assistant", "content": None, "audio": audio}
+    return httpx.Response(200, json={"choices": [{"message": message}]})
+
+
+def test_an_audio_run_completes_an_exact_game_over_http(tmp_path: Path) -> None:
+    pytest.importorskip("soundfile")
+    sent: list[dict[str, object]] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        sent.append(json.loads(request.content))
+        return _spoken_response(sent[-1]["messages"][-1]["content"])
+
+    registry = PluginRegistry()
+    register_builtin_plugins(registry)
+    registry.register(
+        PluginGroup.BACKENDS,
+        "mocked_api",
+        lambda context: ApiBackend(context, transport=httpx.MockTransport(handler)),
+    )
+    config = ExplainConfig.model_validate({
+        "backend": {
+            "kind": "mocked_api",
+            "model_id": "speaker",
+            "api_host": "http://mock",
+        },
+        "generation": {"output": "audio", "audio": {"speaker": "alloy"}},
+        "explanation": {
+            "estimator": "exact",
+            "value_fn": "media_agreement",
+            "normalizer": "identity",
+            "archive": {"path": str(tmp_path / "run")},
+        },
+    })
+    result = ExplainRunner(config, registry=registry).explain_sync(_snapshot("a b"))
+    assert result.result.values == pytest.approx((100.0, 100.0))
+    assert len({request["seed"] for request in sent}) == len(sent)
+    for request in sent:
+        assert request["modalities"] == ["text", "audio"]
+        assert request["audio"] == {"format": "wav", "voice": "alloy"}
+        assert "logprobs" not in request
+
+
+def test_api_backend_returns_the_transcript_and_the_wav_bytes() -> None:
+    backend = _api_backend(lambda request: _spoken_response(" blue sky "))
+    spoken = GenerationConfig(output="audio")
+    record = asyncio.run(backend.generate(_snapshot("hello"), spoken))
+    assert record.text == "blue sky"
+    assert [(m.kind, m.mime, m.data()) for m in record.media] == [
+        ("audio", "audio/wav", _wav(200, 8192))
+    ]
+
+
+def test_api_backend_refuses_a_missing_answer_and_audio_sampling() -> None:
+    spoken = GenerationConfig(output="audio")
+    silent = {"audio": {"data": "", "transcript": None}}
+    for body in ({"content": "only text"}, silent):
+        response = {"choices": [{"message": body}]}
+        backend = _api_backend(lambda _, body=response: httpx.Response(200, json=body))
+        with pytest.raises(BackendUnavailableError, match="no audio answer"):
+            asyncio.run(backend.generate(_snapshot("hello"), spoken))
+    sampled = GenerationConfig.model_validate({
+        "output": "audio",
+        "audio": {"temperature": 0.5},
+    })
+    with pytest.raises(ConfigError, match="no audio sampling"):
+        asyncio.run(backend.generate(_snapshot("hello"), sampled))

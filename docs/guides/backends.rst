@@ -136,6 +136,10 @@ prompts cost one call. It opens at most ``explanation.max_inflight`` connections
    generation:
      temperature: 0.0
 
+With ``generation.output: audio`` the request asks for a spoken WAV answer in the voice
+``generation.audio.speaker``, which OpenAI requires, and passes the coalition's seed; the
+transcript becomes the answer's text. Such answers have no logprobs and are not cached.
+
 ``timeout_s`` bounds each request. Timeouts, refused connections and HTTP 408, 429, 500,
 502, 503 and 504 are retried up to ``max_retries`` times, backing off from 0.5 s, doubling
 to at most 8 s (or the server's ``Retry-After``). Other error statuses, non-JSON responses
