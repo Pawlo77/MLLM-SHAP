@@ -35,7 +35,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/backends/mock/backend.py]] | Deterministic mock backend for CI-safe E2E tests. | backends | [[knowledge/architecture/backends]] | 153 | [[backends]] |
 | [[src/mllm_shap/backends/mock/image.py]] | Deterministic mock backend that sees the coloured squares of images. | backends | [[knowledge/architecture/backends]] | 62 | [[backends]] |
 | [[src/mllm_shap/backends/replay/__init__.py]] | Replay backend plugin. | backends | [[knowledge/architecture/backends]] | 10 | [[backends]] |
-| [[src/mllm_shap/backends/replay/backend.py]] | Answer coalitions from run archives instead of a model. | backends | [[knowledge/architecture/backends]] | 166 | [[backends]] |
+| [[src/mllm_shap/backends/replay/backend.py]] | Answer coalitions from run archives instead of a model. | backends | [[knowledge/architecture/backends]] | 178 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/__init__.py]] | Hugging Face transformers text backend. | backends | [[knowledge/architecture/backends]] | 9 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/_torch.py]] | Lazy import of the optional ``torch`` dependency. | backends | [[knowledge/architecture/backends]] | 21 | [[backends]] |
 | [[src/mllm_shap/backends/transformers/audio.py]] | Audio parts for a Hugging Face processor: waveforms, rates and template parts. | backends | [[knowledge/architecture/backends]] | 58 | [[backends]] |
@@ -48,7 +48,7 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/cli.py]] | Command-line interface: ``mllm-shap explain\|reanalyze\|plugins\|config``. | core | [[knowledge/architecture/core]] | 290 | [[core]] |
 | [[src/mllm_shap/domain/__init__.py]] | Domain types for cooperative-game explainability. | domain | [[knowledge/architecture/domain]] | 47 | [[domain]] |
 | [[src/mllm_shap/domain/coalition.py]] | Coalition masks over explainability players. | domain | [[knowledge/architecture/domain]] | 45 | [[domain]] |
-| [[src/mllm_shap/domain/config.py]] | Generation and runtime settings shared by backends, runtime and pipeline. | domain | [[knowledge/architecture/domain]] | 72 | [[domain]] |
+| [[src/mllm_shap/domain/config.py]] | Generation and runtime settings shared by backends, runtime and pipeline. | domain | [[knowledge/architecture/domain]] | 150 | [[domain]] |
 | [[src/mllm_shap/domain/conversation.py]] | Immutable conversation snapshots without backend or IO. | domain | [[knowledge/architecture/domain]] | 470 | [[domain]] |
 | [[src/mllm_shap/domain/enums.py]] | Conversation and explanation enumerations for the text MVP. | domain | [[knowledge/architecture/domain]] | 36 | [[domain]] |
 | [[src/mllm_shap/domain/estimands.py]] | Estimand labels for attribution outputs and archive manifests. | domain | [[knowledge/architecture/domain]] | 49 | [[domain]] |
@@ -92,12 +92,12 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/masking/space.py]] | Mask-space utilities for explainable feature indexing. | masking | [[knowledge/architecture/masking]] | 61 | [[masking]] |
 | [[src/mllm_shap/masking/tokens.py]] | Whitespace token spans and span-based snapshot rendering. | masking | [[knowledge/architecture/masking]] | 158 | [[masking]] |
 | [[src/mllm_shap/pipeline/__init__.py]] | Explain pipeline types and orchestration. | pipeline | [[knowledge/architecture/pipeline]] | 44 | [[pipeline]] |
-| [[src/mllm_shap/pipeline/config.py]] | Explain pipeline configuration schema. | pipeline | [[knowledge/architecture/pipeline]] | 440 | [[pipeline]] |
+| [[src/mllm_shap/pipeline/config.py]] | Explain pipeline configuration schema. | pipeline | [[knowledge/architecture/pipeline]] | 447 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/context.py]] | Shared state for one explain pipeline run. | pipeline | [[knowledge/architecture/pipeline]] | 57 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/faithfulness.py]] | Removal metrics: how fast a ranking of players destroys or restores the answer. | pipeline | [[knowledge/architecture/pipeline]] | 656 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/interactions.py]] | Pairwise interactions of an explained input, scored through the pipeline. | pipeline | [[knowledge/architecture/pipeline]] | 88 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/manifest.py]] | Versioned run manifest persisted next to every run archive. | pipeline | [[knowledge/architecture/pipeline]] | 280 | [[pipeline]] |
-| [[src/mllm_shap/pipeline/orchestrator.py]] | Explain pipeline orchestration. | pipeline | [[knowledge/architecture/pipeline]] | 946 | [[pipeline]] |
+| [[src/mllm_shap/pipeline/orchestrator.py]] | Explain pipeline orchestration. | pipeline | [[knowledge/architecture/pipeline]] | 1002 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/reanalyze.py]] | Reanalyze archived coalition generations without backend calls. | pipeline | [[knowledge/architecture/pipeline]] | 407 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/rescore.py]] | Rescore an archive with teacher-forced value functions, without generating. | pipeline | [[knowledge/architecture/pipeline]] | 131 | [[pipeline]] |
 | [[src/mllm_shap/pipeline/result.py]] | Explain pipeline result types. | pipeline | [[knowledge/architecture/pipeline]] | 196 | [[pipeline]] |
@@ -109,8 +109,8 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/plugins/groups.py]] | Plugin group identifiers for entry-point loading. | plugins | [[knowledge/architecture/plugins]] | 36 | [[plugins]] |
 | [[src/mllm_shap/plugins/options.py]] | Lookup and validation of ``explanation.plugin_options``. | plugins | [[knowledge/architecture/plugins]] | 165 | [[plugins]] |
 | [[src/mllm_shap/plugins/registry.py]] | Plugin registry with entry-point discovery. | plugins | [[knowledge/architecture/plugins]] | 154 | [[plugins]] |
-| [[src/mllm_shap/protocols/__init__.py]] | Protocol contracts for pipeline plugins. | protocols | [[knowledge/architecture/protocols]] | 56 | [[protocols]] |
-| [[src/mllm_shap/protocols/backend.py]] | Generative backend protocol. | protocols | [[knowledge/architecture/protocols]] | 129 | [[protocols]] |
+| [[src/mllm_shap/protocols/__init__.py]] | Protocol contracts for pipeline plugins. | protocols | [[knowledge/architecture/protocols]] | 60 | [[protocols]] |
+| [[src/mllm_shap/protocols/backend.py]] | Generative backend protocol. | protocols | [[knowledge/architecture/protocols]] | 138 | [[protocols]] |
 | [[src/mllm_shap/protocols/embedding.py]] | Embedding provider protocol. | protocols | [[knowledge/architecture/protocols]] | 20 | [[protocols]] |
 | [[src/mllm_shap/protocols/estimand.py]] | Estimand aggregation protocol. | protocols | [[knowledge/architecture/protocols]] | 28 | [[protocols]] |
 | [[src/mllm_shap/protocols/estimator.py]] | Estimator strategy protocols. | protocols | [[knowledge/architecture/protocols]] | 69 | [[protocols]] |
@@ -119,10 +119,10 @@ parent: "[[mllm-shap]]"
 | [[src/mllm_shap/protocols/partition.py]] | Player partition protocol. | protocols | [[knowledge/architecture/protocols]] | 26 | [[protocols]] |
 | [[src/mllm_shap/protocols/plugin.py]] | Options contract for plugins configured through ``explanation.plugin_options``. | protocols | [[knowledge/architecture/protocols]] | 33 | [[protocols]] |
 | [[src/mllm_shap/protocols/renderer.py]] | Attribution renderer protocol. | protocols | [[knowledge/architecture/protocols]] | 28 | [[protocols]] |
-| [[src/mllm_shap/protocols/value.py]] | Value function protocol. | protocols | [[knowledge/architecture/protocols]] | 136 | [[protocols]] |
+| [[src/mllm_shap/protocols/value.py]] | Value function protocol. | protocols | [[knowledge/architecture/protocols]] | 144 | [[protocols]] |
 | [[src/mllm_shap/runtime/__init__.py]] | Runtime archive, deduplication, caching, and scheduling. | runtime | [[knowledge/architecture/runtime]] | 52 | [[runtime]] |
 | [[src/mllm_shap/runtime/archive.py]] | SQLite-backed run archive for coalition evaluation history. | runtime | [[knowledge/architecture/runtime]] | 521 | [[runtime]] |
-| [[src/mllm_shap/runtime/dedup.py]] | Coalition deduplication keys and registry. | runtime | [[knowledge/architecture/runtime]] | 113 | [[runtime]] |
+| [[src/mllm_shap/runtime/dedup.py]] | Coalition deduplication keys and registry. | runtime | [[knowledge/architecture/runtime]] | 118 | [[runtime]] |
 | [[src/mllm_shap/runtime/kv_cache.py]] | Prefix-cache storage for shared prompt token prefixes. | runtime | [[knowledge/architecture/runtime]] | 142 | [[runtime]] |
 | [[src/mllm_shap/runtime/metrics.py]] | Performance summaries for explain pipeline runs. | runtime | [[knowledge/architecture/runtime]] | 63 | [[runtime]] |
 | [[src/mllm_shap/runtime/progress.py]] | Optional synchronous progress callbacks for coalition execution. | runtime | [[knowledge/architecture/runtime]] | 35 | [[runtime]] |

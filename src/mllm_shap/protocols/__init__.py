@@ -7,6 +7,7 @@
 from .backend import (
     GenerationResult,
     GenerativeBackend,
+    ProducesMedia,
     SupportsAclose,
     SupportsKvCache,
     SupportsLogprobs,
@@ -19,6 +20,7 @@ from .masking import AbsencePolicy, Fills, RecordsFills
 from .partition import PlayerPartitioner
 from .plugin import DeclaresPluginOptions, PluginOptions
 from .value import (
+    DeclaresValueInfo,
     FittableValueFunction,
     PreparesScores,
     RequiresEmbeddings,
@@ -31,6 +33,7 @@ from .value import (
 __all__ = [
     "AbsencePolicy",
     "DeclaresPluginOptions",
+    "DeclaresValueInfo",
     "EmbeddingProvider",
     "EstimandAggregator",
     "EstimatorStrategy",
@@ -41,6 +44,7 @@ __all__ = [
     "PlayerPartitioner",
     "PluginOptions",
     "PreparesScores",
+    "ProducesMedia",
     "ProvidesStandardErrors",
     "RecordsFills",
     "RequiresEmbeddings",

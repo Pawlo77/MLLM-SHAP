@@ -407,6 +407,13 @@ class ExplainConfig(BaseModel):
     explanation: ExplanationConfig = ExplanationConfig()
     """Explanation algorithm and runtime controls."""
 
+    @model_validator(mode="after")
+    def _seeds_come_from_the_run(self) -> Self:
+        if self.generation.seed is not None:
+            msg = "generation.seed is set per coalition by the pipeline; remove it"
+            raise ConfigError(msg)
+        return self
+
 
 def explain_config_from_yaml(text: str) -> ExplainConfig:
     """Parse YAML text into a validated :class:`ExplainConfig`.

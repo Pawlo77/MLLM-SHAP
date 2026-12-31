@@ -29,7 +29,7 @@ def _job(key: str) -> CoalitionJob:
     )
 
 
-async def _generate(snapshot: ConversationSnapshot) -> str:
+async def _generate(snapshot: ConversationSnapshot, _key: str) -> str:
     _ = snapshot
     return "ok"
 

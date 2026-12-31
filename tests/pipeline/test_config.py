@@ -193,3 +193,33 @@ def test_owen_permutation_reports_errors_and_stops_on_width() -> None:
             "backend: {kind: mock, model_id: mock}\nexplanation: "
             '{"estimator": "permutation", "budget": {"stop": {"max_ci_width": 0.1}}}'
         )
+
+
+def test_output_settings_round_trip_and_stay_out_of_text_configs() -> None:
+    head = "backend: {kind: mock, model_id: mock}\ngeneration: "
+    text = explain_config_from_yaml(head + "{output: text}")
+    assert "output" not in explain_config_to_yaml(text)
+    spoken = explain_config_from_yaml(
+        head + "{output: audio, audio: {speaker: Ethan}, num_samples: 2}"
+    )
+    assert spoken.generation.audio.speaker == "Ethan"
+    assert explain_config_from_yaml(explain_config_to_yaml(spoken)) == spoken
+
+
+@pytest.mark.parametrize(
+    ("generation", "match"),
+    [
+        ("{audio: {speaker: Ethan}}", "need generation.output: audio"),
+        ("{output: audio, image: {steps: 4}}", "need generation.output: image"),
+        (
+            "{output: audio, audio: {temperature: 0.0}, num_samples: 2}",
+            "greedy draws repeat",
+        ),
+        ("{output: audio, seed: 1}", "set per coalition by the pipeline"),
+    ],
+)
+def test_inconsistent_output_settings_are_refused(generation: str, match: str) -> None:
+    with pytest.raises(ValueError, match=match):
+        explain_config_from_yaml(
+            f"backend: {{kind: mock, model_id: mock}}\ngeneration: {generation}"
+        )

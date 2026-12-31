@@ -84,6 +84,11 @@ def build_coalition_key(
     if processor_kwargs:
         kwargs = json.dumps(processor_kwargs, sort_keys=True, separators=(",", ":"))
         hasher.update(b"\x1a" + kwargs.encode("utf-8"))
+    if generation.output != "text":
+        block = generation.audio if generation.output == "audio" else generation.image
+        media = block.model_dump(mode="json", exclude_none=True)
+        output = json.dumps([generation.output, media], sort_keys=True)
+        hasher.update(b"\x19" + output.encode("utf-8"))
     if draw:
         hasher.update(b"\x1d" + struct.pack("<i", draw))
     return hasher.hexdigest()

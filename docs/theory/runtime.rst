@@ -22,7 +22,8 @@ Coalition deduplication
 
 :func:`~mllm_shap.runtime.dedup.build_coalition_key` hashes snapshot id, player order,
 packed mask, absence policy, model id and generation settings with SHA-256, plus the
-draw index, non-default policy options and, when set, the backend's ``processor_kwargs``.
+draw index, non-default policy options and, when set, the backend's ``processor_kwargs``
+and the settings of an audio or image ``generation.output``.
 :class:`~mllm_shap.runtime.dedup.CoalitionDedupRegistry` tracks keys already run;
 :func:`~mllm_shap.runtime.dedup.dedup_enabled` resolves the dedup mode (``auto`` follows
 ``temperature == 0``).

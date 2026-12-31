@@ -24,6 +24,7 @@ from ...masking.codec import MaskCodec
 from ...protocols.backend import (
     GenerationResult,
     GenerativeBackend,
+    ProducesMedia,
     SupportsTeacherForcing,
 )
 from ...protocols.plugin import PluginOptions
@@ -61,6 +62,7 @@ class ReplayBackend:
         self._model_id = ""
         # Archives with generated media stay open: their bytes are read when scored.
         self._open: list[RunArchive] = []
+        self._modalities = {"text"}
         for folder in options.archives:
             self._index(Path(folder))
         self._fallback: GenerativeBackend | None = None
@@ -90,14 +92,15 @@ class ReplayBackend:
         self._model_id = model_id
         grand: CoalitionRecord | None = None
         archive = RunArchive.load(root)
-        has_media = False
+        kinds: set[str] = set()
         for row in archive.history_lazy():
             self._rows.setdefault(row.coalition_key, row)
-            has_media = has_media or bool(row.media)
+            kinds.update(item.kind for item in row.media)
             if all(MaskCodec.unpack(row.mask)):
                 grand = grand or row
         text = archive.read_base_generation()
-        if has_media:
+        self._modalities |= kinds
+        if kinds:
             self._open.append(archive)
         else:
             archive.close()
@@ -113,6 +116,15 @@ class ReplayBackend:
     def has_fallback(self) -> bool:
         """Return whether missing coalitions are computed by a live backend."""
         return self._fallback is not None
+
+    @property
+    def output_modalities(self) -> frozenset[str]:
+        """Return what the fallback serves, else text and the archived media kinds."""
+        if self._fallback is None:
+            return frozenset(self._modalities)
+        if isinstance(self._fallback, ProducesMedia):
+            return self._fallback.output_modalities
+        return frozenset({"text"})
 
     def archived_row(self, coalition_key: str) -> CoalitionRecord | None:
         """Return the archived row of ``coalition_key``, if any."""

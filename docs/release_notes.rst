@@ -15,12 +15,19 @@ Added
   :class:`~mllm_shap.domain.generation.OutputMedia`. Run archives store the bytes, so
   replays and ``reanalyze`` score them without the model. Archives now have version 6;
   version 5 still loads.
+- ``generation.output`` (``text``, ``audio`` or ``image``) with the blocks
+  ``generation.audio`` and ``generation.image``. Text runs keep their coalition keys and
+  run ids. Backends list what they return in ``output_modalities``; a run that needs
+  another medium stops before generating.
+- Each audio or image answer gets ``generation.seed`` from its coalition key, so a rerun
+  draws the same answers.
 
 Changed
 ~~~~~~~
 
 - ``GenerationRecord.audio_path`` is replaced by ``media``, and the speech encoder and
   recognizer protocols take encoded bytes instead of a path.
+- ``InferenceScheduler`` calls ``generate`` with the snapshot and its coalition key.
 
 .. _release-0-12-1:
 
